@@ -456,20 +456,20 @@ body{background:#f8fafc}
 /* Collapsible Left Sidebar (72px rail <-> 252px expanded) */
 .sidebar{position:sticky;top:0;height:100vh;height:100dvh;width:72px;flex-shrink:0;background:#fff;border-right:1px solid #e2e8f0;box-shadow:1px 0 6px rgba(15,23,42,.03);display:flex;flex-direction:column;z-index:40;transition:width .24s cubic-bezier(.4,0,.2,1);overflow:hidden}
 .app-shell.sb-open .sidebar{width:252px}
-.sb-head{height:56px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-bottom:1px solid #f1f5f9;flex-shrink:0;gap:10px}
+.sb-head{height:60px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-bottom:1px solid #f1f5f9;flex-shrink:0;gap:10px}
 .app-shell.sb-open .sb-head{justify-content:space-between;padding:0 16px}
 .sb-brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none!important}
 .sb-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#0d7490);color:#fff;font-weight:800;font-size:17px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 10px rgba(29,78,216,.24)}
-.sb-brand-text{display:none;flex-direction:column;min-width:0}
-.sb-brand-text img{height:22px;width:auto;object-fit:contain;object-position:left;display:block}
-.sb-brand-text small{font-size:10.5px;font-weight:600;color:#64748b;letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.sb-brand-text{display:none;flex-direction:column;align-items:flex-start;min-width:0;line-height:1}
+.sb-brand-text img{width:136px;height:auto;max-width:100%;display:block;margin:-6px 0 -4px}
+.sb-brand-text small{font-size:10px;font-weight:600;color:#64748b;letter-spacing:.06em;text-transform:uppercase;margin-top:2px;line-height:1.2}
 .app-shell.sb-open .sb-brand-text{display:flex}
 .app-shell.sb-open .sb-mark{display:none}
 .sb-mob-close{display:none;border:0;background:transparent;font-size:22px;line-height:1;padding:4px 8px;color:#64748b;box-shadow:none;min-height:0}
 
-.sb-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 10px;display:flex;flex-direction:column;gap:14px;height:auto!important;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
-.sb-group{display:flex;flex-direction:column;gap:4px}
-.sb-ghead{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 6px}
+#nav.sb-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 10px;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:14px!important;height:auto!important;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+.sb-group{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:4px}
+.sb-ghead{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 6px;width:100%}
 .app-shell.sb-open .sb-ghead{justify-content:flex-start;padding:4px 8px}
 .sb-gico{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid transparent}
 .sb-gico.blue{background:#eff6ff;color:#2563eb;border-color:#dbeafe}
@@ -477,18 +477,18 @@ body{background:#f8fafc}
 .sb-gico.emerald{background:#ecfdf5;color:#059669;border-color:#d1fae5}
 .sb-glabel{display:none;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;white-space:nowrap}
 .app-shell.sb-open .sb-glabel{display:inline}
-.sb-items{display:flex;flex-direction:column;gap:3px}
-.sb-nav a{display:flex;align-items:center;justify-content:center;gap:11px;height:40px;padding:0!important;border-radius:11px!important;color:#475569;font-size:13.5px;font-weight:500;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease;box-shadow:none!important}
-.app-shell.sb-open .sb-nav a{justify-content:flex-start;padding:0 12px!important}
-.sb-nav a:hover{background:#f1f5f9!important;color:#0f172a!important}
-.sb-nav a.active{background:linear-gradient(135deg,#1d5fb8,#0e7490)!important;color:#fff!important;font-weight:600;box-shadow:0 4px 12px rgba(29,95,184,.26)!important}
+.sb-items{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:3px}
+#nav.sb-nav a{display:flex!important;align-items:center;justify-content:center;gap:11px;width:44px;height:40px!important;margin:0 auto;padding:0!important;border-radius:11px!important;color:#475569;font-size:13.5px;font-weight:500;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease;box-shadow:none!important}
+.app-shell.sb-open #nav.sb-nav a{width:100%;margin:0;justify-content:flex-start;padding:0 12px!important}
+#nav.sb-nav a:hover{background:#f1f5f9!important;color:#0f172a!important}
+#nav.sb-nav a.active{background:linear-gradient(135deg,#1d5fb8,#0e7490)!important;color:#fff!important;font-weight:600;box-shadow:0 4px 12px rgba(29,95,184,.26)!important}
 .sb-ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0}
 .sb-label{display:none;overflow:hidden;text-overflow:ellipsis}
 .app-shell.sb-open .sb-label{display:inline}
 
-/* Single-Row Compact Topbar (56px) */
+/* Single-Row Compact Topbar (60px) */
 header.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.03)}
-.topbar-in{height:56px;padding:0 20px;display:flex;align-items:center;gap:12px}
+.topbar-in{height:60px;padding:0 20px;display:flex;align-items:center;gap:12px}
 .sb-toggle{width:36px;height:36px;min-height:36px;padding:0;justify-content:center;border:1px solid transparent;background:transparent;color:#475569;border-radius:9px;box-shadow:none}
 .sb-toggle:hover{background:#f1f5f9;border-color:#e2e8f0;color:#0f172a}
 .top-title{font-size:15.5px;font-weight:700;color:#0f172a;letter-spacing:-.2px;white-space:nowrap}
@@ -544,7 +544,7 @@ body:has(.tracker.is-full) .sidebar,body:has(.tracker.is-full) .topbar,body:has(
  .sidebar .sb-head{justify-content:space-between;padding:0 14px}
  .sidebar .sb-mob-close{display:inline-flex}
  .sidebar .sb-ghead{justify-content:flex-start;padding:4px 8px}
- .sidebar .sb-nav a{justify-content:flex-start;padding:0 12px!important}
+ .sidebar #nav.sb-nav a{width:100%;margin:0;justify-content:flex-start;padding:0 12px!important}
  .app-body>.limit,#view:has(.tracker),body:has(.tracker) footer.kpi-footer{width:calc(100% - 20px)}
  .topbar-in{padding:0 12px;gap:8px}
  .cmd-trigger span,.cmd-trigger kbd{display:none}
