@@ -625,6 +625,17 @@ body:has(.tracker.is-full) .sidebar,body:has(.tracker.is-full) .topbar,body:has(
 
 .toast{position:fixed;right:20px;bottom:20px;z-index:200;background:#0f172a;color:#fff;padding:10px 16px;border-radius:11px;font-size:13px;font-weight:500;box-shadow:0 12px 30px rgba(15,23,42,.25);max-width:min(380px,90vw)}
 .toast.warn{background:#92400e}
+/* Sidebar Footer: Quick Google Sheet Links */
+.sb-foot{border-top:1px solid #eef2f6;padding:10px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;background:#fafcff}
+.sb-gico.green{background:#ecfdf5;color:#059669;border-color:#a7f3d0}
+.sb-ext{display:flex;align-items:center;justify-content:center;gap:10px;width:44px;height:38px;margin:0 auto;border-radius:10px;color:#047857;background:#f0fdf4;border:1px solid #d1fae5;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none!important;transition:background .15s ease,border-color .15s ease}
+.sb-ext:hover{background:#dcfce7;border-color:#86efac;color:#065f46}
+.sb-arrow{display:none;margin-left:auto;font-size:12px;opacity:.75}
+.app-shell.sb-open .sb-ext{width:100%;margin:0;justify-content:flex-start;padding:0 11px}
+.app-shell.sb-open .sb-arrow{display:inline}
+.btn-sheet{display:inline-flex;align-items:center;gap:6px;min-height:35px;padding:7px 13px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:13px;font-weight:600;text-decoration:none!important;white-space:nowrap}
+.btn-sheet:hover{background:#d1fae5;border-color:#6ee7b7;color:#065f46}
+@media(max-width:920px){.sidebar .sb-ext{width:100%;margin:0;justify-content:flex-start;padding:0 11px}.sidebar .sb-arrow{display:inline}}
 @media(max-width:1180px){.ticker-pill{max-width:260px}}
 @media(max-width:640px){.fgrid{grid-template-columns:1fr}}
 
