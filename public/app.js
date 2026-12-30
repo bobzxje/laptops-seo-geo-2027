@@ -447,7 +447,7 @@ function renderKpiFooter(){
 }
 // === Hybrid Local + Google Sheet v7 Store, Alerts & Breaking News, Add/Edit Modals ===
 const LKEY='laptops_local_v1';
-let L={pin:'',tasks:[],taskStatus:{},prompts:[],faqMap:{},reportOverrides:{},keywords:[],news:[],readAlerts:[],structDecisions:{}};
+let L={pin:'',tasks:[],taskStatus:{},prompts:[],faqMap:{},reportOverrides:{},keywords:[],news:[],readAlerts:[],structDecisions:{},liveActionStatus:{}};
 try{const raw=localStorage.getItem(LKEY);if(raw)L={...L,...JSON.parse(raw)};}catch{}
 function saveL(){try{localStorage.setItem(LKEY,JSON.stringify(L));}catch{}}
 let toastTimer;
@@ -680,9 +680,19 @@ function pickCmd(el){
  if(kind==='kw'){tq=kwName||'';tc=tf=td='';tKpiOnly=false;tMode=0;if(location.hash==='#tracking')draw();else location.hash='tracking';closeMobSidebar();}
 }
 // === Website Structure & Interactive Mindmap Module (#structure) ===
+// stView: 0 = Cấu trúc hiện tại (Live 98 DM Mindmap), 1 = Action cần thay đổi (Before -> After), 2 = Mindmap Đối thủ (181 nhánh), 3 = Ma trận 8 Đối thủ
 let S_DATA=null,S_LOADING=false,stView=0,stBrand='all',stStatus='',stDecision='',stQuery='',stThinOnly=false,stGapOnly=false,mmZoom=1,mmX=0,mmY=0,mmFull=false,mmOpen=new Set(),mmNodeMap=new Map(),mmObs=null,mmNeedFit=true;
+let liveBrand='all',liveActFilter='',liveIssuesOnly=false,liveOpen=new Set(),liveNodeMap=new Map(),actTypeFilter='',actPrioFilter='';
 const ST_DEC_CLS={'Giữ & Đẩy mạnh':'dec-core','Tạo mới / Tách DM':'dec-new','Giữ thử nghiệm':'dec-test','Gộp về DM cha':'dec-merge','Tạm bỏ (Không SEO)':'dec-drop'};
 const ST_DEC_SHORT={'Giữ & Đẩy mạnh':'Giữ mạnh','Tạo mới / Tách DM':'Tạo mới','Giữ thử nghiệm':'Thử nghiệm','Gộp về DM cha':'Gộp cha','Tạm bỏ (Không SEO)':'Tạm bỏ'};
+const ACT_META={
+ keep:{cls:'act-keep',label:'Giữ nguyên',col:'#10b981'},
+ remove:{cls:'act-remove',label:'Gỡ / 301 (0 SP)',col:'#ef4444'},
+ reparent:{cls:'act-reparent',label:'Đổi cha',col:'#f97316'},
+ fix_sp:{cls:'act-fix_sp',label:'Sửa SP / Cannibal',col:'#ec4899'},
+ merge:{cls:'act-merge',label:'Gộp về cha',col:'#eab308'},
+ create:{cls:'act-create',label:'Tạo mới',col:'#2563eb'}
+};
 const ST_STAT_META={
  'Đã có - Đủ hàng':{cls:'full',col:'#10b981',nodeCls:'st-full',short:'Đủ hàng'},
  'Đã có - Ít hàng':{cls:'thin',col:'#f59e0b',nodeCls:'st-thin',short:'Ít hàng'},
@@ -691,6 +701,7 @@ const ST_STAT_META={
  'Chưa có':{cls:'miss',col:'#94a3b8',nodeCls:'st-missing',short:'Chưa có'}
 };
 function getStructDec(node){return (L.structDecisions&&L.structDecisions[node.id])||node.decision;}
+function getLiveActState(id){return (L.liveActionStatus&&L.liveActionStatus[id])||'Chưa làm';}
 function indexStructData(d){
  mmNodeMap=new Map();
  (d.brands||[]).forEach(b=>{
@@ -701,18 +712,141 @@ function indexStructData(d){
   });
  });
  if(!mmOpen.size&&d.brands?.length){mmOpen.add(d.brands[1]?.id||d.brands[0].id);}
+ liveNodeMap=new Map();
+ const walkLive=n=>{
+  if(!n)return;
+  liveNodeMap.set(n.id,n);
+  (n.children||[]).forEach(walkLive);
+ };
+ walkLive(d.liveTree);
+ if(!liveOpen.size&&d.liveTree?.children?.length){
+  // Default expand Dell + Dell Pro so user immediately sees live hierarchy & wrong parent bug clearly
+  liveOpen.add('wp21');liveOpen.add('wp235');
+ }
 }
 async function ensureStructureData(){
  if(S_DATA||S_LOADING)return;
  S_LOADING=true;
  try{
-  const res=await fetch('structure.json?v=20261230-2100',{cache:'no-store'});
+  const res=await fetch('structure.json?v=20261230-2125',{cache:'no-store'});
   if(!res.ok)throw Error('structure');
   S_DATA=await res.json();
   indexStructData(S_DATA);
   mmNeedFit=true;
  }catch{S_DATA={error:true};}
  finally{S_LOADING=false;if(page==='structure')draw();}
+}
+function flattenLiveNodes(node,skipRoot=true){
+ const out=[];
+ const walk=(n,isR)=>{
+  if(!isR&&n.id!=='wp_needs')out.push(n);
+  (n.children||[]).forEach(c=>walk(c,false));
+ };
+ if(node)walk(node,skipRoot);
+ return out;
+}
+function liveNodeMatches(n){
+ if(liveIssuesOnly&&n.actionType==='keep')return false;
+ if(liveActFilter&&n.actionType!==liveActFilter)return false;
+ if(stQuery){
+  const hay=norm([n.name,n.url,n.parentName,n.actionLabel,n.actionDetail,n.actionAfter,n.group].join(' '));
+  if(!hay.includes(norm(stQuery)))return false;
+ }
+ return true;
+}
+function liveHasFilter(){return !!(liveIssuesOnly||liveActFilter||stQuery.trim());}
+function countSubtree(n){
+ const all=flattenLiveNodes(n,false).filter(x=>x.id!==n.id);
+ const issues=all.filter(x=>x.actionType!=='keep').length;
+ return {total:all.length,issues};
+}
+function renderLiveMindmapHtml(){
+ const root=S_DATA.liveTree;
+ if(!root)return '<div class="cmd-empty">Chưa có dữ liệu cấu trúc live.</div>';
+ const filt=liveHasFilter();
+ const renderNode=(n,parentId,depth)=>{
+  const kids=n.children||[];
+  const am=ACT_META[n.actionType]||ACT_META.keep;
+  const selfHit=filt?liveNodeMatches(n):false;
+  const kidHtmls=kids.map(k=>renderNode(k,n.id,depth+1)).filter(Boolean);
+  if(filt&&!selfHit&&!kidHtmls.length)return '';
+  const hasKids=kids.length>0;
+  const isOpen=hasKids&&(filt||liveOpen.has(n.id));
+  const sub=countSubtree(n);
+  const spCls=n.count===0?'zero':n.count>=5?'ok':'thin';
+  const liveCls=n.actionType!=='keep'?'live-'+n.actionType:'';
+  const toggleBtn=hasKids?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-live-toggle="'+n.id+'" style="--bcol:'+n.color+'" title="'+(isOpen?'Thu gọn':'Mở '+kids.length+' danh mục con')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+kids.length)+'</button>':'';
+  const actTag=n.id==='wp_needs'?'<span class="mm-sub">12 danh mục ngang</span>':'<span class="act-badge '+am.cls+'">'+e(am.label)+'</span>';
+  const issueSub=(n.actionType!=='keep'&&n.id!=='wp_needs')?'<div class="mm-act-note">→ '+e(n.actionLabel)+'</div>':(depth===1&&sub.issues?'<div class="mm-bstat"><span class="g-ok">'+(sub.total-sub.issues)+' ổn</span><span class="g-empty">'+sub.issues+' cần sửa</span></div>':'');
+  const lvlCls=depth===1?'t2-node':depth===2?'t3-node':'t4-node';
+  const card='<div class="mm-node-wrap" data-node-id="'+n.id+'" data-parent-id="'+parentId+'" data-edge-col="'+(n.actionType==='remove'?'#ef4444':n.actionType==='reparent'?'#f97316':n.color)+'" data-edge-dash="'+(n.actionType==='remove'||n.actionType==='reparent'?'1':'0')+'"><button type="button" class="mm-node '+lvlCls+' '+liveCls+(selfHit?' is-hit':'')+'" style="--bcol:'+n.color+';--scol:'+am.col+'" data-live-node="'+n.id+'"><span class="'+(depth>=3?'mm-t4-title':'mm-title')+'">'+e(n.name)+'</span><div class="mm-meta"><span class="mm-sp '+spCls+'">'+n.count+' SP</span>'+actTag+'</div>'+issueSub+'</button>'+toggleBtn+'</div>';
+  if(!isOpen)return '<div class="mm-branch lvl-t'+(depth+1)+'">'+card+'</div>';
+  return '<div class="mm-branch lvl-t'+(depth+1)+'">'+card+'<div class="mm-children">'+kidHtmls.join('')+'</div></div>';
+ };
+ const topBranches=liveBrand==='all'?root.children:root.children.filter(c=>c.id===liveBrand);
+ if(liveBrand!=='all'&&topBranches.length===1){
+  const b=topBranches[0];
+  const prevOpen=liveOpen.has(b.id);
+  liveOpen.add(b.id);
+  const h=renderNode(b,'',1);
+  if(!prevOpen&&!filt)liveOpen.delete(b.id);
+  if(!h)return '<div class="cmd-empty">Không có danh mục nào khớp bộ lọc trong '+e(b.name)+'.</div>';
+  return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg>'+h+'</div>';
+ }
+ const bHtml=topBranches.map(b=>renderNode(b,'wp239',1)).filter(Boolean).join('');
+ if(!bHtml)return '<div class="cmd-empty">Không có danh mục nào khớp bộ lọc hiện tại. Chọn <b>Đặt lại</b> để xem đủ 98 danh mục live.</div>';
+ const rootCard='<div class="mm-node-wrap" data-node-id="wp239"><button type="button" class="mm-node root-node" id="mmRootBtn"><span class="mm-title">laptops.vn (Live)</span><span class="mm-sub">486 SP · 98 danh mục hiện tại</span></button></div>';
+ return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg><div class="mm-branch lvl-root">'+rootCard+'<div class="mm-children">'+bHtml+'</div></div></div>';
+}
+function renderLiveActionsHtml(){
+ const acts=S_DATA.changeActions||[];
+ const doneCount=acts.filter(a=>getLiveActState(a.id)==='Xong').length;
+ const filtered=acts.filter(a=>{
+  if(actTypeFilter&&a.type!==actTypeFilter)return false;
+  if(actPrioFilter&&a.prio!==actPrioFilter)return false;
+  if(stQuery&&!norm([a.brand,a.current,a.url,a.issue,a.after,a.owner,a.typeLabel].join(' ')).includes(norm(stQuery)))return false;
+  return true;
+ });
+ const typeCounts=['reparent','remove','fix_sp','merge','create'].map(t=>[t,ACT_META[t].label,acts.filter(a=>a.type===t).length]);
+ const prog='<div class="act-progress-card"><div class="act-prog-main"><h3>Tiến độ xử lý thay đổi cấu trúc web: <b>'+doneCount+' / '+acts.length+' hạng mục đã xong</b></h3>'+bar(acts.length?100*doneCount/acts.length:0,'#10b981')+'</div><div class="head-actions">'+sel('actPrio',[['','Tất cả mức ưu tiên'],['P0','P0 - Gấp (Làm ngay)'],['P1','P1 - Cao'],['P2','P2 - Tối ưu']],actPrioFilter)+'</div></div>';
+ const filterStrip='<div class="st-dec-strip"><span class="st-dec-label">Nhóm Action:</span><button type="button" class="st-dec-pill act-keep" data-act-type="" aria-pressed="'+(!actTypeFilter)+'">Tất cả <b>'+acts.length+'</b></button>'+typeCounts.map(([t,lb,cnt])=>'<button type="button" class="st-dec-pill '+(ACT_META[t]?.cls||'')+'" data-act-type="'+t+'" aria-pressed="'+(actTypeFilter===t)+'">'+e(lb)+' <b>'+cnt+'</b></button>').join('')+'</div>';
+ const stOpts=['Chưa làm','Đang làm','Xong'];
+ const rows=filtered.map(a=>{
+  const cur=getLiveActState(a.id),sCls=cur==='Xong'?'ok':cur==='Đang làm'?'amber':'ash';
+  const pCls=a.prio==='P0'?'red':a.prio==='P1'?'amber':'target';
+  const am=ACT_META[a.type]||ACT_META.fix_sp;
+  const uLink=a.url?'<a class="act-before-url" href="'+escapeText(a.url)+'" target="_blank" rel="noopener noreferrer">'+e(a.url.replace(/^https:\/\/laptops\.vn/,''))+' ↗</a>':'';
+  return [
+   badge(a.prio,pCls),
+   '<span class="act-badge '+am.cls+'">'+e(a.typeLabel)+'</span>',
+   '<b>'+e(a.current)+'</b>'+uLink,
+   a.count>0?'<b>'+a.count+'</b>':'<span class="mm-sp zero">0 SP</span>',
+   e(a.issue),
+   '<div class="act-after">'+e(a.after)+'</div>',
+   e(a.owner),
+   '<select class="status-pick '+sCls+'" aria-label="Trạng thái xử lý" data-live-act-st="'+a.id+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>').join('')+'</select>'
+  ];
+ });
+ return prog+filterStrip+box('Danh sách chi tiết Before → After cần thay đổi trên laptops.vn ('+filtered.length+'/'+acts.length+' hạng mục)','Mỗi dòng chỉ rõ vị trí hiện tại (Before), vấn đề phát hiện khi audit live và hành động cần đổi (After). Bấm chọn Trạng thái để theo dõi tiến độ.',table(['Ưu tiên','Loại Action','Hiện tại trên web (Before)','SP','Vấn đề thực tế','Cần đổi thành (After / Đích)','Phụ trách','Trạng thái'],rows,'act-table'));
+}
+function openLiveNode(id){
+ const n=liveNodeMap.get(id),dlg=$('#structDialog');
+ if(!n||!dlg)return;
+ const am=ACT_META[n.actionType]||ACT_META.keep;
+ const kids=n.children||[];
+ const urlBtn=n.url?'<a class="btn-sheet" href="'+escapeText(n.url)+'" target="_blank" rel="noopener noreferrer">Mở trang live ↗</a>':'';
+ dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">'+e(n.breadcrumb||n.name)+'</div><h2>'+e(n.name)+'</h2></div><button type="button" class="modal-x" data-close-dlg="structDialog" aria-label="Đóng">×</button></div>'+
+ '<div class="modal-body"><div class="sd-meta"><span class="act-badge '+am.cls+'">'+e(am.label)+'</span><span class="mm-sp '+(n.count===0?'zero':n.count>=5?'ok':'thin')+'">'+n.count+' SP live</span>'+(n.wpId?'<span class="tag">WP ID: '+n.wpId+'</span>':'')+urlBtn+'</div>'+
+ '<div class="sd-ba-grid"><div class="sd-ba-card before"><b>Hiện tại trên web (Before)</b>Cha hiện tại: <strong>'+e(n.parentName||'(Gốc)')+'</strong><br>URL: <code>'+e(n.url||'—')+'</code><br>'+e(n.actionDetail)+'</div><div class="sd-ba-card after"><b>Action cần thay đổi (After)</b><strong>'+e(n.actionLabel)+'</strong><br>'+e(n.actionAfter)+'</div></div>'+
+ (kids.length?'<div class="sd-box"><b>Danh mục con hiện tại ('+kids.length+')</b><div class="sd-comp-chips">'+kids.map(k=>'<span class="sd-chip">'+e(k.name)+' ('+k.count+' SP)</span>').join('')+'</div></div>':'')+
+ '</div><div class="modal-foot">'+(n.actionType!=='keep'?'<button type="button" class="btn-add sm" id="jumpToActions">Xem bảng Action Plan →</button>':'')+'<button type="button" class="btn-ghost" data-close-dlg="structDialog">Đóng</button></div>';
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+}
+function exportLiveActionsCsv(){
+ const acts=S_DATA?.changeActions||[];
+ const rows=[['STT','Ưu tiên','Loại Action','Hãng / Nhóm','Hiện tại (Before)','URL','Số SP','Vấn đề thực tế','Cần đổi thành (After)','Phụ trách','Trạng thái']];
+ acts.forEach((a,i)=>rows.push([i+1,a.prio,a.typeLabel,a.brand,a.current,a.url||'',a.count,a.issue,a.after,a.owner,getLiveActState(a.id)]));
+ export27(rows);
 }
 function allStructLeaves(){
  if(!S_DATA?.brands)return [];
@@ -854,8 +988,40 @@ function renderCompMatrixHtml(){
  box('Ma trận phủ dòng Tầng 3 giữa LAPTOPS.VN & 8 đối thủ ('+rows.length+'/60 dòng)','Dữ liệu crawl trực tiếp từ menu & sitemap 8 đối thủ trực tiếp.',tbl,'<button type="button" id="stGapBtn" class="kpi-toggle" aria-pressed="'+stGapOnly+'">Chỉ dòng ≥4 đối thủ có mà mình thiếu/mỏng</button>');
 }
 function structureView(){
- if(!S_DATA){ensureStructureData();return title('Cấu trúc Website & Mindmap','Đang tải dữ liệu cấu trúc website...')+'<div class="card"><p>Đang tải 181 nhánh cấu trúc &amp; ma trận 8 đối thủ...</p></div>';}
- if(S_DATA.error)return title('Cấu trúc Website & Mindmap','')+'<div class="card"><p>Chưa tải được file <code>structure.json</code>. Vui lòng bấm Làm mới.</p></div>';
+ if(!S_DATA){ensureStructureData();return title('Cấu trúc Website & Action Plan','Đang tải dữ liệu cấu trúc website...')+'<div class="card"><p>Đang tải cấu trúc 98 danh mục live &amp; kế hoạch thay đổi...</p></div>';}
+ if(S_DATA.error)return title('Cấu trúc Website & Action Plan','')+'<div class="card"><p>Chưa tải được file <code>structure.json</code>. Vui lòng bấm Làm mới.</p></div>';
+ const headActs='<div class="head-actions"><a class="btn-sheet" href="'+escapeText(S_DATA.sheetUrl)+'" target="_blank" rel="noopener noreferrer">Mở Sheet Cấu trúc ↗</a><button type="button" id="'+(stView===1?'actCsv':'structCsv')+'">'+(stView===1?'Tải CSV Action':'Tải CSV Cấu trúc')+'</button></div>';
+ const liveAll=flattenLiveNodes(S_DATA.liveTree,true);
+ const nKeep=liveAll.filter(x=>x.actionType==='keep').length;
+ const nRem=liveAll.filter(x=>x.actionType==='remove').length;
+ const nRep=liveAll.filter(x=>x.actionType==='reparent').length;
+ const nFix=liveAll.filter(x=>x.actionType==='fix_sp').length;
+ const nMrg=liveAll.filter(x=>x.actionType==='merge').length;
+ const nIssues=nRem+nRep+nFix+nMrg;
+ const modeTabs=tabs('stview',['Hiện tại ('+S_DATA.totalLiveCats+' DM)','Action cần đổi ('+(S_DATA.changeActions?.length||0)+')','Mindmap Đối thủ (181)','Ma trận 8 Đối thủ'],stView);
+
+ // === VIEW 0: CURRENT LIVE STRUCTURE MINDMAP ===
+ if(stView===0){
+  const liveKpis='<div class="st-kpis">'+
+   '<button type="button" class="st-kpi" data-live-kpi="all" aria-pressed="'+(!liveActFilter&&!liveIssuesOnly)+'"><div class="st-kpi-top"><span>Cấu trúc hiện tại (Live)</span><i class="st-dot all"></i></div><strong>'+S_DATA.totalLiveCats+' DM</strong><small>'+nKeep+' ổn định · '+nIssues+' cần sửa</small></button>'+
+   '<button type="button" class="st-kpi miss" data-live-kpi="remove" aria-pressed="'+(liveActFilter==='remove')+'"><div class="st-kpi-top"><span>Gỡ / 301 (0 SP)</span><i class="st-dot empty"></i></div><strong>'+nRem+'</strong><small>ThinkPad X9, OMEN, Raider, Stealth, Zenbook</small></button>'+
+   '<button type="button" class="st-kpi warn" data-live-kpi="reparent" aria-pressed="'+(liveActFilter==='reparent')+'"><div class="st-kpi-top"><span>Đổi cha (Sai phân cấp)</span><i class="st-dot warn"></i></div><strong>'+nRep+'</strong><small>Pro Max, Plus, Premium dưới Dell Pro</small></button>'+
+   '<button type="button" class="st-kpi miss" data-live-kpi="fix_sp" aria-pressed="'+(liveActFilter==='fix_sp')+'"><div class="st-kpi-top"><span>Sửa gán nhầm / Cannibal</span><i class="st-dot empty"></i></div><strong>'+nFix+'</strong><small>ThinkPad, Dell Gaming, Legion, Mới, DN</small></button>'+
+   '<button type="button" class="st-kpi warn" data-live-kpi="merge" aria-pressed="'+(liveActFilter==='merge')+'"><div class="st-kpi-top"><span>Gộp về cha (Mỏng 1–3 SP)</span><i class="st-dot warn"></i></div><strong>'+nMrg+'</strong><small>TUF A14, Victus, Crosshair, Envy, Yoga...</small></button>'+
+  '</div>';
+  const liveBar='<div class="st-bar">'+modeTabs+'<search class="st-filters"><button type="button" id="liveIssuesBtn" class="btn-issue-toggle" aria-pressed="'+liveIssuesOnly+'">🔥 Chỉ hiện '+nIssues+' DM cần sửa</button><input type="search" id="stQuery" placeholder="Tìm danh mục hiện có (vd: dell pro, zenbook, omen...)" aria-label="Tìm danh mục live" value="'+escapeText(stQuery)+'"><button type="button" id="liveReset">Đặt lại</button></search></div>';
+  const liveBrands='<div class="st-brand-pills" role="group" aria-label="Chọn nhánh hiện tại"><button type="button" class="st-bpill" style="--bcol:#0f294a" data-live-brand="all" aria-pressed="'+(liveBrand==='all')+'"><i class="bdot"></i>Tất cả <small>('+S_DATA.totalLiveCats+' DM)</small></button>'+(S_DATA.liveTree?.children||[]).map(b=>{const sub=countSubtree(b);return '<button type="button" class="st-bpill" style="--bcol:'+b.color+'" data-live-brand="'+b.id+'" aria-pressed="'+(liveBrand===b.id)+'"><i class="bdot"></i>'+e(b.group)+' <small>('+(sub.total+(b.id==='wp_needs'?0:1))+(sub.issues?' · '+sub.issues+' lỗi':'')+')</small></button>';}).join('')+'</div>';
+  const mmCard='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ cấu trúc hiện tại của laptops.vn"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Giữ nguyên ('+nKeep+')</span><span><i class="st-dot empty"></i>Gỡ/301 0 SP ('+nRem+')</span><span><i class="st-dot warn"></i>Đổi cha ('+nRep+')</span><span><i class="st-dot" style="background:#ec4899"></i>Sửa SP/Cannibal ('+nFix+')</span><span><i class="st-dot" style="background:#eab308"></i>Gộp cha ('+nMrg+')</span></div><div class="mm-ctrls"><button type="button" id="liveExpAll">Mở hết cây live</button><button type="button" id="liveCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Sơ đồ cấu trúc website hiện tại"><div class="mm-stage" id="mmStage">'+renderLiveMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>Đang xem cấu trúc thực tế live trên laptops.vn</b> (WP API '+S_DATA.updated+'). Bấm vào bất kỳ ô nào để xem <b>Before → After</b> cần sửa.</span><span>Bấm nút "🔥 Chỉ hiện '+nIssues+' DM cần sửa" hoặc chuyển sang tab <b>Action cần đổi</b> để xem bảng việc cho Dev</span></div></section>';
+  return '<div class="struct-wrap">'+title('Cấu trúc Website Hiện tại & Action Thay đổi','Phản ánh đúng 98 danh mục laptop đang live trên laptops.vn (486 SP) & đánh dấu trực tiếp '+nIssues+' điểm cần sửa.',headActs)+liveKpis+liveBar+liveBrands+mmCard+'</div>';
+ }
+
+ // === VIEW 1: BEFORE -> AFTER ACTION PLAN ===
+ if(stView===1){
+  const actBar='<div class="st-bar">'+modeTabs+'<search class="st-filters"><input type="search" id="stQuery" placeholder="Tìm hành động, URL, hãng (vd: dell pro, 301, ideapad...)" aria-label="Tìm action" value="'+escapeText(stQuery)+'"><button type="button" id="actReset">Đặt lại</button></search></div>';
+  return '<div class="struct-wrap">'+title('Action Cần Thay Đổi Cấu trúc Website','Danh sách '+(S_DATA.changeActions?.length||0)+' việc cụ thể (Before → After) cho Dev, Kho và Content triển khai trên laptops.vn.',headActs)+actBar+renderLiveActionsHtml()+'</div>';
+ }
+
+ // === VIEW 2 & 3: COMPETITOR MINDMAP & 8-COMPETITOR MATRIX ===
  const leaves=allStructLeaves();
  const cFull=leaves.filter(x=>x.status==='Đã có - Đủ hàng').length;
  const cThin=leaves.filter(x=>x.status==='Đã có - Ít hàng').length;
@@ -863,7 +1029,6 @@ function structureView(){
  const cNoCat=leaves.filter(x=>x.status==='Có SP - Chưa tách DM').length;
  const cMiss=leaves.filter(x=>x.status==='Chưa có').length;
  const decCounts=Object.fromEntries((S_DATA.decisions||[]).map(d=>[d,leaves.filter(x=>getStructDec(x)===d).length]));
- const headActs='<div class="head-actions"><a class="btn-sheet" href="'+escapeText(S_DATA.sheetUrl)+'" target="_blank" rel="noopener noreferrer">Mở Sheet Cấu trúc ↗</a><button type="button" id="structCsv">Tải CSV</button></div>';
  const kpis='<div class="st-kpis">'+
   '<button type="button" class="st-kpi" data-st-kpi="all" aria-pressed="'+(!stStatus&&!stThinOnly)+'"><div class="st-kpi-top"><span>Tổng nhánh đối chiếu</span><i class="st-dot all"></i></div><strong>'+leaves.length+'</strong><small>6 hãng hiện có + Nhu cầu</small></button>'+
   '<button type="button" class="st-kpi ok" data-st-kpi="Đã có - Đủ hàng" aria-pressed="'+(stStatus==='Đã có - Đủ hàng')+'"><div class="st-kpi-top"><span>Đã có · Đủ hàng</span><i class="st-dot ok"></i></div><strong>'+cFull+'</strong><small>≥ 5 SP · Đủ lực SEO</small></button>'+
@@ -873,16 +1038,14 @@ function structureView(){
  '</div>';
  const decBar='<div class="st-dec-strip"><span class="st-dec-label">Quyết định SEO:</span>'+(S_DATA.decisions||[]).map(d=>'<button type="button" class="st-dec-pill '+(ST_DEC_CLS[d]||'')+'" data-st-decf="'+escapeText(d)+'" aria-pressed="'+(stDecision===d)+'"><span>'+e(d)+'</span><b>'+decCounts[d]+'</b></button>').join('')+'</div>';
  const brandPills='<div class="st-brand-pills" role="group" aria-label="Chọn hãng"><button type="button" class="st-bpill" style="--bcol:#0f294a" data-st-brand="all" aria-pressed="'+(stBrand==='all')+'"><i class="bdot"></i>Tất cả <small>('+leaves.length+')</small></button>'+S_DATA.brands.map(b=>{const s=brandStats(b);return '<button type="button" class="st-bpill" style="--bcol:'+b.color+'" data-st-brand="'+b.id+'" aria-pressed="'+(stBrand===b.id)+'"><i class="bdot"></i>'+e(b.short)+' <small>('+s.total+')</small></button>';}).join('')+'</div>';
- const barHtml='<div class="st-bar">'+tabs('stview',['Sơ đồ Mindmap','Cây danh mục','Đối thủ & Vấn đề P0'],stView)+'<search class="st-filters"><input type="search" id="stQuery" placeholder="Tìm dòng máy (thinkbook, x1 carbon, zenbook...)" aria-label="Tìm dòng máy" value="'+escapeText(stQuery)+'">'+sel('stStatus',[['','Tất cả trạng thái'],...S_DATA.statuses.map(s=>[s,s])],stStatus)+sel('stDecision',[['','Tất cả quyết định SEO'],...S_DATA.decisions.map(d=>[d,d])],stDecision)+'<button type="button" id="stReset">Đặt lại</button></search></div>';
+ const barHtml='<div class="st-bar">'+modeTabs+'<search class="st-filters"><input type="search" id="stQuery" placeholder="Tìm dòng máy (thinkbook, x1 carbon, zenbook...)" aria-label="Tìm dòng máy" value="'+escapeText(stQuery)+'">'+sel('stStatus',[['','Tất cả trạng thái'],...S_DATA.statuses.map(s=>[s,s])],stStatus)+sel('stDecision',[['','Tất cả quyết định SEO'],...S_DATA.decisions.map(d=>[d,d])],stDecision)+'<button type="button" id="stReset">Đặt lại</button></search></div>';
  let body='';
- if(stView===0){
-  body='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap cấu trúc website"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Đủ hàng</span><span><i class="st-dot warn"></i>Ít hàng</span><span><i class="st-dot empty"></i>Trống 0 SP</span><span><i class="st-dot info"></i>Chưa tách DM</span><span><i class="st-dot miss"></i>Chưa có</span><span><i class="mm-line-s"></i>Có DM</span><span><i class="mm-line-d"></i>Chưa có DM</span></div><div class="mm-ctrls"><button type="button" id="mmExpandT3">Mở T3</button><button type="button" id="mmExpandAll">Mở hết T4</button><button type="button" id="mmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Vùng sơ đồ Mindmap kéo thả và phóng to thu nhỏ"><div class="mm-stage" id="mmStage">'+renderMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>Mẹo:</b> Kéo chuột để di chuyển sơ đồ · Giữ <b>Ctrl + Cuộn</b> để phóng to/thu nhỏ · <b>Bấm vào bất kỳ ô nào</b> để xem đối thủ &amp; đổi quyết định Giữ / Bỏ SEO.</span><span>Đang lưu chỉnh sửa cục bộ trên trình duyệt · Xuất CSV bất cứ lúc nào</span></div></section>';
- }else if(stView===1){
-  body=renderTreeListHtml();
+ if(stView===2){
+  body='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap so sánh đối thủ"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Đủ hàng</span><span><i class="st-dot warn"></i>Ít hàng</span><span><i class="st-dot empty"></i>Trống 0 SP</span><span><i class="st-dot info"></i>Chưa tách DM</span><span><i class="st-dot miss"></i>Chưa có</span><span><i class="mm-line-s"></i>Có DM</span><span><i class="mm-line-d"></i>Chưa có DM</span></div><div class="mm-ctrls"><button type="button" id="mmExpandT3">Mở T3</button><button type="button" id="mmExpandAll">Mở hết T4</button><button type="button" id="mmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Vùng sơ đồ Mindmap đối thủ"><div class="mm-stage" id="mmStage">'+renderMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>So sánh full 181 nhánh với 8 đối thủ:</b> Nét liền = Đã có DM · Nét đứt = Chưa tách DM hoặc Đối thủ có mình chưa có · Bấm ô bất kỳ để chốt Giữ / Bỏ SEO.</span><span>Lưu cục bộ · Tải CSV bất cứ lúc nào</span></div></section>';
  }else{
   body=renderCompMatrixHtml();
  }
- return '<div class="struct-wrap">'+title('Cấu trúc Website & Mindmap','Audit live '+S_DATA.totalProducts+' SP / '+S_DATA.totalLiveCats+' danh mục trên laptops.vn so với 8 đối thủ ('+S_DATA.updated+'). Chỉ gồm 6 hãng laptop hiện có + nhóm nhu cầu.',headActs)+kpis+decBar+barHtml+brandPills+body+'</div>';
+ return '<div class="struct-wrap">'+title('So sánh Cấu trúc với 8 Đối thủ','Đối chiếu đầy đủ 181 nhánh Tầng 3–4 trên 6 hãng hiện có để cân nhắc giữ / mở rộng / bỏ SEO.',headActs)+kpis+decBar+barHtml+brandPills+body+'</div>';
 }
 function applyMmTransform(){
  const st=$('#mmStage'),lbl=$('#mmZoomLbl');
@@ -1030,13 +1193,14 @@ function draw(){
  const raw=location.hash.slice(1);
  if(raw!=='tracking'&&raw!=='rank'){trackObserver?.disconnect();trackBox=trackRail=null;}
 if(!D)return;
-page=raw==='rank'?'tracking':Object.hasOwn(pages,raw)?raw:'overview';
+page=raw==='rank'?'tracking':raw==='structure-actions'?'structure':Object.hasOwn(pages,raw)?raw:'overview';
+if(raw==='structure-actions'&&stView!==1){stView=1;}
 if(page!=='tracking'&&trackFull)closeTrack();
 if(page!=='structure'){mmObs?.disconnect();mmObs=null;if(mmFull)mmFull=false;}
 renderNav();
 view.setAttribute?.('data-page',page);
 view.innerHTML=({overview,kpi46:priorities,tracking:track,clusters,structure:structureView,aioKeys,share,ai,report,plan:planView,year})[page]();
-if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();if(page==='structure'&&stView===0&&S_DATA&&!S_DATA.error)bindMindmapCanvas();
+if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();if(page==='structure'&&(stView===0||stView===2)&&S_DATA&&!S_DATA.error)bindMindmapCanvas();
 renderKpiFooter();
 renderTopAlerts();
 }
@@ -1070,7 +1234,31 @@ if(d.njump){
 }
 if(b.id==='clearAlertFilter'){tAlertFilter='';renderTrack();return}
 if(b.id==='clearPlanAlert'){planAlertOnly=false;draw();return}
-if('stview' in d){stView=+d.stview;if(stView===0)mmNeedFit=true;draw();return}
+if('stview' in d){stView=+d.stview;if(location.hash==='#structure-actions'&&stView!==1)history.replaceState(null,'','#structure');if(stView===0||stView===2)mmNeedFit=true;draw();return}
+if(d.liveKpi){
+ if(d.liveKpi==='all'){liveActFilter='';liveIssuesOnly=false;}
+ else{liveIssuesOnly=false;liveActFilter=liveActFilter===d.liveKpi?'':d.liveKpi;}
+ mmNeedFit=true;draw();return;
+}
+if(b.id==='liveIssuesBtn'){liveIssuesOnly=!liveIssuesOnly;liveActFilter='';mmNeedFit=true;draw();return}
+if(b.id==='liveReset'){liveActFilter='';liveIssuesOnly=false;liveBrand='all';stQuery='';mmNeedFit=true;draw();return}
+if(d.liveBrand){
+ liveBrand=d.liveBrand;
+ if(liveBrand!=='all'&&S_DATA?.liveTree){
+  const br=S_DATA.liveTree.children.find(x=>x.id===liveBrand);
+  const openAll=n=>{liveOpen.add(n.id);(n.children||[]).forEach(openAll);};
+  if(br)openAll(br);
+ }
+ mmNeedFit=true;draw();return;
+}
+if(d.liveToggle){if(liveOpen.has(d.liveToggle))liveOpen.delete(d.liveToggle);else liveOpen.add(d.liveToggle);draw();return}
+if(d.liveNode){openLiveNode(d.liveNode);return}
+if(b.id==='liveExpAll'&&S_DATA?.liveTree){const oa=n=>{liveOpen.add(n.id);(n.children||[]).forEach(oa);};S_DATA.liveTree.children.forEach(oa);mmNeedFit=true;draw();return}
+if(b.id==='liveCollapse'){liveOpen=new Set();if(liveBrand!=='all')liveOpen.add(liveBrand);mmNeedFit=true;draw();return}
+if(b.id==='jumpToActions'){$('#structDialog')?.close?.();stView=1;draw();window.scrollTo(0,0);return}
+if('actType' in d){actTypeFilter=d.actType;draw();return}
+if(b.id==='actReset'){actTypeFilter='';actPrioFilter='';stQuery='';draw();return}
+if(b.id==='actCsv'){exportLiveActionsCsv();return}
 if(d.stBrand){
  stBrand=d.stBrand;
  if(stBrand!=='all'&&S_DATA?.brands){
@@ -1133,6 +1321,12 @@ if(b.id==='more'){limit+=50;let y=$('#results .scroll').scrollTop;listKeys();$('
 draw()});
 document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
 document.addEventListener('change',ev=>{
+if(ev.target.dataset?.liveActSt){
+ const id=ev.target.dataset.liveActSt,val=ev.target.value;
+ L.liveActionStatus=L.liveActionStatus||{};L.liveActionStatus[id]=val;
+ saveL();draw();showToast('Đã cập nhật trạng thái Action → '+val);
+ return;
+}
 if(ev.target.dataset?.stDec){
  const id=ev.target.dataset.stDec,val=ev.target.value;
  L.structDecisions=L.structDecisions||{};L.structDecisions[id]=val;
@@ -1153,7 +1347,7 @@ if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'||ev.target.id==='tr
  else{trackSummary=ev.target.checked;trackLayout();}
  return
 }
-switch(ev.target.id){case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
+switch(ev.target.id){case 'actPrio':actPrioFilter=v;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
 window.addEventListener('hashchange',()=>{if(page==='rank')reset();draw();window.scrollTo(0,0)});
 function stamp(s){$('#stamp').textContent=s+(D&&D.when?' · '+fullDate(D.when):'');$('#stamp').title=D?'Cập nhật lúc '+new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):''}
 async function get(url){
