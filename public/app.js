@@ -1162,6 +1162,27 @@ function bindMindmapCanvas(){
  applyMmTransform();
  requestAnimationFrame(()=>{if(mmNeedFit){mmNeedFit=false;fitMindmap(false);}else drawMindmapLines();});
 }
+function openRootOverview(){
+ const dlg=$('#structDialog');if(!dlg||!S_DATA)return;
+ if(stView===0){
+  const all=flattenLiveNodes(S_DATA.liveTree,true);
+  const cnt=k=>all.filter(x=>x.actionType===k).length;
+  const issues=all.length-cnt('keep');
+  dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Cấu trúc Website Hiện tại (WordPress Live · '+e(S_DATA.updated)+')</div><h2>laptops.vn — Tổng quan 98 danh mục laptop</h2></div><button type="button" class="modal-x" data-close-dlg="structDialog" aria-label="Đóng">×</button></div>'+
+   '<div class="modal-body"><div class="sd-meta"><span class="mm-sp ok">486 sản phẩm live</span><span class="act-badge act-keep">'+cnt('keep')+' Giữ nguyên</span><span class="act-badge act-remove">'+issues+' DM cần sửa</span><a class="btn-sheet" href="https://laptops.vn/" target="_blank" rel="noopener noreferrer">Mở laptops.vn ↗</a></div>'+
+   '<div class="sd-ba-grid"><div class="sd-ba-card before"><b>Phân loại '+issues+' điểm cần sửa</b>• <strong>'+cnt('remove')+' DM trống (0 SP)</strong> cần gỡ / 301 / noindex<br>• <strong>'+cnt('reparent')+' DM Dell sai cấp cha</strong> dưới /dell-pro/<br>• <strong>'+cnt('fix_sp')+' lỗi gán nhầm SP / Cannibal</strong><br>• <strong>'+cnt('merge')+' DM mỏng (1–3 SP)</strong> nên gộp về cha</div>'+
+   '<div class="sd-ba-card after"><b>6 hãng đang kinh doanh + Nhu cầu</b>Dell (226 SP) · Lenovo/ThinkPad (138 SP) · HP (60 SP) · MSI (32 SP) · Asus (21 SP) · Acer (8 SP) + 12 danh mục Nhu cầu/Tình trạng.</div></div></div>'+
+   '<div class="modal-foot"><button type="button" class="btn-add sm" id="jumpToActions">Mở bảng 26 Action cần đổi →</button><button type="button" class="btn-ghost" data-close-dlg="structDialog">Đóng</button></div>';
+ }else{
+  const leaves=allStructLeaves(),scoped=stComp?leaves.filter(x=>nodeCompList(x).includes(stComp)):leaves;
+  const cFull=scoped.filter(x=>x.status==='Đã có - Đủ hàng').length,cThin=scoped.filter(x=>x.status==='Đã có - Ít hàng').length,cEmpty=scoped.filter(x=>x.status==='Đã có DM - Trống (0 SP)').length,cNoCat=scoped.filter(x=>x.status==='Có SP - Chưa tách DM').length,cMiss=scoped.filter(x=>x.status==='Chưa có').length;
+  dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Đối chiếu Cấu trúc Thị trường (6 hãng hiện có + Nhu cầu)</div><h2>'+(stComp?e(stComp)+' vs LAPTOPS.VN':'8 Đối thủ vs LAPTOPS.VN')+'</h2></div><button type="button" class="modal-x" data-close-dlg="structDialog" aria-label="Đóng">×</button></div>'+
+   '<div class="modal-body"><div class="sd-meta"><span class="tag">'+scoped.length+' nhánh đối chiếu</span><span class="st-pill full">'+cFull+' Đủ hàng</span><span class="st-pill thin">'+cThin+' Ít hàng</span><span class="st-pill empty">'+cEmpty+' Trống</span><span class="st-pill nocat">'+cNoCat+' Chưa tách DM</span><span class="st-pill miss">'+cMiss+' Chưa có</span></div>'+
+   '<div class="sd-box"><b>8 đối thủ đối chiếu trực tiếp</b><div class="sd-comp-chips">'+(S_DATA.competitors||[]).map(c=>'<span class="sd-chip">'+e(c)+'</span>').join('')+'</div></div></div>'+
+   '<div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="structDialog">Đóng</button></div>';
+ }
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+}
 function openStructNode(id){
  const node=mmNodeMap.get(id),dlg=$('#structDialog');
  if(!node||!dlg)return;
@@ -1861,7 +1882,8 @@ if(b.id==='mmExpandAll'&&S_DATA?.brands){S_DATA.brands.forEach(x=>{mmOpen.add(x.
 if(b.id==='mmCollapse'){mmOpen=new Set();if(stBrand!=='all')mmOpen.add(stBrand);mmNeedFit=true;draw();return}
 if(b.id==='mmZoomIn'){mmZoom=Math.min(1.8,mmZoom*1.16);applyMmTransform();return}
 if(b.id==='mmZoomOut'){mmZoom=Math.max(0.35,mmZoom/1.16);applyMmTransform();return}
-if(b.id==='mmFit'||b.id==='mmRootBtn'){fitMindmap(true);return}
+if(b.id==='mmFit'){fitMindmap(true);return}
+if(b.id==='mmRootBtn'){openRootOverview();return}
 if(b.id==='mmFullBtn'){mmFull=!mmFull;mmNeedFit=true;draw();return}
 if(d.faqIdx!=null){const i=+d.faqIdx,cur=getFaq(i,D.prompts[i]?.[1]),next=cur==='Có'?'Chưa':'Có';L.faqMap=L.faqMap||{};L.faqMap[i]=next;syncWrite('toggleFaq',{promptNo:i+1,faq:next},'Đã cập nhật FAQ: '+next);return}
 if(d.faqCustom){const p=(L.prompts||[]).find(x=>x.id===d.faqCustom);if(p){p.faq=p.faq==='Có'?'Chưa':'Có';syncWrite('toggleFaq',{customId:p.id,faq:p.faq},'Đã cập nhật FAQ: '+p.faq);}return}
