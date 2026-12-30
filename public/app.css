@@ -854,3 +854,157 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
  .st-row.is-t4{margin-left:14px}
  .st-row>:nth-child(4){display:block}
 }
+
+/* === Master Plan 2027 Module (#masterplan) === */
+#view:has(.mp-wrap),body:has(.mp-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:1540px}
+.mp-wrap{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%}
+.mp-wrap>*,.mp-wrap .card,.mp-wrap [role="tabpanel"]{min-width:0;max-width:100%}
+.mp-tabs{display:flex;align-items:center;gap:6px;padding:4px;border-radius:14px;background:#e8f0f7;overflow-x:auto;max-width:100%;scrollbar-width:thin;scroll-snap-type:inline proximity;overscroll-behavior-x:contain}
+.mp-tabs [role="tab"]{position:relative;flex:0 0 auto;border:none;border-radius:10px;background:transparent;color:#334e68;font-size:13px;font-weight:600;padding:8px 15px;min-height:36px;scroll-snap-align:start;transition:background .15s,color .15s}
+.mp-tabs [role="tab"]:hover{background:#ffffff90;color:#0f294a}
+.mp-tabs [role="tab"][aria-selected="true"]{background:#fff;color:#075481;box-shadow:0 2px 6px rgba(15,41,74,.10)}
+.mp-tabs [role="tab"][aria-selected="true"]::after{content:"";position:absolute;inset:auto 12px 2px;border-block-end:2.5px solid #075481;border-radius:2px}
+.mp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mp-kpi{background:#fff;border:1px solid #dfe7ef;border-radius:14px;padding:15px 17px;box-shadow:0 1px 3px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:4px;min-width:0}
+.mp-kpi label{font-size:12px;font-weight:600;color:#526b82}
+.mp-kpi strong{font-size:22px;letter-spacing:-.5px;color:#0c3b5e;line-height:1.25}
+.mp-kpi small{font-size:12px;color:#64748b;line-height:1.35}
+.mp-kpi.accent{background:linear-gradient(135deg,#f0f9ff,#ecfeff);border-color:#bae6fd}
+.mp-kpi.accent strong{color:#0369a1}
+.mp-kpi.teal strong{color:#0f766e}
+.mp-kpi.violet strong{color:#6d28d9}
+
+/* Executive 12-Month Roadmap Gantt */
+.mp-road-scroll{overflow-x:auto;max-width:100%;border:1px solid #dce6f0;border-radius:12px;background:#fff;overscroll-behavior:contain;scrollbar-gutter:stable}
+.mp-road-grid{min-width:960px;width:100%;display:grid;grid-template-columns:228px repeat(12,minmax(60px,1fr))}
+.mp-rg-qhead{background:#0f294a;color:#fff;font-size:11.5px;font-weight:700;padding:8px 8px;text-align:center;border-left:1px solid rgba(255,255,255,.18);letter-spacing:.02em}
+.mp-rg-qhead.sticky-l{position:sticky;inset-inline-start:0;z-index:4;text-align:left;padding-inline:12px;background:#0a1e38;border-left:0}
+.mp-rg-mhead{background:#f1f6fb;color:#334e68;font-size:12px;font-weight:700;padding:7px 4px;text-align:center;border-bottom:1px solid #d5e2ee;border-left:1px solid #e6eef5}
+.mp-rg-mhead.sticky-l{position:sticky;inset-inline-start:0;z-index:4;text-align:left;padding-inline:12px;background:#eaf1f8;border-left:0}
+.mp-rg-mhead.is-now{background:#dbeafe;color:#1d4ed8;box-shadow:inset 0 -2px 0 #2563eb}
+.mp-rg-row{display:contents}
+.mp-rg-label{position:sticky;inset-inline-start:0;z-index:2;background:#fff;padding:9px 11px;border-bottom:1px solid #edf2f7;border-right:1.5px solid #d5e2ee;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mp-rg-row:hover .mp-rg-label{background:#f8fbff}
+.mp-rg-name{font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.3;display:flex;align-items:center;gap:6px}
+.mp-rg-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.mp-rg-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#64748b}
+.mp-rg-pill{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f1f5f9;color:#334155}
+.mp-rg-track{grid-column:2 / 14;position:relative;display:grid;grid-template-columns:repeat(12,minmax(60px,1fr));grid-template-columns:subgrid;align-items:center;padding-block:6px;row-gap:4px;border-bottom:1px solid #edf2f7;background:repeating-linear-gradient(to right,transparent 0,transparent calc(100%/12 - 1px),#eef3f8 calc(100%/12 - 1px),#eef3f8 calc(100%/12))}
+.mp-rg-row:hover .mp-rg-track{background-color:#f8fbff}
+.mp-bar{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;min-width:0;max-width:100%;margin-inline:2px;min-height:29px;padding:4px 8px;border-radius:8px;border:1px solid transparent;font-size:11.5px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.mp-bar>span{display:block;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-bar:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.15);z-index:3}
+.mp-bar.t-p0{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.mp-bar.t-core{background:#dbeafe;border-color:#93c5fd;color:#1e3a8a}
+.mp-bar.t-teal{background:#ccfbf1;border-color:#5eead4;color:#115e59}
+.mp-bar.t-violet{background:#ede9fe;border-color:#c4b5fd;color:#5b21b6}
+.mp-bar.t-pink{background:#fce7f3;border-color:#f9a8d4;color:#9d174d}
+.mp-bar.t-season{background:#ffedd5;border-color:#fdba74;color:#9a3412}
+.mp-bar.t-amber{background:#fef3c7;border-color:#fcd34d;color:#854d0e}
+.mp-bar.t-slate{background:#e2e8f0;border-color:#cbd5e1;color:#334155;justify-content:center}
+.mp-bar.t-slate>span{text-align:center}
+
+/* Sprint 4 Weeks Cards */
+.mp-sprint-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mp-sprint-col{background:#fff;border:1px solid #e2e8f0;border-top:4px solid var(--scol,#0284c7);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;content-visibility:auto;contain-intrinsic-size:auto 260px auto 340px}
+@supports not (content-visibility:auto){.mp-sprint-col{contain:layout style paint}}
+.mp-sp-head{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1px solid #edf2f7}
+.mp-sp-head .mp-sp-wk{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--scol,#0284c7)}
+.mp-sp-head h3{font-size:14px;color:#0f172a;line-height:1.35}
+.mp-sp-list{display:flex;flex-direction:column;gap:7px}
+.mp-sp-item{padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e9eff5;font-size:12.5px;line-height:1.45;color:#1e293b;display:flex;flex-direction:column;gap:4px}
+.mp-sp-item.is-done{background:#f0fdf4;border-color:#bbf7d0}
+.mp-sp-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mp-sp-kpi{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:#e0f2fe;color:#0369a1}
+.mp-sp-own{font-size:11px;color:#64748b;font-weight:600}
+
+/* Tab 2: Full 103-Task 52-Week / 12-Month Gantt Table */
+.mp-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #dfe7ef;border-radius:14px;padding:11px 14px;max-width:100%}
+.mp-toolbar input[type=search]{min-width:170px;max-width:240px;min-height:35px;padding:6px 11px;font-size:13px}
+.mp-toolbar select{min-height:35px;padding:5px 10px;font-size:12.5px}
+.mp-pill-group{display:inline-flex;align-items:center;gap:3px;padding:3px;background:#edf3f8;border-radius:10px;flex-wrap:wrap}
+.mp-pill-group button{border:none;background:transparent;padding:5px 10px;min-height:29px;border-radius:7px;font-size:12px;font-weight:600;color:#415b73}
+.mp-pill-group button.on{background:#fff;color:#075481;box-shadow:0 1px 4px rgba(15,23,42,.10)}
+.mp-gantt-wrap{overflow:auto;max-width:100%;max-block-size:min(680px,74dvh);border:1px solid #d5e2ee;border-radius:12px;background:#fff;overscroll-behavior:contain;scrollbar-gutter:stable}
+.mp-gantt-tbl{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
+.mp-gantt-tbl.is-month{width:100%}
+.mp-gantt-tbl thead{position:sticky;inset-block-start:0;z-index:6}
+.mp-gantt-tbl th{background:#0f294a;color:#fff;font-weight:600;padding:7px 5px;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid #1e3a5f;text-align:center;font-size:11px;position:static}
+.mp-gantt-tbl thead tr.mp-qband th{background:#163861;font-size:10.5px;padding:5px 4px;letter-spacing:.02em}
+.mp-gantt-tbl th.st-c1,.mp-gantt-tbl td.st-c1{position:sticky;inset-inline-start:0;z-index:3;min-width:54px;max-width:58px;width:56px;text-align:center;padding-inline:4px}
+.mp-gantt-tbl th.st-c2,.mp-gantt-tbl td.st-c2{position:sticky;inset-inline-start:56px;z-index:3;min-width:210px;max-width:255px;width:230px;text-align:left;box-shadow:2px 0 4px rgba(15,23,42,.06)}
+.mp-gantt-tbl thead th.st-c1,.mp-gantt-tbl thead th.st-c2{z-index:8;background:#0a1e38}
+.mp-gantt-tbl td{padding:6px 6px;border-bottom:1px solid #eef2f6;border-right:1px solid #f1f5f9;background:#fff;vertical-align:middle}
+.mp-gantt-tbl .status-pick{min-height:28px;padding:3px 22px 3px 8px;font-size:11.5px;max-width:124px}
+.mp-gantt-tbl tbody tr:hover td{background:#f5faff}
+.mp-gantt-tbl tr.mp-qsep td{background:#edf4fb!important;color:#0c3b5e;font-weight:700;font-size:12px;padding:7px 12px;border-top:1.5px solid #cbd9e8}
+.mp-gantt-tbl td.gcell{padding:3px 2px;min-width:34px;text-align:center}
+.mp-gantt-tbl.is-month td.gcell{min-width:32px;width:34px}
+.mp-gcell-bar{display:block;height:18px;border-radius:4px;background:#03648d;color:#fff;font-size:9.5px;font-weight:700;line-height:18px}
+.mp-gcell-bar.st-done{background:#10b981}
+.mp-gcell-bar.st-prog{background:#f59e0b}
+.mp-gcell-bar.st-hold{background:#64748b}
+.mp-gcell-bar.st-p0{background:#ef4444}
+.mp-gcell-bar.st-ops{background:#94a3b8}
+.mp-t-title{font-weight:600;color:#0f172a;text-align:left;white-space:normal;line-height:1.32;padding:0;border:0;background:none;cursor:pointer;font-size:12.5px}
+.mp-t-title:hover{color:#03648d;text-decoration:underline}
+.mp-t-sub{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px;font-size:10.5px;color:#64748b}
+.mp-cat-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eff6ff;color:#1d4ed8}
+
+/* Tab 3: 4 Quarters & 12-Month Rollout */
+.mp-qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mp-qcard{background:#fff;border:1px solid #dfe7ef;border-top:4px solid var(--qcol,#0284c7);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 6px rgba(15,23,42,.04);min-width:0}
+.mp-qcard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mp-qcard-head h3{font-size:16px;color:#0f172a}
+.mp-qcard-head small{font-size:12px;color:#64748b}
+.mp-qbadge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:var(--qcol,#0284c7);white-space:nowrap}
+.mp-qmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mp-qstat{background:#f8fafc;border:1px solid #e6eef5;border-radius:10px;padding:8px 10px;font-size:12px}
+.mp-qstat b{display:block;font-size:10.5px;text-transform:uppercase;color:#64748b;letter-spacing:.04em;margin-bottom:2px}
+.mp-qgate{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#14532d;line-height:1.45}
+.mp-qgate b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px;color:#15803d}
+.mp-qcard details{border-top:1px solid #edf2f7;padding-top:8px}
+.mp-qcard summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#03648d}
+.mp-qtracks{margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.mp-qtracks div{display:grid;grid-template-columns:135px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed #e9eff5}
+.mp-qtracks div:last-child{border:0}
+.mp-qtracks b{color:#334155}
+
+/* Tab 4: 90/10 Strategy & Official Entity */
+.mp-splitbar{display:flex;height:28px;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;margin:8px 0 14px;font-size:12px;font-weight:700}
+.mp-split-core{width:90%;background:linear-gradient(90deg,#03648d,#0d9488);color:#fff;display:flex;align-items:center;padding-inline:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mp-split-test{width:10%;min-width:56px;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center}
+.mp-entity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mp-entity-col{border-radius:13px;padding:14px 16px;border:1px solid #e2e8f0;background:#fff;min-width:0}
+.mp-entity-col.before{background:#fff7f7;border-color:#fecaca}
+.mp-entity-col.onsite{background:#f0f9ff;border-color:#bae6fd}
+.mp-entity-col.offsite{background:#f0fdf4;border-color:#bbf7d0}
+.mp-entity-col h3{font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.mp-entity-col ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.45;color:#1e293b}
+.mp-gov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mp-gov-card{background:#fff;border:1px solid #dfe7ef;border-left:4px solid #03648d;border-radius:12px;padding:13px 15px;min-width:0}
+.mp-gov-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.mp-gov-card p{margin:4px 0 0;font-size:12.5px;color:#475569;line-height:1.5}
+.mp-dialog{width:min(640px,94vw)}
+
+@media(max-width:1180px){
+ .mp-sprint-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mp-entity-grid{grid-template-columns:1fr}
+}
+@media(max-width:920px){
+ .mp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mp-qgrid,.mp-gov-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+ .app-body:has(.mp-wrap){overflow-x:clip}
+ #view:has(.mp-wrap),body:has(.mp-wrap) footer.kpi-footer{width:calc(100% - 16px);max-width:calc(100dvw - 16px)}
+ .mp-wrap .heading>div,.mp-wrap .row{min-width:0;max-width:100%}
+ .mp-wrap h1,.mp-wrap h2,.mp-wrap p{overflow-wrap:anywhere}
+ .mp-kpis{grid-template-columns:1fr;gap:8px}
+ .mp-kpi{padding:12px 14px}
+ .mp-kpi strong{font-size:19px}
+ .mp-sprint-grid{grid-template-columns:1fr}
+ .mp-qmeta,.mp-qtracks div{grid-template-columns:1fr}
+ .mp-gantt-tbl th.st-c2,.mp-gantt-tbl td.st-c2{min-width:155px;max-width:175px;width:165px}
+ .mp-road-grid{grid-template-columns:165px repeat(12,minmax(54px,1fr));min-width:820px}
+}
