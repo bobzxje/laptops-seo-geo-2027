@@ -361,6 +361,49 @@ function listAio(){
 let a=D.rank.map((r,i)=>({r,v:D.aioByKey?.[i]||[]})).filter(({r,v})=>norm(r[0]).includes(norm(aiQ))&&(!aiFilter||(v[aiMonth]||'Chưa đo')===aiFilter)),m=a.filter(k=>k.v[aiMonth]).length;
 $('#aioResults').innerHTML='<p>Tháng '+(aiMonth+1)+', đã đo '+m+'/'+a.length+' từ khóa</p>'+table(['Từ khóa','Trang đích',...months.map((_,i)=>'T'+(i+1))],a.map(({r,v})=>[e(r[0]),href27(r[9],'Mở'),...months.map((_,i)=>v[i]?badge(v[i],v[i]==='Không AIO'?'ash':''):missing)]),'compact')}
 
+function renderKpiFooter(){
+ const el=$('#kpiFooter');
+ if(!el||!D)return;
+ const a=D.rank,meas=doneCount(a),z=D.focus.map(i=>a[i]),q=quarter,qLbl='Q'+(q+1);
+ const c3=hit(a,3).length,c5=hit(a,5).length,c10=hit(a,10).length,f3=hit(z,3).length;
+ const s3=vol(a)?100*vol(hit(a,3))/vol(a):0,s10=vol(a)?100*vol(hit(a,10))/vol(a):0;
+ const gp=D.prompts.slice(0,20);
+ const lastP=Math.max(0,Array.from({length:24},(_,i)=>i).findLastIndex(i=>gp.some(r=>r.slice(2+i*3,5+i*3).some(Boolean))));
+ const aioVals=gp.map(r=>r[2+lastP*3]).filter(Boolean);
+ const aioHit=aioVals.filter(v=>v!=='Không').length;
+ const faqDone=gp.filter(r=>r[1]==='Có').length;
+ const evalCount=(cur,target,unit,lbl)=>{
+   if(!meas)return '<span class="kstat mute">Chưa đo</span>';
+   if(cur>=target)return '<span class="kstat ok">✓ Đạt '+lbl+'</span>';
+   const gap=target-cur,p=Math.round(100*cur/target);
+   return '<div class="kstat-wrap"><span class="kstat pending">Chưa đạt · thiếu '+fmt(gap)+' '+unit+'</span><div class="progress"><i style="width:'+Math.min(100,p)+'%"></i></div></div>';
+ };
+ const evalPct=(cur,target,lbl)=>{
+   if(!meas)return '<span class="kstat mute">Chưa đo</span>';
+   if(cur>=target)return '<span class="kstat ok">✓ Đạt '+lbl+'</span>';
+   const gap=Math.max(0,target-cur),p=Math.round(100*cur/target);
+   return '<div class="kstat-wrap"><span class="kstat pending">Chưa đạt · thiếu '+fmt(gap)+'%</span><div class="progress"><i style="width:'+Math.min(100,p)+'%"></i></div></div>';
+ };
+ const evalGeo=(vals,hits,targets)=>{
+   const t=targets[q];
+   if(!vals.length)return '<span class="kstat mute">'+(t===0?'Đo nền '+qLbl:'Chưa đo')+'</span>';
+   if(t===0)return '<span class="kstat ok">✓ Đã đo nền ('+hits+'/20)</span>';
+   if(hits>=t)return '<span class="kstat ok">✓ Đạt '+qLbl+'</span>';
+   return '<div class="kstat-wrap"><span class="kstat pending">Chưa đạt · thiếu '+(t-hits)+' câu</span><div class="progress"><i style="width:'+Math.min(100,Math.round(100*hits/t))+'%"></i></div></div>';
+ };
+ const rows=[
+   ['Từ khóa Top 3','Bộ 250 từ khóa',meas?'<b>'+c3+'</b><small>/ 250</small>':'Chưa đo',P.counts[0][0],P.counts[0][1],P.counts[0][2],P.counts[0][3],evalCount(c3,P.counts[0][q],'key',qLbl)],
+   ['Từ khóa Top 5','Bộ 250 từ khóa',meas?'<b>'+c5+'</b><small>/ 250</small>':'Chưa đo',P.counts[1][0],P.counts[1][1],P.counts[1][2],P.counts[1][3],evalCount(c5,P.counts[1][q],'key',qLbl)],
+   ['Từ khóa Top 10','Bộ 250 từ khóa',meas?'<b>'+c10+'</b><small>/ 250</small>':'Chưa đo',P.counts[2][0],P.counts[2][1],P.counts[2][2],P.counts[2][3],evalCount(c10,P.counts[2][q],'key',qLbl)],
+   ['KPI ưu tiên Top 3','23 ThinkPad + 23 Dell',meas?'<b>'+f3+'/46</b><small>'+pct(100*f3/46)+'</small>':'Chưa đo','—','—','—','46/46',evalCount(f3,46,'key','năm')],
+   ['Thị phần SOV Top 3','Theo volume 250 key',meas?'<b>'+pct(s3)+'</b>':'Chưa đo','—','—','—','60%',evalPct(s3,60,'năm')],
+   ['Thị phần SOV Top 10','Theo volume 250 key',meas?'<b>'+pct(s10)+'</b>':'Chưa đo','—','—','—','90%',evalPct(s10,90,'năm')],
+   ['AI Overviews (GEO)','20 câu hỏi KPI',aioVals.length?'<b>'+aioHit+'/20</b><small>'+pct(100*aioHit/20)+'</small>':'<span class="muted">Chưa đo</span>','Đo nền','60% (12)','70% (14)','80% (16)',evalGeo(aioVals,aioHit,[0,12,14,16])],
+   ['FAQ trên trang đích','20 câu hỏi KPI','<b>'+faqDone+'/20</b>',8,20,20,20,faqDone>=([8,20,20,20][q])?'<span class="kstat ok">✓ Đạt '+qLbl+'</span>':'<div class="kstat-wrap"><span class="kstat pending">Chưa đạt · thiếu '+([8,20,20,20][q]-faqDone)+' câu</span><div class="progress"><i style="width:'+Math.min(100,Math.round(100*faqDone/([8,20,20,20][q])))+'%"></i></div></div>']
+ ];
+ const syncTime=D.at?new Date(D.at).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}):'';
+ el.innerHTML='<section class="kpi-foot-card"><div class="kpi-foot-head"><div><h2>Bảng đối chiếu KPI hiện tại &amp; mục tiêu 2027</h2><p>Dữ liệu kỳ <b>'+e(D.when?fullDate(D.when):'—')+'</b>'+(syncTime?' · Đồng bộ lúc '+e(syncTime):'')+' · Đang đối chiếu theo <b>Quý '+(q+1)+'</b> và đích cả năm.</p></div><div class="kpi-foot-actions">'+qTabs()+'<button id="kpiRefresh" type="button" class="kpi-refresh-btn"'+(loading?' disabled':'')+'>'+(loading?'Đang cập nhật...':'Cập nhật mới nhất')+'</button></div></div><div class="scroll"><table class="kpi-score-table"><thead><tr><th>Hạng mục KPI</th><th class="now-col">Hiện tại</th><th class="'+(q===0?'q-active':'')+'">Quý 1</th><th class="'+(q===1?'q-active':'')+'">Quý 2</th><th class="'+(q===2?'q-active':'')+'">Quý 3</th><th class="'+(q===3?'q-active':'')+'">Quý 4 / Năm</th><th class="stat-col">Trạng thái ('+qLbl+')</th></tr></thead><tbody>'+rows.map(([name,sub,now,q1,q2,q3,q4,st])=>'<tr><td><b>'+e(name)+'</b><small>'+e(sub)+'</small></td><td class="now-col">'+now+'</td><td class="'+(q===0?'q-active':'')+'">'+e(q1)+'</td><td class="'+(q===1?'q-active':'')+'">'+e(q2)+'</td><td class="'+(q===2?'q-active':'')+'">'+e(q3)+'</td><td class="'+(q===3?'q-active year-col':'year-col')+'">'+e(q4)+'</td><td class="stat-col">'+st+'</td></tr>').join('')+'</tbody></table></div><div class="kpi-cadence"><span><b>Nhịp hàng tháng:</b> Tracking SEO hằng ngày, chốt kỳ cuối tháng &amp; thứ 4 hằng tuần</span><span><b>Đo GEO:</b> 2 đợt/tháng (ngày 05 &amp; 19)</span><span><b>Kho &amp; kỹ thuật:</b> Quét tự động mỗi sáng 08:30</span></div></section>';
+}
 function draw(){
  const raw=location.hash.slice(1);
  if(raw!=='tracking'&&raw!=='rank'){trackObserver?.disconnect();trackBox=trackRail=null;}
@@ -371,6 +414,7 @@ $('#nav').innerHTML=Object.entries(pages).map(([k,v],j)=>'<a href="#'+k+'" '+(pa
 view.setAttribute?.('data-page',page);
 view.innerHTML=({overview,kpi46:priorities,tracking:track,clusters,aioKeys,share,ai,report,plan:planView,year})[page]();
 if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();
+renderKpiFooter();
 let nav=$('#nav'),active=nav.querySelector('.active');nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;
 }
 function reset(){keyFlag=kw=cluster=tier='';scope=0;order='source';limit=50}
@@ -386,7 +430,7 @@ if(d.detail){oneKey(d.detail);return}
 if('mode' in d){tMode=+d.mode;td=''}
 if(b.id==='tKpiBtn'){tKpiOnly=!tKpiOnly;draw();return}
 if(b.id==='resetTrack'){tc=tf=td=tq='';ts='source';tMode=0;tKpiOnly=false;trackMeta=null;trackSummary=true;trackFuture=false}
-if(b.id==='refresh'){refresh();return}
+if(b.id==='refresh'||b.id==='kpiRefresh'){refresh();return}
 if('q' in d)quarter=+d.q;
 if('cohort' in d)cohort=+d.cohort;
 if('cluster' in d){tq=tf=td='';tMode=0;tKpiOnly=false;tc='c:'+d.cluster;location.hash='tracking';return}
@@ -413,10 +457,11 @@ let x=prepare(await res.json());if(!D){let dates=x.when.split('/');if(dates[2]==
 let old=D&&JSON.stringify({...D,at:0});D=x;if(old!==JSON.stringify({...D,at:0}))draw()}finally{clearTimeout(id)}}
 async function refresh(){
 if(loading)return;loading=true;$('#refresh').disabled=true;
+if($('#kpiRefresh')){$('#kpiRefresh').disabled=true;$('#kpiRefresh').textContent='Đang cập nhật...';}
 try{
 if(!D){try{await get('report.json')}catch{}}
-stamp('Đang đồng bộ');await get(api);stamp('Đã đồng bộ')
+stamp('Đang đồng bộ');await get(api);stamp('Đã đồng bộ');renderKpiFooter();
 }catch{stamp('Bản lưu chưa đồng bộ');if(!D)view.innerHTML='<p class="error">Chưa thể đọc báo cáo. Chọn Làm mới để thử lại.</p>'}
-finally{loading=false;$('#refresh').disabled=false}}
+finally{loading=false;$('#refresh').disabled=false;if($('#kpiRefresh')){$('#kpiRefresh').disabled=false;$('#kpiRefresh').textContent='Cập nhật mới nhất';}}}
 refresh();
 setInterval(()=>{if(!document.hidden&&!document.activeElement.matches('input,select'))refresh()},300000);
