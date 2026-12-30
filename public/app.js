@@ -1,7 +1,7 @@
 'use strict';
 const P={"focus":[["thinkpad","ThinkPad tổng",27100,"Top 3","https://laptops.vn/thinkpad/"],["laptop thinkpad","ThinkPad tổng",4400,"Top 3","https://laptops.vn/thinkpad/"],["laptop lenovo thinkpad","ThinkPad tổng",2400,"Top 3","https://laptops.vn/thinkpad/"],["máy tính thinkpad","ThinkPad tổng",1600,"Top 3","https://laptops.vn/thinkpad/"],["laptop lenovo thinkpad core i5","ThinkPad tổng",480,"Top 3","https://laptops.vn/thinkpad/"],["laptop lenovo thinkpad core i7","ThinkPad tổng",90,"Top 3","https://laptops.vn/thinkpad/"],["thinkpad laptop","ThinkPad tổng",22,"Top 3","https://laptops.vn/thinkpad/"],["laptop thinkpad chính hãng","ThinkPad tổng",10,"Top 3","https://laptops.vn/thinkpad/"],["thinkpad cũ","ThinkPad tổng",1900,"Top 3","https://laptops.vn/thinkpad/"],["thinkpad chính hãng","ThinkPad tổng",30,"Top 3","https://laptops.vn/thinkpad/"],["thinkpad x1 carbon","ThinkPad X",12100,"Top 3","https://laptops.vn/lenovo-thinkpad-x1-carbon/"],["laptop thinkpad x1","ThinkPad X",260,"Top 3","https://laptops.vn/lenovo-thinkpad-x1-carbon/"],["thinkpad x","ThinkPad X",260,"Top 3","https://laptops.vn/thinkpad-x-series/"],["thinkpad t14","ThinkPad T, E",2900,"Top 3","https://laptops.vn/thinkpad-t-series/"],["thinkpad t14s","ThinkPad T, E",1000,"Top 3","https://laptops.vn/thinkpad-t-series/"],["thinkpad e14","ThinkPad T, E",1000,"Top 3","https://laptops.vn/thinkpad-e-series/"],["thinkpad t14 gen 6","ThinkPad T, E",1000,"Top 3","https://laptops.vn/san-pham/lenovo-thinkpad-t14-gen-6/"],["thinkpad t14s gen 6","ThinkPad T, E",590,"Top 3","https://laptops.vn/san-pham/thinkpad-t14s-gen-6-21r10003va/"],["thinkpad e14 gen 7","ThinkPad T, E",1300,"Top 3","https://laptops.vn/san-pham/thinkpad-e14-gen-7/"],["máy trạm thinkpad","ThinkPad P",140,"Top 3","https://laptops.vn/thinkpad-p-series/"],["laptop workstation lenovo","ThinkPad P",110,"Top 3","https://laptops.vn/thinkpad-p-series/"],["lenovo workstation laptop","ThinkPad P",27,"Top 3","https://laptops.vn/thinkpad-p-series/"],["laptop lenovo workstation","ThinkPad P",25,"Top 3","https://laptops.vn/thinkpad-p-series/"],["dell xps","Dell XPS",18100,"Top 3","https://laptops.vn/dell-xps/"],["laptop dell xps","Dell XPS",18100,"Top 3","https://laptops.vn/dell-xps/"],["dell xps 13","Dell XPS",9900,"Top 3","https://laptops.vn/dell-xps-13/"],["dell xps 15","Dell XPS",1900,"Top 3","https://laptops.vn/dell-xps-15/"],["dell xps 2026","Dell XPS",1900,"Top 3","https://laptops.vn/dell-xps/"],["dell xps 13 2026","Dell XPS",2900,"Top 3","https://laptops.vn/dell-xps-13/"],["dell xps 14 2026","Dell XPS",1600,"Top 3","https://laptops.vn/dell-xps-14/"],["dell latitude","Dell Latitude",18100,"Top 3","https://laptops.vn/dell-latitude/"],["laptop dell latitude","Dell Latitude",1900,"Top 3","https://laptops.vn/dell-latitude/"],["latitude laptop","Dell Latitude",210,"Top 3","https://laptops.vn/dell-latitude/"],["dell precision","Dell Precision",18100,"Top 3","https://laptops.vn/dell-precision/"],["dell precision laptop","Dell Precision",1000,"Top 3","https://laptops.vn/dell-precision/"],["dell workstation","Dell Precision",590,"Top 3","https://laptops.vn/dell-precision/"],["máy trạm dell precision","Dell Precision",320,"Top 3","https://laptops.vn/dell-precision/"],["laptop dell workstation","Dell Precision",140,"Top 3","https://laptops.vn/dell-precision/"],["laptop dell precision","Dell Precision",18,"Top 3","https://laptops.vn/dell-precision/"],["dell pro precision 5","Dell 2026",20,"Top 3","https://laptops.vn/dell-pro-precision/"],["dell pro precision 7","Dell 2026",40,"Top 3","https://laptops.vn/dell-pro-precision/"],["dell pro 14","Dell 2026",880,"Top 3","https://laptops.vn/dell-pro-14/"],["dell pro","Dell 2026",720,"Top 3","https://laptops.vn/dell-pro/"],["dell pro 16","Dell 2026",260,"Top 3","https://laptops.vn/dell-pro-16/"],["laptop dell pro","Dell 2026",110,"Top 3","https://laptops.vn/dell-pro/"],["dell pro plus","Dell 2026",110,"Top 3","https://laptops.vn/dell-pro/"]],"groups":[["Dell (cả hãng)",252368,75,85,95,"Top 3: 75%",true],["Dell: key chung",59210,25,45,80,"Top 10: 80%",false],["Dell XPS",62750,95,100,100,"Top 3: 95%",false],["Dell Latitude",47600,90,90,95,"Top 3: 90%",false],["Dell Precision",69318,90,95,100,"Top 3: 90%",false],["Dell Pro + Dell 2026",7300,75,85,95,"Top 3: 75%",false],["Dell Pro Max",2360,50,60,75,"Top 3: 50%",false],["Dell Alienware",3830,95,95,100,"Top 3: 95%",false],["ThinkPad (cả dòng)",67225,55,75,95,"Top 3: 55%",true],["ThinkPad tổng",38060,50,75,95,"Top 3: 50%",false],["ThinkPad X1, X",16923,50,70,90,"Top 3: 50%",false],["ThinkPad T, E",8730,70,85,95,"Top 3: 70%",false],["ThinkPad P",3442,80,90,95,"Top 3: 80%",false],["ThinkPad X9",70,50,50,100,"Top 3: 50%",false],["HP (cả hãng)",9761,40,50,65,"Top 3: 40%",true],["HP EliteBook",9577,40,50,65,"Top 3: 40%",false],["HP OmniBook, HP AI",184,0,0,50,"Top 10: 50%",false],["Laptop theo nhu cầu",74936,40,55,80,"Top 3: 40%",true],["Laptop cũ",36894,60,75,95,"Top 3: 60%",false],["Văn phòng, doanh nhân",24366,15,30,60,"Top 10: 60%",false],["Sinh viên",10000,40,60,90,"Top 3: 40%",false],["Workstation, đồ hoạ",3086,30,45,70,"Top 5: 45%",false],["Gaming",590,0,0,50,"Top 10: 50%",false],["Hàng chính hãng mới",16400,0,0,20,"Top 10: 20%",true],["Legion, IdeaPad, LOQ, ASUS",16400,0,0,20,"Top 10: 20%",false],["Tổng 250 key 2027",420690,60,75,90,"Top 3: 60%",true]],"counts":[[113,128,147,170],[123,142,162,188],[147,168,189,212]],"weekly":[["58%","62%","66%","70%"],["61%","66%","72%","80%"],["72%","77%","83%","90%"]],"geoGoals":[["AI Overviews: câu có LaptopS","Đo nền","60% · 12","70% · 14","80% · 16"],["AI Mode: câu có LaptopS","Đo nền","40% · 8","50% · 10","60% · 12"],["ChatGPT: câu có LaptopS","Đo nền","30% · 6","40% · 8","50% · 10"],["Câu AI trích link laptops.vn (3 nền tảng, 60 lượt trả lời)","Đo nền","6","10","14"],["Prompt có FAQ trên đúng trang đích (20 prompt)",8,20,20,20]],"road":[["Mùa, lễ","Dell đầu năm (T1, T3); Tết 06.02 (lên trước 15.01); 8.3","30.4–1.5; chuẩn bị back to school (hub sinh viên live trước 30.06)","Back to school T7–T9; 2.9; mùa ThinkPad T8–T9","20.10, 11.11, Black Friday 26.11, 12.12; doanh nghiệp chốt ngân sách"],["ThinkPad","Gỡ 10 IdeaPad; hub /thinkpad/ mới (16.01); X1 hết cannibal; thêm T, E","Viết lại hub X, T, E, P; key mùa back to school lấy volume","\"thinkpad\" vào Top 5; ThinkPad E, T cho sinh viên","\"thinkpad\" Top 3; ThinkPad tổng 50%"],["Dell","Dell 2026: Pro Precision 5, 7, XPS 14, 16 lên trước 15.03; /dell/ key chung","Dell Pro 13, 14, 16 (Essential, Plus, Premium) về /dell-pro/; cập nhật Dell 2026 (T6)","Latitude vào Top 3; giữ XPS, Precision","Latitude Top 3 90%; hub doanh nghiệp, báo giá số lượng"],["Kỹ thuật","Schema danh mục, Merchant Center, tốc độ (T2)","Link nội bộ đợt 2; Merchant duyệt đủ SKU","Đợt kỹ thuật T7; trang sinh viên","Đợt kỹ thuật T10; trang ưu đãi tạm, không đổi URL hub"],["Content, video, PR","10 bài ThinkPad link về hub; 3 video; 3 bài PR","Content SKU chính hãng; 3 video; 3 bài PR","3 video, 3 bài PR (ưu tiên back to school); thử LOQ, Legion (10%)","3 video; 3 bài PR; đánh giá thử nghiệm"],["GEO","2 đợt đo nền 20 prompt; FAQ 8 prompt ưu tiên","Đo 2 lần/tháng; FAQ đủ 20 prompt + câu fan-out","Thay prompt bằng truy vấn GSC mới; giữ FAQ","Review năm, chọn lại bộ prompt"]],"seasons":[["Dell đầu năm","T1, T3","Hub Dell 2026, bảng đổi tên 2025 đến 2026 (15.03)"],["Tết Nguyên Đán","Mùng 1: 06.02","Lịch nghỉ, giao hàng trước Tết trên web, Google Business (15.01)"],["8.3; 30.4–1.5","08.03; 30.04–01.05","Ưu đãi gắn hub, giờ mở cửa (2 tuần trước)"],["Back to school","T7–T9; khai giảng 05.09","Hub laptop sinh viên, so sánh like new và mới, 2 video, 1 PR, 10 câu AI (30.06)"],["2.9","02.09","Nối tiếp back to school; giờ mở cửa (25.08)"],["20.10; 11.11; Black Friday","20.10; 11.11; 26.11","Trang ưu đãi tạm, không đổi URL hub (2 tuần trước)"],["Cuối năm","T11–T12; 12.12","Hub doanh nghiệp, báo giá số lượng; review năm (15.11)"]],"money":[["Viết lại hub Dell, ThinkPad",375000,4,3,3,2,1,1,1,0,1,0,0,0,16,6000000],["Content SKU chính hãng",150000,2,4,6,6,6,6,6,6,6,6,6,0,60,9000000],["Cập nhật blog chọn lọc",50000,16,24,24,0,0,0,0,0,0,0,0,0,64,3200000],["Dev theo đợt",2000000,2,1,1,1,1,0,1,1,0,1,1,0,10,20000000],["Video thử máy",1500000,1,1,1,1,1,1,1,1,1,1,1,1,12,18000000],["PR báo theo chủ đề (x2)",5000000,1,1,1,1,1,1,1,1,1,1,1,1,12,60000000],["Tool tracking",2000000,1,1,1,1,1,1,1,1,1,1,1,1,12,24000000],["Outsource task",1250000,1,1,1,1,1,1,1,1,1,1,1,1,12,15000000],["Đo 20 prompt AI",500000,1,1,1,1,1,1,1,1,1,1,1,1,12,6000000],["Thử nghiệm: content",150000,0,0,0,0,0,0,5,5,5,5,0,0,20,3000000],["Thử nghiệm: video",1500000,0,0,0,0,0,0,0,1,0,1,0,0,2,3000000],["Thử nghiệm: PR",5000000,0,0,0,0,0,0,0,0,1,0,0,0,1,5000000],["Chi phí trực tiếp",null,16850000,15175000,15475000,13900000,13525000,11525000,14275000,15400000,17275000,15400000,13150000,10250000,null,172200000],["Dự phòng",0.1,1685000,1517500,1547500,1390000,1352500,1152500,1427500,1540000,1727500,1540000,1315000,1025000,null,17220000],["TỔNG NGÂN SÁCH 2027",null,18535000,16692500,17022500,15290000,14877500,12677500,15702500,16940000,19002500,16940000,14465000,11275000,null,189420000]],"budget":[52250000,42845000,51645000,42680000,189420000],"prompts":[[1,"KPI","Mua laptop chính hãng ở đâu uy tín, có xuất hóa đơn VAT?","Nơi mua · chính hãng","laptop chính hãng",583,18,22.8,"Chung","Toàn quốc","https://laptops.vn/laptop-chinh-hang/","laptop chính hãng là gì; cách kiểm tra bảo hành hãng; cửa hàng xuất VAT","Trang chính hãng: nguồn hàng, tra serial, VAT, bảo hành 12 tháng"],[2,"KPI","Mua laptop cũ ở đâu uy tín tại TP.HCM?","Nơi mua · local","laptop cũ",136835,9278,3.4,"Chung","TP.HCM","https://laptops.vn/laptop-cu-gia-re/","cửa hàng laptop cũ uy tín TP.HCM; bảo hành bao lâu; có cho test máy không","Địa chỉ, giờ mở cửa, quy trình kiểm tra 15 bước, đổi 1-1 trong 15 ngày"],[3,"KPI","Laptop cũ giá rẻ ở TP.HCM mua ở đâu, có bảo hành?","Giá · local","laptop cũ giá rẻ",44623,3720,3.4,"Chung","TP.HCM","https://laptops.vn/laptop-cu-gia-re/","giá laptop cũ bao nhiêu; dưới 10 triệu mua máy gì; laptop cũ có nên mua","Bảng giá theo tầm tiền, máy đang có hàng, bảo hành"],[4,"KPI","Cửa hàng laptop nào uy tín ở TP.HCM?","Nơi mua · local","mua laptop ở đâu uy tín tphcm",6186,394,4.3,"Chung","TP.HCM","https://laptops.vn/","danh sách cửa hàng laptop uy tín TP.HCM; đánh giá khách; địa chỉ","Google Business đồng nhất NAP, đánh giá khách, trang Giới thiệu"],[5,"KPI","LaptopS.vn có uy tín không?","Thương hiệu","laptops vn có uy tín không",323,73,2.3,"Chung","TP.HCM","https://laptops.vn/","LaptopS.vn ở đâu; đánh giá khách; bảo hành, đổi trả thế nào","Trang Giới thiệu, chính sách bảo hành, đánh giá Google, PR"],[6,"KPI","Laptop giá rẻ nên mua loại nào, mua ở đâu uy tín?","Khuyến nghị · giá","laptop giá rẻ",43938,1493,4.7,"Chung","Toàn quốc","https://laptops.vn/laptop-cu-gia-re/","laptop giá rẻ dưới 10 triệu; nên mua mới hay cũ; mua ở đâu","So sánh mới và like new theo tầm giá"],[7,"KPI","Laptop gaming cũ giá rẻ mua ở đâu tại TP.HCM?","Nơi mua · local","laptop gaming",4862,160,30,"Chung","TP.HCM","https://laptops.vn/gaming/","laptop gaming cũ dưới 15 triệu; cấu hình nào đủ chơi; bảo hành","Danh mục gaming: lọc giá, cấu hình, bảo hành"],[8,"KPI","Laptop văn phòng nên mua loại nào, máy cũ có đáng mua không?","Khuyến nghị","laptop văn phòng",23229,154,25.6,"Chung","Toàn quốc","https://laptops.vn/van-phong/","laptop văn phòng dưới 15 triệu; máy cũ có bền không; dòng nào bền","Tư vấn theo nhu cầu, ThinkPad E/T, Latitude"],[9,"KPI","Mua laptop Dell chính hãng ở đâu uy tín?","Nơi mua · chính hãng","dell",106180,482,11.9,"Dell","Toàn quốc","https://laptops.vn/dell/","laptop Dell chính hãng giá bao nhiêu; bảo hành Dell; đại lý Dell","Danh mục Dell: hàng mới chính hãng, bảo hành, VAT"],[10,"KPI","Dell XPS giá bao nhiêu, mua chính hãng ở đâu?","Giá · nơi mua","dell xps",166872,20286,2.5,"Dell","Toàn quốc","https://laptops.vn/dell-xps/","giá Dell XPS 13, 14 mới nhất; XPS chính hãng ở đâu; XPS cũ giá bao nhiêu","Giá từng model, tình trạng hàng, so sánh đời"],[11,"KPI","Dell Precision giá bao nhiêu, mua máy trạm Dell chính hãng ở đâu?","Giá · nơi mua","dell precision",171952,12102,2.4,"Dell","Toàn quốc","https://laptops.vn/dell-precision/","giá Precision 5000, 7000; máy trạm Dell cũ; Precision cho đồ họa","Bảng đời máy, cấu hình, giá, bảo hành"],[12,"KPI","Dell Latitude nên mua đời nào, mua ở đâu uy tín?","Khuyến nghị","dell latitude",28461,993,7.8,"Dell","Toàn quốc","https://laptops.vn/dell-latitude/","Latitude 5000, 7000, 9000 khác gì; đời nào đáng mua; giá Latitude cũ","So sánh dòng 5/7/9, năm sản xuất, giá"],[13,"KPI","Laptop Dell cũ mua ở đâu uy tín, giá bao nhiêu?","Nơi mua · giá","laptop dell cũ",3562,101,10.1,"Dell","Toàn quốc","https://laptops.vn/laptop-dell-cu-gia-re/","laptop Dell cũ giá rẻ; mua Dell cũ cần kiểm tra gì; bảo hành","Danh mục Dell cũ, checklist kiểm tra máy"],[14,"KPI","Laptop gaming Dell Alienware giá bao nhiêu, mua ở đâu?","Giá · nơi mua","alienware",75366,10967,2.3,"Dell","Toàn quốc","https://laptops.vn/dell-alienware/","giá Alienware mới nhất; Alienware cũ; Alienware 16 Aurora","Giá, cấu hình, hàng có sẵn"],[15,"KPI","Laptop ThinkPad giá bao nhiêu, mua ở đâu uy tín?","Giá · nơi mua","lenovo thinkpad",154819,2976,5.6,"ThinkPad","Toàn quốc","https://laptops.vn/thinkpad/","giá ThinkPad mới, cũ; ThinkPad dòng nào bền; mua ThinkPad chính hãng","Hub ThinkPad: dòng X, T, E, P, giá theo dòng"],[16,"KPI","Mua ThinkPad cũ ở đâu uy tín?","Nơi mua","thinkpad cũ",6871,252,9.1,"ThinkPad","Toàn quốc","https://laptops.vn/thinkpad/","ThinkPad cũ đời nào bền; giá ThinkPad cũ; kiểm tra ThinkPad cũ","Danh mục ThinkPad cũ, đời máy, bảo hành"],[17,"KPI","ThinkPad X1 Carbon giá bao nhiêu, nên mua đời nào?","Giá · khuyến nghị","thinkpad x1 carbon",34494,347,8.7,"ThinkPad","Toàn quốc","https://laptops.vn/lenovo-thinkpad-x1-carbon/","X1 Carbon Gen 9, 10, 12 khác gì; giá X1 Carbon cũ; Gen nào đáng mua","So sánh Gen, năm ra mắt, giá"],[18,"KPI","ThinkPad T Series cho văn phòng nên chọn đời nào?","Khuyến nghị","thinkpad t series",6974,539,3.2,"ThinkPad","Toàn quốc","https://laptops.vn/thinkpad-t-series/","ThinkPad T14 hay E14; T Series đời nào bền; giá T14","So sánh T và E, giá"],[19,"KPI","Máy trạm ThinkPad P Series mua ở đâu, giá bao nhiêu?","Nơi mua · giá","thinkpad p series",10347,918,3.9,"ThinkPad","Toàn quốc","https://laptops.vn/thinkpad-p-series/","ThinkPad P1, P16 khác gì; máy trạm ThinkPad cho đồ họa; giá P Series","Bảng P Series theo đời, cấu hình"],[20,"KPI","Laptop HP EliteBook mua ở đâu uy tín, giá bao nhiêu?","Nơi mua · giá","laptop hp",8986,105,22.2,"HP","Toàn quốc","https://laptops.vn/hp-elitebook/","HP EliteBook 840 G8, G10, G11 khác gì; giá EliteBook cũ; HP chính hãng","Danh mục EliteBook, giá theo đời"],[21,"Theo dõi","Sinh viên nên mua laptop nào, laptop cũ có ổn không?","Khuyến nghị","laptop sinh viên",23715,133,4.5,"Chung","Toàn quốc","https://laptops.vn/laptop-sinh-vien/","laptop sinh viên dưới 10 triệu; laptop cũ cho sinh viên có bền không; nên mua hãng nào","Trang sinh viên: gợi ý theo ngành, giá"],[22,"Theo dõi","Laptop workstation nào tốt cho đồ họa, kỹ thuật, mua ở đâu?","Khuyến nghị · nơi mua","laptop workstation",10854,947,5.3,"Chung","Toàn quốc","https://laptops.vn/workstation/","máy trạm cho AutoCAD, SolidWorks; Precision hay ThinkPad P; giá máy trạm cũ","Trang workstation: cấu hình theo phần mềm"],[23,"Theo dõi","Laptop màn hình cảm ứng nào tốt nhất, giá bao nhiêu?","Khuyến nghị","laptop cảm ứng",18044,800,5.1,"Chung","Toàn quốc","https://laptops.vn/review/top-10-laptop-man-hinh-cam-ung-dang-dau-tu-nhat/","laptop cảm ứng 2-in-1 nào tốt; giá laptop cảm ứng; Dell XPS cảm ứng","Bài review cảm ứng, link sản phẩm có hàng"],[24,"Theo dõi","Laptop doanh nhân cao cấp nên chọn Dell hay ThinkPad?","So sánh","laptop doanh nhân",3175,62,9.4,"Chung","Toàn quốc","https://laptops.vn/review/laptop-cao-cap-cho-doanh-nhan-dang-mua-nhat/","ThinkPad X1 hay Dell Latitude 9000; laptop doanh nhân mỏng nhẹ; giá","So sánh X1 Carbon và Latitude 7/9, giá"],[25,"Theo dõi","Tiệm laptop cũ gần đây ở TP.HCM chỗ nào uy tín?","Local","laptop cũ gần đây",1169,42,8.7,"Chung","TP.HCM","https://laptops.vn/","tiệm laptop cũ quận Tân Bình, Gò Vấp, quận 7; giờ mở cửa; có giao hàng","NAP, bản đồ, khu vực giao hàng"],[26,"Theo dõi","Nên mua laptop hãng nào bền nhất?","So sánh thương hiệu","nên mua laptop hãng nào",660,8,11.1,"Chung","Toàn quốc","https://laptops.vn/","Dell hay Lenovo bền hơn; ThinkPad có bền không; hãng nào bảo hành tốt","Bài so sánh Dell, ThinkPad, HP"],[27,"Theo dõi","Dell XPS 2026 có gì mới, có nên mua không?","Khuyến nghị","dell xps 2026",40812,3526,2,"Dell","Toàn quốc","https://laptops.vn/dell-xps/","XPS 2026 khác XPS cũ gì; giá XPS 2026; khi nào có hàng","Trang XPS: model 2026, giá, tình trạng hàng"],[28,"Theo dõi","Dell Pro, Dell Pro Max có nên mua thay Latitude, Precision không?","So sánh","dell pro 14",13043,484,7.1,"Dell","Toàn quốc","https://laptops.vn/dell-pro/","Dell Pro khác Latitude gì; Pro Max khác Precision gì; giá Dell Pro 14","Bài đổi tên dòng Dell, bảng đối chiếu"],[29,"Theo dõi","Laptop Lenovo ThinkPad core i5 hay i7 cho văn phòng, nên mua bản nào?","So sánh","laptop lenovo thinkpad i5",5424,165,3.4,"ThinkPad","Toàn quốc","https://laptops.vn/thinkpad/","ThinkPad i5 hay i7 cho văn phòng; giá chênh bao nhiêu; dòng nào bền","Lọc cấu hình, tư vấn i5/i7"],[30,"Theo dõi","HP ZBook hay Dell Precision: máy trạm nào đáng mua hơn?","So sánh","hp zbook power g9",4225,619,4.7,"HP","Toàn quốc","https://laptops.vn/workstation/","HP ZBook Power, Firefly, Fury khác gì; so với Precision; giá","Bài so sánh máy trạm HP và Dell"]],"tasks":[[10,"ThinkPad","Hub /thinkpad/: title, H1 theo hàng, bảng chọn dòng X1/T/E/P, FAQ","Content, Dev","05/01/2027","16/01/2027","Chưa làm","Bản mới live"],[11,"ThinkPad","X1 Carbon: thêm Gen 12–14; blog so sánh gắn link về danh mục; đổi anchor","Content","19/01/2027","31/01/2027","Chưa làm","Google hiện URL danh mục"],[12,"ThinkPad","Hub T, E: key mới, máy trong kho lên đầu","Content","19/01/2027","14/02/2027","Chưa làm","Hub live"],[13,"ThinkPad","10 bài ThinkPad đặt link trong bài về hub; sửa link trang chủ","Content","01/02/2027","28/02/2027","Chưa làm","10 bài xong"],[14,"Dell","Theo dõi Top 3 XPS, Precision hằng tuần","Thi","05/01/2027","31/12/2027","Chưa làm","Báo cáo tuần"],[15,"Dell","Latitude: hub theo dòng + mục Dell Pro 2026, FAQ","Content","19/01/2027","28/02/2027","Chưa làm","Hub live"],[16,"Dell","Dell Pro Precision 5/7, XPS 2026: đủ máy, sửa 3 key Dell Pro","Content, Hồng","01/02/2027","15/03/2027","Chưa làm","Trước mùa tháng 3"],[17,"Kỹ thuật","Schema danh mục CollectionPage + ItemList","Dev","01/02/2027","28/02/2027","Chưa làm","Rich Results sạch"],[18,"Kỹ thuật","Merchant Center: feed, chính sách giao hàng, đổi trả","Dev","01/02/2027","31/03/2027","Chưa làm","Merchant duyệt"],[19,"GEO","Đo nền đợt 1 (60 lượt)","Thi","05/01/2027","09/01/2027","Chưa làm","Log đủ"],[20,"GEO","Đo nền đợt 2 (60 lượt)","Thi","19/01/2027","23/01/2027","Chưa làm","Log đủ"],[21,"GEO","Tách query fan-out cho 20 prompt: xem AI Mode, ChatGPT tự tìm thêm câu phụ nào (giá, so sánh, bảo hành, mua ở đâu, đời máy)","Thi","12/01/2027","23/01/2027","Chưa làm","Bảng prompt đến câu phụ đến trang"],[22,"GEO","Viết FAQ cho 8 prompt ưu tiên và câu phụ fan-out, đặt trên đúng danh mục, sản phẩm","Content","19/01/2027","31/03/2027","Chưa làm","8/20 prompt có FAQ"],[23,"GEO","FAQ cho 12 prompt còn lại","Content","01/04/2027","30/06/2027","Chưa làm","20/20 prompt có FAQ"],[24,"Video, PR","3 video thử máy: X1 Carbon Gen 13, T14 Gen 6, E14 Gen 7","Showroom, Content","01/02/2027","31/03/2027","Chưa làm","Video nhúng hub"],[25,"Video, PR","PR tháng 3: ThinkPad chính hãng","Thi","01/03/2027","31/03/2027","Chưa làm","1 bài"],[26,"Nhận diện chính hãng","Tên site, tagline, alt logo đổi từ \"xách tay\" thành \"Laptop chính hãng Dell, ThinkPad, HP: mới và like new\"","Dev, Thi","05/01/2027","09/01/2027","Chưa làm","Tên mới hiện trên Google"],[27,"Nhận diện chính hãng","Trang Giới thiệu + trang Cam kết hàng chính hãng (nguồn hàng, VAT, tra serial, bảo hành hãng / cửa hàng); đồng nhất tên pháp lý","Content, anh Tuấn","05/01/2027","23/01/2027","Chưa làm","2 trang live"],[28,"Nhận diện chính hãng","Google Business, Facebook, YouTube, sàn, danh bạ: cùng tên, địa chỉ, mô tả chính hãng; xin đánh giá khách mua máy mới","Thi, Showroom","05/01/2027","31/01/2027","Chưa làm","5 kênh đồng nhất"],[29,"Nhận diện chính hãng","Giấy đối tác Dell, Lenovo, HP (nếu có): đưa lên web, đăng ký danh sách đối tác","Anh Tuấn","05/01/2027","31/01/2027","Chưa làm","Có / không có giấy"],[30,"Nhận diện chính hãng","Danh mục: lọc Mới chính hãng lên đầu, nhãn mới / like new; title, H1 danh mục chính có \"chính hãng\"","Content, Dev","19/01/2027","28/02/2027","Chưa làm","Danh mục Dell, ThinkPad, HP xong"],[31,"Nhận diện chính hãng","Schema 1 Organization (legalName, taxID, sameAs), bỏ EducationalOrganization; Product itemCondition, bảo hành","Dev","01/02/2027","28/02/2027","Chưa làm","Rich Results sạch"],[32,"Nhận diện chính hãng","Lấy volume 6 key test gaming, văn phòng chính hãng; hub /laptop-chinh-hang/ cho 2 key focus","Thi, Content","05/01/2027","15/03/2027","Chưa làm","Hub live, key vào bộ 2027"],[33,"Nhận diện chính hãng","3 bài PR báo chủ đề chính hãng (anchor thương hiệu + laptop chính hãng)","Thi","15/01/2027","31/03/2027","Chưa làm","3 bài, link về hub"],[34,"Review","Review Q1: SOV so với target","Anh Danh, anh Tuấn","22/03/2027","31/03/2027","Chưa làm","SOV Q1 so với target"]],"brand":[["laptop chính hãng",480,"https://laptops.vn/laptop-chinh-hang/","Top 3","Key chính hub chính hãng"],["laptop chính hãng tphcm",30,"https://laptops.vn/laptop-chinh-hang/","Top 3","Key local; cùng trang đích"]],"calendar":["","","","29/12/26","31/01/27","28/02/27","31/03/27","30/04/27","31/05/27","30/06/27","31/07/27","31/08/27","30/09/27","31/10/27","30/11/27","31/12/27","AIO T01","AIO T02","AIO T03","AIO T04","AIO T05","AIO T06","AIO T07","AIO T08","AIO T09","AIO T10","AIO T11","AIO T12","07/01/27","14/01/27","21/01/27","28/01/27","04/02/27","11/02/27","18/02/27","25/02/27","04/03/27","11/03/27","18/03/27","25/03/27","01/04/27","08/04/27","15/04/27","22/04/27","29/04/27","06/05/27","13/05/27","20/05/27","27/05/27","03/06/27","10/06/27","17/06/27","24/06/27","01/07/27","08/07/27","15/07/27","22/07/27","29/07/27","05/08/27","12/08/27","19/08/27","26/08/27","02/09/27","09/09/27","16/09/27","23/09/27","30/09/27","07/10/27","14/10/27","21/10/27","28/10/27","04/11/27","11/11/27","18/11/27","25/11/27","02/12/27","09/12/27","16/12/27","23/12/27","31/12/27"],"sites":["LAPTOPS.VN","Laptop88","Minh Vũ","OnlyLap","Nhật Minh Laptop","ThinkPro"],"commit":[["Dell (cả hãng)",92,"laptop dell (40.500), dell xps, dell latitude, dell precision","Giữ XPS, Precision; Latitude vào Top 3; \"laptop dell\" vào Top 10"],["Dell XPS",95,"dell xps (18.100)","Không sửa lớn hub; giữ trên 95%, theo dõi hằng tuần"],["Dell Latitude",90,"dell latitude (18.100, 89,6%)","Hub theo dòng + Dell Pro 2026"],["Dell Precision",90,"dell precision (18.100, 89,7%)","Tách Dell Pro Precision về hub riêng"],["ThinkPad (cả dòng)",55,"thinkpad (27.100), thinkpad x1 carbon (12.100)","\"thinkpad\" vào Top 3 là đạt phần lớn target"],["ThinkPad tổng",50,"thinkpad (27.100, 75%)","3 key phụ Top 3 = 23%; 50% khi \"thinkpad\" Top 3"],["ThinkPad X1, X",50,"thinkpad x1 carbon (12.100, 97,6%)","Đổi trang đích blog sang danh mục"]]};
 const api='https://script.google.com/macros/s/AKfycbx5hNRyPqXePedg__ogRtRgvsxwoU5IU_YDYVWP-zpU0zJ9CNtH4TU9NpeR0RR4EKk/exec?v=250', $=s=>document.querySelector(s), view=$('#view'), missing='—', escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), e=x=>escapeText(x===''||x==null?missing:x), num=x=>x==null||x===''?NaN:Number(String(x).replace(/[,%]/g,'')), fmt=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:1}):missing, pct=n=>Number.isFinite(n)?fmt(n)+'%':missing, sum=a=>a.reduce((s,v)=>s+v,0), norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d'), badge=(x,c='')=>'<span class="badge '+c+'">'+e(x)+'</span>', status=t=>badge(t,/Done|Đủ mẫu|Còn hàng/.test(t)?'':/triển khai|Thiếu|Chờ/.test(t)?'amber':/dừng|hết hàng/i.test(t)?'red':'ash'),bar=(v,color='#079593')=>'<div class="progress"><i style="width:'+Math.max(0,Math.min(100,Number(v)||0))+'%;background:'+color+'"></i></div>';
-const pages={overview:'Tổng quan',kpi46:'KPI',tracking:'Tracking',clusters:'Cụm KPI',structure:'Cấu trúc web',share:'Thị phần',ai:'GEO',aioKeys:'AI Overviews',masterplan:'Master Plan',plan:'Công việc',report:'Kinh doanh',year:'Ngân sách'};
+const pages={overview:'Tổng quan',kpi46:'KPI',tracking:'Tracking',clusters:'Cụm KPI',structure:'Cấu trúc web',share:'Thị phần',ai:'GEO',aioKeys:'AI Overviews',masterplan:'Master Plan',monthly:'Plan tháng',plan:'Công việc',report:'Kinh doanh',year:'Ngân sách'};
 const ico=(d,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const navIcons={
  overview:ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
@@ -13,6 +13,7 @@ const navIcons={
  ai:ico('<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>'),
  aioKeys:ico('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
  masterplan:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h5M11 17h6"/>'),
+ monthly:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M9 15l2 2 4-4"/>'),
  report:ico('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx=".6"/><rect x="12" y="8" width="3" height="10" rx=".6"/><rect x="17" y="5" width="3" height="13" rx=".6"/>'),
  plan:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/>'),
  year:ico('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h.01M2 10h20"/>')
@@ -20,7 +21,7 @@ const navIcons={
 const navGroups=[
  {label:'SEO',tone:'blue',icon:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',14),keys:['overview','kpi46','tracking','clusters','structure','share']},
  {label:'AI & GEO',tone:'violet',icon:ico('<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/>',14),keys:['ai','aioKeys']},
- {label:'Vận hành',tone:'emerald',icon:ico('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',14),keys:['masterplan','plan','report','year']}
+ {label:'Vận hành',tone:'emerald',icon:ico('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',14),keys:['masterplan','monthly','plan','report','year']}
 ];
 const tileIcons=[
  ['blue',ico('<path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/>',18)],
@@ -589,6 +590,15 @@ function openAdd(type){
 }
 function isoToVn(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return iso||'';const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y;}
 document.addEventListener('submit',ev=>{
+ if(ev.target.id==='moAddForm'){
+  ev.preventDefault();
+  const fd=new FormData(ev.target),g=k=>String(fd.get(k)||'').trim();
+  const item={id:'M'+moKey.slice(5)+'-C'+(Date.now()%1000),week:+g('week')||1,prio:g('prio')||'P1',cat:g('cat')||'Phát sinh',kpiId:g('kpiId'),title:g('title'),url:g('url'),owner:g('owner')||'Team',due:g('due')||'Cuối tháng',deliverable:g('deliverable')||'—',defaultStatus:'Chưa làm',custom:true};
+  L.monthlyCustom=L.monthlyCustom||{};
+  L.monthlyCustom[moKey]=[...(L.monthlyCustom[moKey]||[]),item];
+  saveL();$('#mplanDialog')?.close?.();draw();showToast('Đã thêm việc vào Plan '+moKey);
+  return;
+ }
  if(ev.target.id!=='addForm')return;
  ev.preventDefault();
  const type=ev.target.dataset.addType,fd=new FormData(ev.target),g=k=>String(fd.get(k)||'').trim();
@@ -1424,7 +1434,7 @@ function masterPlanView(){
  const top3Now=D?hit(D.rank,3).length:0;
  const sov3Now=D?svShare(D.rank,3):missing;
  const head=title('Master Plan SEO & GEO 2027','Lộ trình tổng thể 12 tháng · 52 tuần Gantt · Nguyên tắc 90/10 (Chốt 27/12/2026)',
-  '<div class="head-actions"><a class="btn-sheet" href="'+escapeText(MP_DATA.sheetUrl)+'" target="_blank" rel="noopener noreferrer">Sheet Master Plan ↗</a><button type="button" class="btn-ghost" id="mpCsv">Xuất CSV (103 việc)</button></div>');
+  '<div class="head-actions"><a class="btn-sheet" href="#monthly">Mở Plan Tháng 01 →</a><a class="btn-sheet" href="'+escapeText(MP_DATA.sheetUrl)+'" target="_blank" rel="noopener noreferrer">Sheet Master Plan ↗</a><button type="button" class="btn-ghost" id="mpCsv">Xuất CSV (103 việc)</button></div>');
  const kpis='<div class="mp-kpis">'+
   '<div class="mp-kpi accent"><label>Tiến độ Master Plan (Chiến lược)</label><strong>'+doneStrat+' / '+strat.length+' việc</strong>'+bar(strat.length?100*doneStrat/strat.length:0,'#0284c7')+'<small>Tổng cả năm: '+doneAll+'/'+all.length+' việc (gồm 48 OPS định kỳ)</small></div>'+
   '<div class="mp-kpi teal"><label>Mục tiêu SEO 250 Key cuối 2027</label><strong>'+top3Now+' → 170 Top 3</strong><small>SOV Top 3: '+e(sov3Now)+' → 60% · Đích Top 10: 212/250</small></div>'+
@@ -1440,10 +1450,240 @@ function masterPlanView(){
  const body=mpTab===0?renderMpRoadmapHtml(km):mpTab===1?renderMpGanttHtml(km):mpTab===2?renderMpQuartersHtml():renderMpStrategyHtml(km);
  return '<div class="mp-wrap">'+head+kpis+tabBar+'<div role="tabpanel" aria-labelledby="mpTab'+mpTab+'">'+body+'</div></div>';
 }
+// === Rolling Monthly Plan Module (#monthly) — 1 month published at a time ===
+let MO_DATA=null,MO_LOADING=false,moKey='2027-01',moLayout='board',moWeek='',moOwner='',moPrio='',moStat='',moQuery='';
+async function ensureMonthlyData(){
+ if(MO_DATA||MO_LOADING)return;
+ MO_LOADING=true;
+ try{
+  const res=await fetch('monthly-plans.json?v=20261230-2240',{cache:'no-store'});
+  if(!res.ok)throw Error('monthly');
+  MO_DATA=await res.json();
+  if(!/^monthly-\d{4}-\d{2}$/.test(location.hash.slice(1))&&MO_DATA?.currentMonthKey)moKey=MO_DATA.currentMonthKey;
+ }catch{MO_DATA={error:true};}
+ finally{MO_LOADING=false;if(page==='monthly')draw();}
+}
+function getMonthPlan(key){
+ if(MO_DATA?.plans?.[key])return MO_DATA.plans[key];
+ if(L.monthlyDrafts?.[key])return L.monthlyDrafts[key];
+ return null;
+}
+function getMonthlyTasks(key){
+ const plan=getMonthPlan(key);
+ const base=plan?.tasks||[];
+ const custom=(L.monthlyCustom?.[key]||[]);
+ return [...base,...custom];
+}
+function getMoTaskStatus(t,km){
+ if(L.moStatus&&L.moStatus[t.id])return L.moStatus[t.id];
+ const map=km||mpLiveKpiMap();
+ if(t.kpiId&&map.has(String(t.kpiId))){
+  const st=map.get(String(t.kpiId));
+  if(st&&st!=='Chưa cập nhật')return st;
+ }
+ return t.defaultStatus||'Chưa làm';
+}
+function setMoTaskStatus(taskId,val){
+ L.moStatus=L.moStatus||{};
+ L.moStatus[taskId]=val;
+ const t=getMonthlyTasks(moKey).find(x=>x.id===taskId);
+ if(t&&t.kpiId&&/^\d+$/.test(t.kpiId)&&+t.kpiId>=10&&+t.kpiId<=34){
+  L.taskStatus=L.taskStatus||{};
+  L.taskStatus[String(t.kpiId)]=val;
+  syncWrite('updateTaskStatus',{id:t.kpiId,status:val},'Đã cập nhật '+taskId+' (KPI '+t.kpiId+') → '+val);
+  return;
+ }
+ saveL();draw();showToast('Đã cập nhật '+taskId+' → '+val);
+}
+function openMoTaskDetail(id){
+ const t=getMonthlyTasks(moKey).find(x=>x.id===id),dlg=$('#mplanDialog');
+ if(!t||!dlg)return;
+ const km=mpLiveKpiMap(),st=getMoTaskStatus(t,km);
+ const stOpts=['Chưa làm','Đang làm','Chờ duyệt','Tạm dừng','Xong'];
+ const pCls=t.prio==='P0'?'red':t.prio==='P1'?'amber':'target';
+ const urlBtn=t.url?'<a class="btn-sheet" href="'+escapeText(t.url)+'" target="_blank" rel="noopener noreferrer">Mở trang đích ↗</a>':'';
+ dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Plan '+e(moKey)+' · Tuần '+t.week+' · '+e(t.cat)+'</div><h2>'+e(t.id+' — '+t.title)+'</h2></div><button type="button" class="modal-x" data-close-dlg="mplanDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="sd-meta">'+badge(t.prio,pCls)+mpStatusBadge(st)+(t.kpiId?'<span class="mp-sp-kpi">KPI '+e(t.kpiId)+'</span>':'')+'<span class="tag">Hạn: '+e(t.due)+'</span><span class="tag">PIC: '+e(t.owner)+'</span>'+urlBtn+'</div>'+
+  '<div class="sd-box"><b>Đầu ra nghiệm thu</b>'+e(t.deliverable||'—')+'</div>'+
+  '<div class="sd-box"><b>Cập nhật trạng thái nhanh</b><div class="sd-dec-grid" style="margin-top:8px">'+stOpts.map(o=>'<button type="button" class="sd-dec-btn '+(o===st?'active ':'')+(o==='Xong'?'act-keep':o==='Tạm dừng'?'act-remove':o==='Đang làm'||o==='Chờ duyệt'?'act-merge':'ash')+'" data-mo-pick="'+escapeText(t.id)+'" data-mo-val="'+o+'">'+o+'</button>').join('')+'</div></div></div>'+
+  '<div class="modal-foot">'+(t.custom?'<button type="button" class="btn-ghost" style="color:#b91c1c;border-color:#fca5a5" data-mo-del="'+escapeText(t.id)+'">Xóa việc này</button>':'')+'<button type="button" class="btn-ghost" data-close-dlg="mplanDialog">Đóng</button></div>';
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+}
+function openMoAddModal(){
+ const dlg=$('#mplanDialog');if(!dlg)return;
+ const shell=(MO_DATA?.months||[]).find(m=>m.key===moKey);
+ dlg.innerHTML='<form id="moAddForm"><div class="modal-head"><div><div class="sd-crumb">Rolling Monthly Plan</div><h2>+ Thêm việc vào Plan '+e(shell?.label||moKey)+'</h2></div><button type="button" class="modal-x" data-close-dlg="mplanDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="fgrid"><label>Tuần thực hiện<select name="week"><option value="1">Tuần 1</option><option value="2">Tuần 2</option><option value="3">Tuần 3</option><option value="4">Tuần 4</option></select></label><label>Ưu tiên<select name="prio"><option value="P0">P0 - Gấp</option><option value="P1" selected>P1 - Cao</option><option value="P2">P2 - Chuẩn</option></select></label></div>'+
+  '<div class="fgrid"><label>Hạng mục<input name="cat" placeholder="VD: ThinkPad, Cấu trúc Web, Content, GEO..." required></label><label>Người phụ trách (PIC)<input name="owner" placeholder="VD: Content, Dev, Đức Anh, Thi, Hồng..." required></label></div>'+
+  '<label>Đầu việc cụ thể<input name="title" placeholder="VD: Tối ưu bảng giá & FAQ cho /dell-latitude/" required></label>'+
+  '<div class="fgrid"><label>Hạn hoàn thành (DD/MM)<input name="due" placeholder="VD: 20/01" required></label><label>Mã KPI (nếu có)<input name="kpiId" placeholder="VD: 10, 15, 26 (để trống nếu phát sinh)"></label></div>'+
+  '<label>URL đích (nếu có)<input name="url" placeholder="https://laptops.vn/..."></label>'+
+  '<label>Đầu ra nghiệm thu<input name="deliverable" placeholder="VD: Hub live HTTP 200, đủ FAQ & internal link"></label></div>'+
+  '<div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="mplanDialog">Hủy</button><button type="submit" class="btn-add">Thêm vào Plan '+e(shell?.label||moKey)+'</button></div></form>';
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+ dlg.querySelector('input[name="cat"]')?.focus();
+}
+function unlockDraftMonth(key){
+ const sh=(MO_DATA?.months||[]).find(m=>m.key===key);
+ if(!sh)return;
+ L.monthlyDrafts=L.monthlyDrafts||{};
+ L.monthlyDrafts[key]={
+  key:sh.key,month:sh.month,year:2027,isDraft:true,
+  title:'Plan Nháp '+sh.label,
+  subtitle:sh.focus+' · '+sh.season,
+  publishedAt:'Nháp cục bộ',
+  wipRule:'Nguyên tắc 90/10: tối đa 2 Hub + 1 đợt Kỹ thuật song song trong tháng.',
+  targets:[
+   {label:'Trọng tâm tháng',value:sh.label,sub:sh.focus},
+   {label:'Mùa vụ',value:'Theo lịch',sub:sh.season},
+   {label:'Dự toán khung',value:fmt(sh.budgetVnd/1e6)+' triệu đ',sub:'Đã gồm 10% dự phòng (chốt 27/12)'},
+   {label:'Trạng thái Plan',value:'Bản nháp',sub:'Bấm + Thêm việc để lên danh sách tuần'}
+  ],
+  weeks:[
+   {w:1,code:'Tuần 1',range:'01–07',theme:'Khởi động & xử lý P0 đầu tháng',color:'#dc2626'},
+   {w:2,code:'Tuần 2',range:'08–15',theme:'Triển khai Hub & nội dung chính',color:'#0284c7'},
+   {w:3,code:'Tuần 3',range:'16–23',theme:'Kỹ thuật, Internal link & GEO',color:'#0d9488'},
+   {w:4,code:'Tuần 4',range:'24–cuối tháng',theme:'PR/Video, đo đối soát & nghiệm thu',color:'#7c3aed'}
+  ],
+  budgetItems:[],budgetDirect:0,budgetContingency:0,budgetTotal:sh.budgetVnd,
+  signoffGate:[
+   {id:key+'-G1',text:'Hoàn tất 100% đầu việc P0 trong tháng '+sh.label,owner:'Team'},
+   {id:key+'-G2',text:'Đối soát thứ hạng 250 key & GA4 cuối tháng → Chốt mở tháng kế tiếp',owner:'Thi, Đức Anh'}
+  ],
+  tasks:[]
+ };
+ saveL();draw();showToast('Đã mở khung nháp Plan '+sh.label+' — bấm "+ Thêm việc" để nhập đầu việc');
+}
+function exportMonthlyCsv(){
+ const tasks=getMonthlyTasks(moKey),km=mpLiveKpiMap();
+ const rows=[['Mã','Tháng','Tuần','Ưu tiên','Hạng mục','KPI_ID','Đầu việc','URL đích','PIC','Hạn','Đầu ra nghiệm thu','Trạng thái']];
+ tasks.forEach(t=>rows.push([t.id,moKey,'Tuần '+t.week,t.prio,t.cat,t.kpiId||'',t.title,t.url||'',t.owner,t.due,t.deliverable||'',getMoTaskStatus(t,km)]));
+ export27(rows);
+}
+function monthlyPlanView(){
+ if(!MO_DATA){ensureMonthlyData();return title('Plan Thực thi Theo Tháng','Đang tải kế hoạch tháng hiện hành...')+'<div class="card"><p>Đang nạp dữ liệu Plan tháng...</p></div>';}
+ if(MO_DATA.error){return title('Plan Thực thi Theo Tháng','Không tải được monthly-plans.json.')+'<div class="card"><p class="error">Vui lòng nhấn Làm mới để thử lại.</p></div>';}
+ const shells=MO_DATA.months||[];
+ const curShell=shells.find(m=>m.key===moKey)||shells[0];
+ const plan=getMonthPlan(moKey);
+ const monthStrip='<div class="mo-strip" role="tablist" aria-label="Chọn tháng triển khai (mỗi tháng lên 1 lần)">'+shells.map(m=>{
+  const isPub=!!MO_DATA.plans?.[m.key],isDraft=!!L.monthlyDrafts?.[m.key];
+  const stCls=isPub?'is-live':isDraft?'is-draft':'is-locked';
+  const dotCls=isPub?'live':isDraft?'draft':'lock';
+  const tag=isPub?'<small style="color:#047857;font-weight:700">Đang chạy</small>':isDraft?'<small style="color:#b45309;font-weight:700">Nháp</small>':'<span aria-hidden="true" style="font-size:11px;opacity:.7">🔒</span>';
+  return '<button type="button" role="tab" class="mo-pill '+stCls+'" aria-selected="'+(m.key===moKey)+'" data-mo-key="'+m.key+'" title="'+escapeText(m.label+': '+m.focus)+'"><span class="mo-dot '+dotCls+'"></span><span>'+e(m.label)+'</span>'+tag+'</button>';
+ }).join('')+'</div>';
+ const policyBar='<div class="mo-policy-bar"><span>📅 <b>Cơ chế Rolling Plan:</b> '+e(MO_DATA.policy)+'</span><a href="#masterplan">Xem khung tổng thể 12 tháng (Master Plan) →</a></div>';
+ if(!plan){
+  const lockedHtml='<div class="mo-locked-card"><div class="mo-locked-ico">'+ico('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',26)+'</div>'+
+   '<h2>Plan '+e(curShell.label)+' chưa được mở</h2>'+
+   '<p>Theo nguyên tắc <b>lên Plan từng tháng một</b>, chi tiết đầu việc tuần của <b>'+e(curShell.label)+'</b> sẽ chỉ được lập sau khi nghiệm thu kết quả tháng trước đó để bám sát thứ hạng thực tế, tồn kho và ngân sách.</p>'+
+   '<div class="mo-locked-ref"><div><b>Trọng tâm dự kiến (Master Plan)</b>'+e(curShell.focus)+'</div><div><b>Mùa vụ & Sự kiện tháng</b>'+e(curShell.season)+'</div><div><b>Ngân sách khung (Chốt 27/12)</b><strong>'+fmt(curShell.budgetVnd/1e6)+' triệu đ</strong> (gồm 10% dự phòng)</div></div>'+
+   '<div class="head-actions" style="margin-top:6px"><button type="button" class="btn-add" data-mo-key="'+escapeText(MO_DATA.currentMonthKey)+'">← Quay lại Plan '+e(MO_DATA.currentMonthKey.replace('2027-','T')+'/2027')+' (Đang chạy)</button><button type="button" class="btn-ghost" data-mo-unlock="'+curShell.key+'">+ Mở khung nháp '+e(curShell.label)+' trên trình duyệt</button></div></div>';
+  return '<div class="mo-wrap">'+title('Plan Thực thi Theo Tháng','Mỗi tháng lập & nghiệm thu 1 lần — hiện đang chạy Plan Tháng 01/2027')+monthStrip+policyBar+lockedHtml+'</div>';
+ }
+ const km=mpLiveKpiMap();
+ const allTasks=getMonthlyTasks(moKey);
+ const doneTotal=allTasks.filter(t=>getMoTaskStatus(t,km)==='Xong').length;
+ const p0Open=allTasks.filter(t=>t.prio==='P0'&&getMoTaskStatus(t,km)!=='Xong').length;
+ const top3Now=D?hit(D.rank,3).length:0;
+ const head=title(plan.title,plan.subtitle,'<div class="head-actions"><button type="button" class="btn-add" id="moAddBtn">+ Thêm việc '+e(curShell.label)+'</button><button type="button" class="btn-ghost" id="moCsv">Xuất CSV '+e(curShell.label)+'</button></div>');
+ const t0=plan.targets?.[0],t1=plan.targets?.[1],t2=plan.targets?.[2],t3=plan.targets?.[3];
+ const kpis='<div class="mp-kpis">'+
+  '<div class="mp-kpi accent"><label>Tiến độ '+e(curShell.label)+'</label><strong>'+doneTotal+' / '+allTasks.length+' việc</strong>'+bar(allTasks.length?100*doneTotal/allTasks.length:0,'#0284c7')+'<small>'+(p0Open?p0Open+' việc P0 gấp đang mở':'Đã xong sạch việc P0!')+' · Chốt '+e(plan.publishedAt)+'</small></div>'+
+  '<div class="mp-kpi teal"><label>'+e(t0?.label||'Mục tiêu SEO')+'</label><strong>'+e(t0?.value||'—')+'</strong><small>Live hiện tại: '+top3Now+'/250 Top 3 · '+e(t0?.sub||'')+'</small></div>'+
+  '<div class="mp-kpi violet"><label>'+e(t2?.label||'Sản lượng tháng')+'</label><strong>'+e(t2?.value||'—')+'</strong><small>'+e(t2?.sub||'')+'</small></div>'+
+  '<div class="mp-kpi"><label>'+e(t3?.label||'Dự toán tháng')+'</label><strong>'+e(t3?.value||'—')+'</strong><small>'+e(t3?.sub||'')+'</small></div></div>';
+ const wipBar='<div class="mo-wip-bar"><span>🛡️ <b>Giới hạn WIP trong tháng:</b> '+e(plan.wipRule)+'</span></div>';
+ // Workload by Owner
+ const ownerNames=['Content','Dev','Thi','Đức Anh','Hồng','Anh Tuấn','Showroom'];
+ const ownersHtml='<div class="mo-owners">'+ownerNames.map(own=>{
+  const list=allTasks.filter(t=>t.owner.includes(own));
+  if(!list.length)return '';
+  const dn=list.filter(t=>getMoTaskStatus(t,km)==='Xong').length;
+  const p0=list.filter(t=>t.prio==='P0'&&getMoTaskStatus(t,km)!=='Xong').length;
+  const p=Math.round(100*dn/list.length);
+  return '<button type="button" class="mo-owner-btn" data-mo-owner="'+escapeText(own)+'" aria-pressed="'+(moOwner===own)+'"><div class="mo-owner-top"><span>'+e(own)+'</span>'+(p0?'<span class="mo-p0-pill">'+p0+' P0</span>':'<span class="badge" style="padding:1px 6px;font-size:10px">Ổn</span>')+'</div><div class="mo-owner-meta"><span>'+dn+'/'+list.length+' việc xong</span><b>'+p+'%</b></div>'+bar(p,'#0284c7')+'</button>';
+ }).filter(Boolean).join('')+'</div>';
+ // Filter tasks
+ const filtered=allTasks.filter(t=>{
+  const st=getMoTaskStatus(t,km);
+  if(moWeek&&String(t.week)!==String(moWeek))return false;
+  if(moOwner&&!t.owner.includes(moOwner))return false;
+  if(moPrio&&t.prio!==moPrio)return false;
+  if(moStat&&st!==moStat)return false;
+  if(moQuery&&!norm([t.id,t.title,t.cat,t.owner,t.deliverable,t.kpiId,t.url].join(' ')).includes(norm(moQuery)))return false;
+  return true;
+ });
+ const toolbar='<div class="mp-toolbar">'+
+  '<div class="mp-pill-group" role="group" aria-label="Chế độ xem"><button type="button" data-mo-layout="board" class="'+(moLayout==='board'?'on':'')+'">Bảng 4 Tuần</button><button type="button" data-mo-layout="table" class="'+(moLayout==='table'?'on':'')+'">Danh sách chi tiết</button></div>'+
+  '<div class="mp-pill-group" role="group" aria-label="Lọc tuần">'+[['','4 Tuần'],['1','W1'],['2','W2'],['3','W3'],['4','W4']].map(([v,lb])=>'<button type="button" data-mo-wk="'+v+'" class="'+(moWeek===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+
+  sel('moOwnerSel',[['','Mọi PIC'],...ownerNames.map(o=>[o,o])],moOwner)+
+  sel('moPrioSel',[['','Ưu tiên'],['P0','P0 - Gấp'],['P1','P1 - Cao'],['P2','P2 - Chuẩn']],moPrio)+
+  sel('moStatSel',[['','Trạng thái'],['Chưa làm','Chưa làm'],['Đang làm','Đang làm'],['Chờ duyệt','Chờ duyệt'],['Tạm dừng','Tạm dừng'],['Xong','Xong']],moStat)+
+  searchBox('moQuery',moQuery,'Tìm việc trong '+curShell.label+'...')+
+  '<button type="button" id="moReset">Đặt lại</button></div>';
+ const stOpts=['Chưa làm','Đang làm','Chờ duyệt','Tạm dừng','Xong'];
+ let mainBody='';
+ if(moLayout==='board'){
+  const wks=(plan.weeks||[]).filter(wk=>!moWeek||String(wk.w)===String(moWeek));
+  mainBody='<div class="mo-board">'+wks.map(wk=>{
+   const wTasks=filtered.filter(t=>t.week===wk.w);
+   const wDone=wTasks.filter(t=>getMoTaskStatus(t,km)==='Xong').length;
+   const cards=wTasks.length?wTasks.map(t=>{
+    const st=getMoTaskStatus(t,km),isDone=st==='Xong';
+    const pCls=t.prio==='P0'?'red':t.prio==='P1'?'amber':'target';
+    const sCls=isDone?'ok':st==='Tạm dừng'?'red':st==='Đang làm'||st==='Chờ duyệt'?'amber':'ash';
+    return '<article class="mo-card p-'+t.prio+(isDone?' is-done':'')+'"><div class="mo-card-top">'+badge(t.prio,pCls)+'<span class="mp-cat-tag">'+e(t.cat)+'</span>'+(t.kpiId?'<span class="mp-sp-kpi">KPI '+e(t.kpiId)+'</span>':'')+'</div>'+
+     '<button type="button" class="mo-card-title" data-mo-task="'+escapeText(t.id)+'">'+e(t.title)+'</button>'+
+     '<div class="mo-card-deliv">🎯 '+e(t.deliverable||'—')+'</div>'+
+     '<div class="mo-card-foot"><span><b>'+e(t.owner)+'</b> · '+e(t.due)+'</span><select class="status-pick '+sCls+'" aria-label="Trạng thái '+escapeText(t.title)+'" data-mo-status="'+escapeText(t.id)+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===st?' selected':'')+'>'+o+'</option>').join('')+'</select></div></article>';
+   }).join(''):'<div class="cmd-empty" style="padding:14px">Không có việc khớp bộ lọc.</div>';
+   return '<section class="mo-week-col" style="--wcol:'+wk.color+'"><div class="mo-wk-head"><div class="mo-wk-top"><span>'+e(wk.code+' · '+wk.range)+'</span><span>'+wDone+'/'+wTasks.length+' xong</span></div><h3>'+e(wk.theme)+'</h3>'+bar(wTasks.length?100*wDone/wTasks.length:0,wk.color)+'</div><div class="mo-wk-cards">'+cards+'</div></section>';
+  }).join('')+'</div>';
+ }else{
+  const rows=filtered.map(t=>{
+   const st=getMoTaskStatus(t,km),pCls=t.prio==='P0'?'red':t.prio==='P1'?'amber':'target';
+   const sCls=st==='Xong'?'ok':st==='Tạm dừng'?'red':st==='Đang làm'||st==='Chờ duyệt'?'amber':'ash';
+   return [
+    '<b>'+e(t.id)+'</b>',
+    badge('Tuần '+t.week,'ash'),
+    badge(t.prio,pCls),
+    '<button type="button" class="mp-t-title" data-mo-task="'+escapeText(t.id)+'">'+e(t.title)+'</button><div class="mp-t-sub"><span class="mp-cat-tag">'+e(t.cat)+'</span>'+(t.kpiId?'<span class="mp-sp-kpi">KPI '+e(t.kpiId)+'</span>':'')+'</div>',
+    t.url?href27(t.url,t.url.replace(/^https:\/\/laptops\.vn/,'')):missing,
+    '<b>'+e(t.owner)+'</b>',
+    '<span style="white-space:nowrap">'+e(t.due)+'</span>',
+    e(t.deliverable||'—'),
+    '<select class="status-pick '+sCls+'" aria-label="Trạng thái '+escapeText(t.title)+'" data-mo-status="'+escapeText(t.id)+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===st?' selected':'')+'>'+o+'</option>').join('')+'</select>'
+   ];
+  });
+  mainBody=box('Danh sách chi tiết đầu việc '+curShell.label+' ('+filtered.length+'/'+allTasks.length+' việc)','Bấm vào tên việc để xem chi tiết hoặc đổi trạng thái trực tiếp.',table(['Mã','Tuần','Ưu tiên','Đầu việc & Hạng mục','URL đích','PIC','Hạn','Đầu ra nghiệm thu','Trạng thái'],rows,'compact'));
+ }
+ // Month-End Sign-off Gate
+ const gates=plan.signoffGate||[];
+ const gateDone=gates.filter(g=>L.moGates?.[moKey+':'+g.id]).length;
+ const gateBox=box('Checklist Nghiệm thu Cuối '+curShell.label+' ('+gateDone+'/'+gates.length+' đạt)','Hoàn tất đủ điều kiện này trước khi đóng '+curShell.label+' và mở Plan tháng tiếp theo.',
+  bar(gates.length?100*gateDone/gates.length:0,'#10b981')+'<div class="mo-gate-list" style="margin-top:10px">'+gates.map(g=>{
+   const ck=!!L.moGates?.[moKey+':'+g.id];
+   return '<label class="mo-gate-item'+(ck?' checked':'')+'"><input type="checkbox" data-mo-gate="'+escapeText(moKey+':'+g.id)+'"'+(ck?' checked':'')+'><div><span>'+e(g.text)+'</span><small>Phụ trách: <b>'+e(g.owner)+'</b></small></div></label>';
+  }).join('')+'</div>');
+ // Budget breakdown for THIS month only
+ const bItems=plan.budgetItems||[];
+ const budgetRows=bItems.map(it=>[e(it.name),e(it.owner),String(it.qty),fmt(it.unit)+' đ','<b>'+fmt(it.total)+' đ</b>']);
+ if(bItems.length){
+  budgetRows.push(['<b>Chi phí trực tiếp '+curShell.label+'</b>','','','','<b>'+fmt(plan.budgetDirect)+' đ</b>']);
+  budgetRows.push(['Dự phòng phát sinh (10%)','','','',''+fmt(plan.budgetContingency)+' đ']);
+  budgetRows.push(['<b>TỔNG DỰ TOÁN '+curShell.label+'</b>','','','','<b class="good">'+fmt(plan.budgetTotal)+' đ</b>']);
+ }
+ const budgetBox=bItems.length?box('Dự toán & Sản lượng '+curShell.label+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)','Chỉ hiển thị ngân sách triển khai của riêng '+curShell.label+' (khớp bảng ngân sách chốt 27/12).',table(['Hạng mục & Sản lượng','PIC','SL','Đơn giá','Thành tiền'],budgetRows,'cost compact')):box('Ngân sách khung '+curShell.label,'Bản nháp khởi tạo trên trình duyệt.','<p>Ngân sách khung dự kiến từ Master Plan: <b>'+fmt(plan.budgetTotal/1e6)+' triệu đ</b> (gồm 10% dự phòng).</p>');
+ return '<div class="mo-wrap">'+head+monthStrip+policyBar+kpis+wipBar+
+  (allTasks.length?box('Phân bổ tải việc theo PIC ('+curShell.label+')','Bấm vào tên một nhân sự để lọc nhanh toàn bộ đầu việc của người đó trong tháng.',ownersHtml):'')+
+  toolbar+mainBody+'<div class="mo-bottom-grid">'+gateBox+budgetBox+'</div></div>';
+}
 // Mandatory fallback for light-dismiss when browser lacks <dialog closedby> (Safari)
 if(typeof HTMLDialogElement!=='undefined'&&!('closedBy' in HTMLDialogElement.prototype)){
  document.addEventListener('click',ev=>{
-  for(const id of ['cmdDialog','notifDialog','addDialog','structDialog','mpDialog']){
+  for(const id of ['cmdDialog','notifDialog','addDialog','structDialog','mpDialog','mplanDialog']){
    const dlg=$('#'+id);
    if(!dlg||!dlg.open||ev.target!==dlg)continue;
    const r=dlg.getBoundingClientRect();
@@ -1479,14 +1719,16 @@ function draw(){
  if(raw!=='tracking'&&raw!=='rank'){trackObserver?.disconnect();trackBox=trackRail=null;}
 if(!D)return;
 const mpSub={'masterplan-gantt':1,'masterplan-quarters':2,'masterplan-strategy':3};
-page=raw==='rank'?'tracking':raw==='structure-actions'?'structure':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(pages,raw)?raw:'overview';
+const moHash=/^monthly-(\d{4}-\d{2})$/.exec(raw);
+page=raw==='rank'?'tracking':raw==='structure-actions'?'structure':moHash?'monthly':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(pages,raw)?raw:'overview';
+if(moHash&&moKey!==moHash[1]){moKey=moHash[1];}
 if(raw==='structure-actions'&&stView!==1){stView=1;}
 if(Object.hasOwn(mpSub,raw)&&mpTab!==mpSub[raw]){mpTab=mpSub[raw];}
 if(page!=='tracking'&&trackFull)closeTrack();
 if(page!=='structure'){mmObs?.disconnect();mmObs=null;if(mmFull)mmFull=false;}
 renderNav();
 view.setAttribute?.('data-page',page);
-view.innerHTML=({overview,kpi46:priorities,tracking:track,clusters,structure:structureView,aioKeys,share,ai,masterplan:masterPlanView,report,plan:planView,year})[page]();
+view.innerHTML=({overview,kpi46:priorities,tracking:track,clusters,structure:structureView,aioKeys,share,ai,masterplan:masterPlanView,monthly:monthlyPlanView,report,plan:planView,year})[page]();
 if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();if(page==='structure'&&(stView===0||stView===2)&&S_DATA&&!S_DATA.error)bindMindmapCanvas();
 renderKpiFooter();
 renderTopAlerts();
@@ -1532,6 +1774,17 @@ if(d.mpPick&&d.mpVal){setMpTaskStatus(d.mpPick,d.mpVal);openMpTask(d.mpPick);ret
 if(d.mpTrack){tq=d.mpTrack;tc=tf=td='';tKpiOnly=false;tMode=0;tAlertFilter='';location.hash='tracking';return}
 if(b.id==='mpReset'){mpQ=mpCat=mpPic=mpPrio=mpStat=mpSearch='';draw();return}
 if(b.id==='mpCsv'){exportMasterPlanCsv();return}
+if(d.moKey){moKey=d.moKey;moWeek=moOwner=moPrio=moStat=moQuery='';if(location.hash.startsWith('#monthly-'))history.replaceState(null,'','#monthly');draw();return}
+if(d.moUnlock){unlockDraftMonth(d.moUnlock);return}
+if(d.moLayout){moLayout=d.moLayout;draw();return}
+if('moWk' in d){moWeek=d.moWk;draw();return}
+if(d.moOwner){moOwner=moOwner===d.moOwner?'':d.moOwner;draw();return}
+if(d.moTask){openMoTaskDetail(d.moTask);return}
+if(d.moPick&&d.moVal){setMoTaskStatus(d.moPick,d.moVal);openMoTaskDetail(d.moPick);return}
+if(d.moDel){L.monthlyCustom=L.monthlyCustom||{};L.monthlyCustom[moKey]=(L.monthlyCustom[moKey]||[]).filter(x=>x.id!==d.moDel);saveL();$('#mplanDialog')?.close?.();draw();showToast('Đã xóa việc khỏi Plan tháng');return}
+if(b.id==='moAddBtn'){openMoAddModal();return}
+if(b.id==='moReset'){moWeek=moOwner=moPrio=moStat=moQuery='';draw();return}
+if(b.id==='moCsv'){exportMonthlyCsv();return}
 if('stview' in d){stView=+d.stview;if(location.hash==='#structure-actions'&&stView!==1)history.replaceState(null,'','#structure');if(stView===0||stView===2)mmNeedFit=true;draw();return}
 if(d.liveKpi){
  if(d.liveKpi==='all'){liveActFilter='';liveIssuesOnly=false;}
@@ -1617,8 +1870,18 @@ if(b.id==='clear')reset();
 if(b.id==='resetWork'){taskGroup=deadline=owner=state='';planAlertOnly=false}
 if(b.id==='more'){limit+=50;let y=$('#results .scroll').scrollTop;listKeys();$('#results .scroll').scrollTop=y;return}
 draw()});
-document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='moQuery'){moQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#moQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
 document.addEventListener('change',ev=>{
+if(ev.target.dataset?.moStatus){
+ setMoTaskStatus(ev.target.dataset.moStatus,ev.target.value);
+ return;
+}
+if(ev.target.dataset?.moGate){
+ L.moGates=L.moGates||{};
+ L.moGates[ev.target.dataset.moGate]=ev.target.checked;
+ saveL();draw();
+ return;
+}
 if(ev.target.dataset?.mpStatus){
  setMpTaskStatus(ev.target.dataset.mpStatus,ev.target.value);
  return;
@@ -1649,7 +1912,7 @@ if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'||ev.target.id==='tr
  else{trackSummary=ev.target.checked;trackLayout();}
  return
 }
-switch(ev.target.id){case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
+switch(ev.target.id){case 'moOwnerSel':moOwner=v;break;case 'moPrioSel':moPrio=v;break;case 'moStatSel':moStat=v;break;case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
 window.addEventListener('hashchange',()=>{if(page==='rank')reset();draw();window.scrollTo(0,0)});
 function stamp(s){$('#stamp').textContent=s+(D&&D.when?' · '+fullDate(D.when):'');$('#stamp').title=D?'Cập nhật lúc '+new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):''}
 async function get(url){
