@@ -310,3 +310,93 @@ body:has(.tracker.is-full){overflow:visible}
 .sov-reference .site-grid .progress{height:4px;margin-top:5px}
 @media(max-width:1180px){.sov-reference{grid-template-columns:minmax(0,1fr);gap:15px}.sov-graph{width:min(100%,800px);margin:auto}}
 @media(max-width:600px){.sov-reference .chart .sov-number{display:none}.sov-reference .chart text{font-size:17px}.sov-reference .site-grid :is(td,th){padding:8px 6px;font-size:12px}.sov-reference .site-grid :is(td,th):first-child{position:sticky;left:0;background:#fff;z-index:2}}
+
+/* === UI Refresh v2: Style 1 + 3 (SaaS Clean + Executive Presentation) across all 11 pages === */
+body{--paper:#f4f7fb;--line:#e2e9f1;--ink:#132942;--blue:#0f5a96;--teal:#087c74;background:var(--paper)}
+header{box-shadow:0 1px 0 #e2e9f1,0 4px 16px rgba(15,41,66,.035)}
+nav a{transition:color .15s ease}
+nav a.active{box-shadow:inset 0 -3px 0 #0f69a8;color:#0b4f85}
+#refresh{background:linear-gradient(135deg,#0d588a,#087b75);color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(11,90,138,.22);font-weight:600}
+#refresh:hover{background:linear-gradient(135deg,#0a4873,#076762);border-color:transparent}
+.card,.tile,.tiles,.task-stats{border-color:#e2e9f1;border-radius:14px;box-shadow:0 1px 2px rgba(15,41,66,.04),0 6px 20px rgba(15,41,66,.03)}
+.focusHero{background:linear-gradient(112deg,#132c52 0%,#0d5785 58%,#087c75 100%);color:#fff;border:0;border-radius:16px;box-shadow:0 10px 28px rgba(16,58,100,.18)}
+.focusHero h2,.focusHero strong{color:#fff}
+.focusHero span,.focusHero .eyeline{color:#d8eefc}
+.focusHero>div+div{border-left-color:rgba(255,255,255,.2)}
+.focusHero .progress{background:rgba(255,255,255,.24)}
+.focusHero .progress i{background:#5be3ce!important}
+.badge{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.scroll th,.scroll .prior th,.scroll .rank th,.scroll .cost th{background:#f7f9fc;color:#475f78;border-bottom:1px solid #e2e9f1;text-transform:none;letter-spacing:0}
+.scroll tbody tr:hover td{background:#f0f7fe}
+
+/* Executive Hero + 4 SaaS KPI cards on Tracking 250 */
+#tsummary{margin-bottom:14px}
+.track-exec{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.35fr);gap:14px;align-items:stretch}
+.track-hero{background:linear-gradient(114deg,#132c52 0%,#0e5684 58%,#087c74 100%);color:#fff;border-radius:15px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 10px 26px rgba(15,54,94,.16)}
+.track-hero .eyeline{color:#cde7fb;font-size:12px;font-weight:500;letter-spacing:.01em}
+.track-hero h2{color:#fff;font-size:clamp(19px,1.7vw,24px);margin:5px 0 8px;letter-spacing:-.4px;line-height:1.25}
+.track-hero h2 small{display:inline;color:#8ef0de;font-size:15px;font-weight:600;margin-left:4px}
+.track-hero .progress{background:rgba(255,255,255,.22);height:6px;margin:2px 0 9px;max-width:420px}
+.track-hero .progress i{background:#5eead4!important}
+.track-hero>span{color:#d8eefc;font-size:12px}
+.track-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tkpi{background:#fff;border:1px solid #e2e9f1;border-radius:14px;padding:14px 15px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(15,41,66,.04)}
+.tkpi-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tkpi-top span{font-size:12px;font-weight:600;color:#334e68}
+.tkpi-top small{font-size:11px;color:#7b8fa3}
+.tkpi strong{font-size:clamp(20px,1.5vw,24px);color:#102a43;letter-spacing:-.6px;line-height:1.2;margin:6px 0 2px}
+.tkpi-sub{font-size:12px;color:#62788d;margin-bottom:4px}
+.tkpi .progress{height:5px;margin:4px 0 0;background:#edf2f7}
+
+/* Clean SaaS Tracking Matrix (replaces Excel-style grid) */
+.tracker.card{padding:16px 18px;border-radius:15px}
+.tracker .tools{gap:8px;margin-bottom:12px}
+.tracker .tools input,.tracker .tools select,.tracker .tools button{border-radius:9px;border-color:#dce5ef;min-height:36px}
+.tracker .row.trackbar{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #eef2f6}
+.tracker #tmatrix .matrix{border:1px solid #e2e9f1;border-radius:12px;background:#fff;box-shadow:inset -12px 0 12px -12px rgba(15,41,66,.08)}
+.tracker .matrix table{min-width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+.tracker .matrix.compact-view table{width:100%}
+.tracker .matrix thead th{background:#f8fafc!important;color:#475f78!important;border:0!important;border-bottom:1px solid #e2e9f1!important;font-size:12px;font-weight:600;height:40px;padding:8px 12px;text-align:center}
+.tracker .matrix thead th:nth-child(2),.tracker .matrix thead th:nth-child(3),.tracker .matrix thead th:nth-child(4),.tracker .matrix thead th:nth-child(5){text-align:left}
+.tracker .matrix thead th.current-date{background:#eef7fd!important;color:#0a5485!important;border-bottom-color:#bfe0f5!important}
+.tracker .matrix td{border:0!important;border-bottom:1px solid #f0f4f8!important;background:#fff!important;padding:9px 12px;height:48px;text-align:center;vertical-align:middle;transition:background .12s ease}
+.tracker .matrix tbody tr:last-child td{border-bottom:0!important}
+.tracker .matrix tbody tr:nth-child(even) td{background:#fafcff!important}
+.tracker .matrix tbody tr:hover td{background:#f0f7fe!important;box-shadow:none}
+.tracker .matrix td:first-child{color:#8397aa;font-size:12px;font-weight:500;text-align:center}
+.tracker .matrix td:nth-child(2){text-align:left;box-shadow:1px 0 0 #eef2f6}
+.tracker .matrix td:nth-child(3),.tracker .matrix td:nth-child(4),.tracker .matrix td:nth-child(5){text-align:left}
+.tracker .matrix td.latest-col{background:#f7fbff!important;box-shadow:none}
+.tracker .matrix tbody tr:hover td.latest-col{background:#eaf4fe!important}
+.tracker .matrix td.eval-col{text-align:right;white-space:nowrap}
+.tracker .matrix thead th:last-child:not(.current-date){text-align:right}
+.kw-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tracker .matrix .link{color:#102a43;font-weight:600;font-size:13px}
+.tracker .matrix .link:hover{color:#0b5d99}
+.tracker .matrix td small{display:block;margin:2px 0 0;color:#718599;font-size:11.5px;font-weight:400}
+.cat-label{color:#486077;font-size:12.5px}
+
+/* Rank Pills, Tags & Executive Evaluation Badges */
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:500;background:#f1f5f9;color:#475f78;white-space:nowrap}
+.tag.new{background:#e6f6f4;color:#08726a}
+.tag.target{background:#eef2ff;color:#3749a6;font-weight:600;font-size:11px;padding:1px 7px;border-radius:999px}
+.rpill{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.rpill.r3{background:#e6f7f0;color:#046c4e;box-shadow:inset 0 0 0 1px #a7e3cb}
+.rpill.r5{background:#edf7e6;color:#2f6b1e;box-shadow:inset 0 0 0 1px #c3e2b1}
+.rpill.r10{background:#e8f4fd;color:#0c578a;box-shadow:inset 0 0 0 1px #b6dbf7}
+.rpill.r20{background:#fff6e5;color:#9a5805;box-shadow:inset 0 0 0 1px #f8d89c}
+.rpill.r30{background:#ffefed;color:#b42c24;box-shadow:inset 0 0 0 1px #f9c4be}
+.rpill.out{background:#f1f5f9;color:#64748b;font-weight:600;font-size:11.5px;min-width:66px;box-shadow:inset 0 0 0 1px #e2e8f0}
+.rpill.none{background:transparent;color:#b0bfce;font-weight:400}
+.rdelta{display:inline-block;margin-left:5px;font-size:11px;font-weight:700}
+.rdelta.up{color:#057a55}
+.rdelta.down{color:#c81e1e}
+.eval-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.eval-pill.ok{background:#e6f7f0;color:#046c4e}
+.eval-pill.mid{background:#e8f4fd;color:#0c578a}
+.eval-pill.push{background:#fff5e0;color:#9a5406}
+.eval-pill.out{background:#f1f5f9;color:#64748b}
+.eval-pill.mute{background:#f8fafc;color:#94a3b8}
+
+@media(max-width:1100px){.track-exec{grid-template-columns:1fr}.track-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.track-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.track-hero{padding:15px 16px}.tracker.card{padding:11px}.tracker .matrix td{padding:7px 8px}.rpill{min-width:36px;padding:3px 8px;font-size:12px}}

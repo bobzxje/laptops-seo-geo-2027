@@ -211,7 +211,7 @@ if(!days.includes(td))td='';
 let slice=td?[td,...days.filter(d=>d!==td&&dateKey(d)<dateKey(td)).sort((a,b)=>dateKey(b).localeCompare(dateKey(a))),...days.filter(d=>dateKey(d)>dateKey(td)).sort((a,b)=>dateKey(a).localeCompare(dateKey(b)))]:days;
 let rows=D.rank.map((r,i)=>({id:i+1,cat:r[10]||r[1],r,values:slice.map(d=>refs.has(d)?D.matrix[i]?.[refs.get(d)]||'':'')}));
 return {days,slice,rows,done}}
-let trackFull=false,trackNative=false,trackMeta=null,trackSummary=true,trackFilters=false,trackY=0;
+let trackFull=false,trackNative=false,trackMeta=null,trackSummary=true,trackFuture=false,trackFilters=false,trackY=0;
 // Let the document scroll vertically, with periods accessible at any row.
 let trackBox,trackRail,trackObserver;
 function sizePeriods(){
@@ -246,8 +246,10 @@ function trackLayout(){
  panel.classList.toggle('no-meta',!details);
  panel.classList.toggle('no-summary',!trackSummary);
  panel.classList.toggle('with-filters',trackFilters);
- $('#trackMeta').checked=details;
- $('#trackSummary').checked=trackSummary;
+ if($('#tsummary'))$('#tsummary').hidden=!trackSummary||trackFull;
+ if($('#trackMeta'))$('#trackMeta').checked=details;
+ if($('#trackSummary'))$('#trackSummary').checked=trackSummary;
+ if($('#trackFuture'))$('#trackFuture').checked=trackFuture;
  $('#trackFilters').setAttribute('aria-expanded',String(trackFilters));
  const toggle=$('#trackFull');
  toggle.textContent=trackFull?'Thu nhỏ':'Toàn màn hình';
@@ -285,22 +287,54 @@ document.addEventListener('keydown',ev=>{
 });
 function track(){
 let h=history27(),current=h.slice[0],n=h.rows.filter(r=>measured(r.values[0])).length;
-let a=title('Tracking 250 từ khóa', (td&&td!==baseline?'Đang xem '+current:current===baseline?'Mốc ban đầu ngày 29/12/2026':'Kỳ gần nhất '+current)+'. Kết quả tìm kiếm trên máy tính.','<button id="export27">Tải CSV</button>');
+let a=title('Tracking 250 từ khóa', (td&&td!==baseline?'Đang xem '+labelDay(current):current===baseline?'Mốc ban đầu ngày 29/12/2026':'Kỳ gần nhất '+labelDay(current))+'. Kết quả tìm kiếm Google Việt Nam trên máy tính.','<button id="export27">Tải CSV</button>');
 let p=sel('tday',[['','Kỳ tự động'],...h.days.map(d=>[d,labelDay(d)])],td);
-return a+'<section class="card tracker" aria-label="Bảng theo dõi thứ hạng"><div class="tools" id="trackTools"><input placeholder="Tìm từ khóa hoặc URL" aria-label="Tra cứu KPI" id="tq" value="'+escapeText(tq)+'">'+p+sel('tc',uniq('Tất cả danh mục',h.rows.map(x=>x.cat)),tc)+sel('tf',[['','Tất cả thứ hạng'],['top3','Top 3'],['top5','Top 5'],['top10','Top 10'],['near','Hạng 11–20'],['low','Hạng 21–30'],['out','Ngoài 30'],['up','Tăng hạng'],['down','Giảm hạng'],['empty','Chưa đo']],tf)+sel('ts',[['source','Thứ tự gốc'],['position','Hạng tốt nhất'],['volume','Volume cao nhất'],['drop','Giảm nhiều nhất']],ts)+'<button id="resetTrack">Đặt lại</button></div><div class="row trackbar">'+tabs('mode',['Tất cả kỳ','12 tháng','52 tuần'],tMode)+'<div id="tcount" aria-live="polite"></div><div class="track-actions"><label title="Hiện các hàng Top 3, Top 5 và Top 10"><input id="trackSummary" type="checkbox">Tổng hợp</label><label title="Hiện loại, URL và danh mục"><input id="trackMeta" type="checkbox">Cột phụ</label><button id="trackFilters" aria-controls="trackTools">Bộ lọc</button><button id="trackFull" aria-controls="tmatrix">Toàn màn hình</button></div></div><div id="tmatrix"></div><p class="readnote">Kỳ '+e(fullDate(scanDay))+' đo Google Việt Nam trên máy tính bằng Sinbyte, phạm vi Top 30. Tỷ lệ tính trên các từ khóa đã đo trong bộ lọc. Chỉ so sánh khi cả hai kỳ đo đủ 80% và từ khóa có hạng ở cả hai kỳ.</p></section>'}
+return a+'<div id="tsummary"></div><section class="card tracker" aria-label="Bảng theo dõi thứ hạng"><div class="tools" id="trackTools"><input type="search" placeholder="Tìm từ khóa hoặc URL" aria-label="Tra cứu KPI" id="tq" value="'+escapeText(tq)+'">'+p+sel('tc',uniq('Tất cả danh mục',h.rows.map(x=>x.cat)),tc)+sel('tf',[['','Tất cả thứ hạng'],['top3','Top 3'],['top5','Top 5'],['top10','Top 10'],['near','Hạng 11–20'],['low','Hạng 21–30'],['out','Ngoài 30'],['up','Tăng hạng'],['down','Giảm hạng'],['empty','Chưa đo']],tf)+sel('ts',[['source','Thứ tự gốc'],['position','Hạng tốt nhất'],['volume','Volume cao nhất'],['drop','Giảm nhiều nhất']],ts)+'<button id="resetTrack">Đặt lại</button></div><div class="row trackbar">'+tabs('mode',['Tất cả kỳ','12 tháng','52 tuần'],tMode)+'<div id="tcount" aria-live="polite"></div><div class="track-actions"><label title="Hiện khung tổng hợp KPI phía trên bảng"><input id="trackSummary" type="checkbox">Tổng hợp</label><label title="Hiện loại trang, URL đích và danh mục"><input id="trackMeta" type="checkbox">Cột phụ</label><label title="Hiện thêm các kỳ dự kiến năm 2027 chưa đo"><input id="trackFuture" type="checkbox">Đủ lịch 2027</label><button id="trackFilters" aria-controls="trackTools">Bộ lọc</button><button id="trackFull" aria-controls="tmatrix">Toàn màn hình</button></div></div><div id="tmatrix"></div><p class="readnote">Kỳ '+e(fullDate(scanDay))+' đo Google Việt Nam trên máy tính bằng Sinbyte, phạm vi Top 30. Mặc định chỉ hiển thị các kỳ đã có dữ liệu — bật "Đủ lịch 2027" khi cần xem toàn bộ 12 tháng / 52 tuần.</p></section>'}
+function trackPill(x,diff,isLatest){
+ if(!measured(x))return '<span class="rpill none">—</span>';
+ const cls=heatRank(x),txt=x==='n/a'?'Ngoài 30':'#'+e(x);
+ const delta=isLatest&&Number.isFinite(diff)&&diff?'<span class="rdelta '+(diff>0?'up':'down')+'">'+(diff>0?'▲+':'▼')+fmt(Math.abs(diff))+'</span>':'';
+ return '<span class="rpill '+cls+'">'+txt+'</span>'+delta;
+}
+function trackEval(v,target){
+ if(!measured(v))return '<span class="eval-pill mute">Chưa đo</span>';
+ if(v==='n/a')return '<span class="eval-pill out">Ngoài Top 30</span>';
+ const n=num(v);
+ if(target==='Top 3')return n<=3?'<span class="eval-pill ok">Đạt Top 3</span>':'<span class="eval-pill push">Cần đẩy Top 3</span>';
+ if(n<=3)return '<span class="eval-pill ok">Top 3</span>';
+ if(n<=10)return '<span class="eval-pill mid">Top 10</span>';
+ return '<span class="eval-pill push">Trang '+(n<=20?2:3)+'</span>';
+}
 function renderTrack(){
-const h=history27(),n=h.rows.length,cols=h.slice.map((d,i)=>[d,i]);
+const h=history27(),n=h.rows.length;
+const allCols=h.slice.map((d,i)=>[d,i]);
+const hasDataIdx=allCols.filter(([,i])=>h.rows.some(r=>measured(r.values[i])));
+const showAll=trackFuture||tMode>0||!hasDataIdx.length;
+const cols=showAll?allCols:hasDataIdx;
 let prev=cols.findIndex(([d,j])=>j>0&&dateKey(d)<dateKey(cols[0][0])&&h.rows.some(k=>measured(k.values[j])));let ok=prev>0&&[0,prev].every(j=>h.rows.filter(k=>measured(k.values[j])).length>=.8*n);
 let rows=h.rows.map(item=>{let v=cols.map(([,i])=>item.values[i]),diff=ok&&num(v[0])>0&&num(v[prev])>0?num(v[prev])-num(v[0]):NaN;return {...item,v,diff}}).filter(({r,v,cat,diff})=>{
 let x=num(v[0]);return (!tc||tc===cat)&&norm([r[0],r[1],r[9],cat].join(' ')).includes(norm(tq))&&(!tf||({top3:x>0&&x<=3,top5:x>0&&x<=5,top10:x>0&&x<=10,near:x>10&&x<=20,low:x>20&&x<=30,out:x>30||v[0]==='n/a',up:diff>0,down:diff<0,empty:!measured(v[0])})[tf])});
 if(ts!=='source')rows.sort((a,b)=>ts==='position'?(+a.v[0]||9999)-(+b.v[0]||9999):ts==='volume'?num(b.r[4])-num(a.r[4]):(b.diff||0)-(a.diff||0));
 cachedRows=rows;cachedDays=cols.map(c=>c[0]);
 const counts=cols.map((_,j)=>rows.filter(x=>measured(x.v[j])).length);
-let top=[3,5,10].map((p,k)=>'<tr><th colspan="2">Top '+p+'</th><th colspan="3">'+['Hạng 1–3','Hạng 1–5','Hạng 1–10'][k]+'</th>'+cols.map((_,j)=>{let a=rows.filter(x=>num(x.v[j])>0&&num(x.v[j])<=p).length,b=counts[j];return '<th>'+(b?pct(100*a/b)+'<small>'+a+'/'+b+'</small>':cols[j][0]===baseline?'<small>Chưa đo</small>':'')+'</th>'}).join('')+'</tr>').join('');
-let head=top+'<tr>'+['STT','Từ khóa','Loại','URL','Danh mục',...cachedDays].map((t,i)=>'<th scope="col"'+(t===baseline?' title="Mốc ban đầu"':'')+(i===5?' class="current-date"':'')+'>'+e(t)+'</th>').join('')+'</tr>';
-let body=rows.map(({id,r,cat,diff,v})=>'<tr><td>'+id+'</td><td><button class="link" data-detail="'+id+'">'+e(r[0])+'</button> <small>'+[r[4]?fmt(num(r[4])):'',r[11]?e(r[11]):''].filter(Boolean).join(' / ')+'</small></td><td>'+escapeText(r[3])+'</td><td>'+(linkURL(r[9])===missing?'':linkURL(r[9]))+'</td><td>'+e(cat)+'</td>'+v.map((x,j)=>'<td class="'+heatRank(x)+'">'+(measured(x)?e(x):'')+(j===0&&Number.isFinite(diff)&&diff?'<sup class="'+(diff>0?'up':'down')+'">'+(diff>0?'+':'')+fmt(diff)+'</sup>':'')+'</td>').join('')+'</tr>').join('');
-$('#tcount').textContent=rows.length?'Đã đo '+counts[0]+'/'+rows.length+' từ khóa'+(rows.length>counts[0]?', '+(rows.length-counts[0])+' chưa đo':''):'Không có kết quả';
-$('#tmatrix').innerHTML='<div class="matrix" tabindex="0" role="region" aria-label="Thứ hạng từ khóa theo kỳ"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div><div class="period-scroll" tabindex="0" aria-label="Cuộn ngang theo kỳ"><div></div></div>'+(!rows.length?'<p class="empty-results">Không có từ khóa phù hợp. Chọn Đặt lại để xem cả bộ.</p>':'')+'<dialog id="oneKey"></dialog>';trackLayout()}
+const m0=counts[0]||0,c3=rows.filter(x=>goal(3,x.v[0])).length,c5=rows.filter(x=>goal(5,x.v[0])).length,c10=rows.filter(x=>goal(10,x.v[0])).length,c30=rows.filter(x=>goal(30,x.v[0])).length,cOut=rows.filter(x=>x.v[0]==='n/a').length;
+const p3=m0?100*c3/m0:0,p5=m0?100*c5/m0:0,p10=m0?100*c10/m0:0,p30=m0?100*c30/m0:0;
+const sumEl=$('#tsummary');
+if(sumEl){
+ sumEl.hidden=!trackSummary||trackFull;
+ sumEl.innerHTML='<div class="track-exec"><div class="track-hero"><div class="eyeline">'+e(labelDay(cachedDays[0]))+' · '+e(tc||'Toàn bộ 250 từ khóa')+'</div><h2>'+(m0?c3+' / '+m0+' từ khóa đạt Top 3 <small>('+pct(p3)+')</small>':'Chưa có dữ liệu kỳ này')+'</h2>'+bar(p3)+'<span>'+(m0?'Tổng '+fmtV(rows.map(x=>x.r))+' lượt tìm kiếm/tháng · '+c30+' key trong Top 30 · '+cOut+' key ngoài Top 30':'Chọn kỳ có dữ liệu để xem phân bố thứ hạng')+'</span></div><div class="track-kpis">'+
+   [['Top 3','Hạng 1–3',p3,c3,'#10b981'],['Top 5','Hạng 1–5',p5,c5,'#0ea5e9'],['Top 10','Hạng 1–10',p10,c10,'#6366f1'],['Top 30','Hạng 1–30',p30,c30,'#14b8a6']].map(([lb,sub,p,cnt,col])=>'<div class="tkpi"><div class="tkpi-top"><span>'+lb+'</span><small>'+sub+'</small></div><strong>'+(m0?pct(p):missing)+'</strong><div class="tkpi-sub"><span>'+(m0?cnt+' / '+m0+' key':'Chưa đo')+'</span></div><div class="progress"><i style="width:'+Math.min(100,p)+'%;background:'+col+'!important"></i></div></div>').join('')+
+ '</div></div>';
+}
+const showEval=!showAll&&cols.length<=4;
+const head='<tr>'+['#','Từ khóa','Loại','URL','Danh mục',...cachedDays.map(d=>labelDay(d)),...(showEval?['Đánh giá']:[])].map((t,i)=>'<th scope="col"'+(cachedDays[i-5]===baseline?' title="Mốc ban đầu"':'')+(i===5?' class="current-date"':'')+'>'+e(t)+'</th>').join('')+'</tr>';
+const body=rows.map(({id,r,cat,diff,v})=>{
+ const typeCls=r[3]==='Mới 2027'?'tag new':'tag';
+ const targetTag=r[11]?'<span class="tag target">'+e(r[11])+'</span>':'';
+ return '<tr><td>'+id+'</td><td><div class="kw-cell"><button class="link" data-detail="'+id+'">'+e(r[0])+'</button>'+targetTag+'</div><small>'+(r[4]?fmt(num(r[4]))+' lượt/tháng':'Chưa có volume')+'</small></td><td><span class="'+typeCls+'">'+escapeText(r[3])+'</span></td><td>'+(linkURL(r[9])===missing?'<span class="muted">—</span>':linkURL(r[9]))+'</td><td><span class="cat-label">'+e(cat)+'</span></td>'+v.map((x,j)=>'<td class="'+(j===0?'latest-col':'')+'">'+trackPill(x,diff,j===0)+'</td>').join('')+(showEval?'<td class="eval-col">'+trackEval(v[0],r[11])+'</td>':'')+'</tr>';
+}).join('');
+$('#tcount').textContent=rows.length?'Hiển thị '+rows.length+' từ khóa · Đã đo '+m0+'/'+rows.length+(showAll?' · Đủ lịch 2027':' · Chỉ kỳ đã đo'):'Không có kết quả';
+$('#tmatrix').innerHTML='<div class="matrix'+(showEval?' compact-view':'')+'" tabindex="0" role="region" aria-label="Thứ hạng từ khóa theo kỳ"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div><div class="period-scroll" tabindex="0" aria-label="Cuộn ngang theo kỳ"><div></div></div>'+(!rows.length?'<p class="empty-results">Không có từ khóa phù hợp. Chọn Đặt lại để xem cả bộ.</p>':'')+'<dialog id="oneKey"></dialog>';trackLayout()}
 function oneKey(id){let x=cachedRows.find(x=>x.id===Number(id));if(!x)return;
 let dialog=$('#oneKey'),actual=D.scan[x.id-1],info=actual?.[1]?'<p>'+e(fullDate(scanDay))+' lúc '+e(actual[1])+(scanDay==='30/12/26'&&actual[1]==='14:53:28'?' (giờ lưu cả đợt). ':' (giờ Việt Nam). ')+(actual[0]?href27(actual[0],'URL xếp hạng'):'Ngoài Top 30')+'</p>':'';dialog.innerHTML='<div class="row"><h2>'+e(x.r[0])+'</h2><button id="dismiss">Đóng</button></div><p>'+e(x.r[1])+', '+(x.r[11]?'Target '+e(x.r[11]):x.r[2]?'KPI '+e(x.r[2]):'Theo nhóm')+(x.r[4]?', SV '+fmt(num(x.r[4])):'')+(linkURL(x.r[9])===missing?'':', '+linkURL(x.r[9]))+'</p>'+info+table(['Kỳ đo','Thứ hạng','Nhóm hạng'],x.v.map((v,i)=>[e(cachedDays[i]),e(v),num(v)>0?badge(levels[[3,5,10,20,30,Infinity].findIndex(n=>num(v)<=n)],num(v)<=10?'': 'ash'):e(v==='n/a'?'Không tìm thấy':'Chưa đo')]).filter((_,i)=>i===0||measured(x.v[i])),'compact');dialog.showModal()}
 function export27(custom){let rows=custom||[['STT','Keyword','Type','URL','Cate','Cụm','Volume','KPI target','Target riêng',...cachedDays],...cachedRows.map(({id,r,cat,v})=>[id,r[0],r[3],r[9],cat,r[1],r[4]?num(r[4]):'',r[2],r[11],...v])],s=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/^[=+\-@\t\r]/,v=>"'"+v).replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+s],{type:'text/csv;charset=utf-8'}));a.download='LAPTOPS-'+page+'-'+(page==='rank'?(D.when||'2027'):cachedDays[0]).replaceAll('/','-')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -331,7 +365,7 @@ if(['csv46','csv250'].includes(b.id)){export27(exportRows);return}if(b.id==='cle
 if(b.id==='dismiss'){$('#oneKey').close();return}
 if(d.detail){oneKey(d.detail);return}
 if('mode' in d){tMode=+d.mode;td=''}
-if(b.id==='resetTrack'){tc=tf=td=tq='';ts='source';tMode=0;trackMeta=null;trackSummary=true}
+if(b.id==='resetTrack'){tc=tf=td=tq='';ts='source';tMode=0;trackMeta=null;trackSummary=true;trackFuture=false}
 if(b.id==='refresh'){refresh();return}
 if('q' in d)quarter=+d.q;
 if('cohort' in d)cohort=+d.cohort;
@@ -343,9 +377,11 @@ draw()});
 document.addEventListener('input',ev=>{if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
 document.addEventListener('change',ev=>{
 let v=ev.target.value;
-if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'){
- if(ev.target.id==='trackMeta')trackMeta=ev.target.checked;else trackSummary=ev.target.checked;
- trackLayout();return
+if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'||ev.target.id==='trackFuture'){
+ if(ev.target.id==='trackMeta'){trackMeta=ev.target.checked;trackLayout();}
+ else if(ev.target.id==='trackFuture'){trackFuture=ev.target.checked;renderTrack();}
+ else{trackSummary=ev.target.checked;trackLayout();}
+ return
 }
 switch(ev.target.id){case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
 window.addEventListener('hashchange',()=>{if(page==='rank')reset();draw();window.scrollTo(0,0)});
