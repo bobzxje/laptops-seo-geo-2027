@@ -720,6 +720,11 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .mm-node:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,.11);border-color:var(--bcol,#1d5fb8);background:#fff}
 .mm-node.root-node{background:linear-gradient(135deg,#0f294a,#0c5b82);color:#fff;border:0;padding:15px 20px;border-radius:15px;min-width:195px;box-shadow:0 10px 26px rgba(15,41,74,.24)}
 .mm-node.root-node:hover{background:linear-gradient(135deg,#13345e,#0f6a96)}
+.mm-node.root-node.comp-root{background:linear-gradient(135deg,#312e81,#6d28d9);box-shadow:0 10px 26px rgba(76,29,149,.26)}
+.mm-node.root-node.comp-root:hover{background:linear-gradient(135deg,#3730a3,#7c3aed)}
+.mm-node.root-node.comp-root .mm-sub{color:#e9d5ff}
+.mm-comp-line{font-size:10.5px;color:#4338ca;background:#eef2ff;border:1px solid #e0e7ff;border-radius:6px;padding:2px 6px;line-height:1.35;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-comp-line b{color:#312e81;font-weight:700}
 .mm-node.root-node .mm-title{color:#fff;font-size:15px}
 .mm-node.root-node .mm-sub{color:#bae6fd;font-size:12px}
 .mm-node.t2-node{min-width:235px;max-width:265px;border-left:5px solid var(--bcol,#1d5fb8);padding:10px 13px}

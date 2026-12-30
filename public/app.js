@@ -692,7 +692,7 @@ function pickCmd(el){
 }
 // === Website Structure & Interactive Mindmap Module (#structure) ===
 // stView: 0 = Cấu trúc hiện tại (Live 98 DM Mindmap), 1 = Action cần thay đổi (Before -> After), 2 = Mindmap Đối thủ (181 nhánh), 3 = Ma trận 8 Đối thủ
-let S_DATA=null,S_LOADING=false,stView=0,stBrand='all',stStatus='',stDecision='',stQuery='',stThinOnly=false,stGapOnly=false,mmZoom=1,mmX=0,mmY=0,mmFull=false,mmOpen=new Set(),mmNodeMap=new Map(),mmObs=null,mmNeedFit=true;
+let S_DATA=null,S_LOADING=false,stView=0,stBrand='all',stComp='',stStatus='',stDecision='',stQuery='',stThinOnly=false,stGapOnly=false,mmZoom=1,mmX=0,mmY=0,mmFull=false,mmOpen=new Set(),mmNodeMap=new Map(),mmObs=null,mmNeedFit=true;
 let liveBrand='all',liveActFilter='',liveIssuesOnly=false,liveOpen=new Set(),liveNodeMap=new Map(),actTypeFilter='',actPrioFilter='';
 const ST_DEC_CLS={'Giữ & Đẩy mạnh':'dec-core','Tạo mới / Tách DM':'dec-new','Giữ thử nghiệm':'dec-test','Gộp về DM cha':'dec-merge','Tạm bỏ (Không SEO)':'dec-drop'};
 const ST_DEC_SHORT={'Giữ & Đẩy mạnh':'Giữ mạnh','Tạo mới / Tách DM':'Tạo mới','Giữ thử nghiệm':'Thử nghiệm','Gộp về DM cha':'Gộp cha','Tạm bỏ (Không SEO)':'Tạm bỏ'};
@@ -868,8 +868,15 @@ function allStructLeaves(){
  }));
  return out;
 }
+const COMP_KEYS=[['Nhật Minh',['nhat minh']],['TGDĐ',['tgdd']],['Laptop88',['laptop88']],['LaptopAZ',['laptopaz']],['OnlyLap',['onlylap']],['ThinkPro',['thinkpro']],['Mac24h',['mac24h']],['Minh Vũ / L365',['minh vu','laptop365']]];
+function nodeCompList(node){
+ const txt=norm(node.comp||'');
+ if(!txt)return [];
+ return COMP_KEYS.filter(([,pats])=>pats.some(p=>txt.includes(p))).map(([lb])=>lb);
+}
 function structNodeMatches(node){
  const dec=getStructDec(node);
+ if(stComp&&!nodeCompList(node).includes(stComp))return false;
  if(stThinOnly&&node.status!=='Đã có DM - Trống (0 SP)'&&node.status!=='Đã có - Ít hàng')return false;
  if(stStatus&&node.status!==stStatus)return false;
  if(stDecision&&dec!==stDecision)return false;
@@ -879,7 +886,7 @@ function structNodeMatches(node){
  }
  return true;
 }
-function structHasActiveFilter(){return !!(stQuery.trim()||stStatus||stDecision||stThinOnly);}
+function structHasActiveFilter(){return !!(stComp||stQuery.trim()||stStatus||stDecision||stThinOnly);}
 function brandStats(b){
  const list=[];
  (b.children||[]).forEach(t3=>{list.push(t3);(t3.children||[]).forEach(t4=>list.push(t4));});
@@ -897,18 +904,23 @@ function brandStats(b){
 function renderMmNodeCard(node,level,bColor,parentId,isMatch,childCount,isOpen){
  const dec=getStructDec(node),sm=ST_STAT_META[node.status]||ST_STAT_META['Chưa có'],dCls=ST_DEC_CLS[dec]||'dec-merge';
  const spCls=node.count===0?'zero':node.count>=5?'ok':'thin';
- const spTxt=node.count>0?node.count+' SP':(node.status==='Chưa có'?'Chưa có':'0 SP');
+ const spTxt=node.count>0?'Mình: '+node.count+' SP':(node.status==='Chưa có'?'Mình: Chưa có':'Mình: 0 SP');
  const dashed=node.status==='Chưa có'||node.status==='Có SP - Chưa tách DM'?'1':'0';
  const toggleBtn=childCount?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-mm-toggle="'+node.id+'" style="--bcol:'+bColor+'" title="'+(isOpen?'Thu gọn nhánh':'Mở '+childCount+' nhánh con')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+childCount)+'</button>':'';
  if(level===2){
   const st=brandStats(node);
-  const gapLine='<div class="mm-bstat"><span class="g-ok">'+st.full+' Đủ</span><span class="g-thin">'+st.thin+' Ít</span>'+(st.empty?'<span class="g-empty">'+st.empty+' Trống</span>':'')+'<span class="g-miss">'+st.miss+' Chưa có</span></div>';
-  return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="root" data-edge-col="'+bColor+'" data-edge-dash="0"><button type="button" class="mm-node t2-node'+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+'" data-st-node="'+node.id+'"><span class="mm-title">'+e(node.name)+'</span><div class="mm-meta"><span class="mm-sp ok">'+node.count+' SP</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span><span class="mm-sub">Phủ DM '+st.hasCatPct+'%</span></div>'+gapLine+'<div class="mm-cov"><i style="width:'+st.hasCatPct+'%;background:'+bColor+'"></i></div></button>'+toggleBtn+'</div>';
+  const gapLine='<div class="mm-bstat"><span class="g-ok">'+st.full+' Đủ</span><span class="g-thin">'+st.thin+' Ít</span>'+(st.empty?'<span class="g-empty">'+st.empty+' Trống</span>':'')+'<span class="g-miss">'+st.miss+' Thiếu</span></div>';
+  return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="root" data-edge-col="'+bColor+'" data-edge-dash="0"><button type="button" class="mm-node t2-node'+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+'" data-st-node="'+node.id+'"><span class="mm-title">'+e(node.name)+'</span><div class="mm-meta"><span class="mm-sp ok">Mình: '+node.count+' SP</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span><span class="mm-sub">Phủ '+st.hasCatPct+'%</span></div>'+gapLine+'<div class="mm-cov"><i style="width:'+st.hasCatPct+'%;background:'+bColor+'"></i></div></button>'+toggleBtn+'</div>';
  }
+ const clist=nodeCompList(node);
+ const compLine=clist.length?
+  (stComp&&clist.includes(stComp)?'<div class="mm-comp-line" title="'+escapeText(node.comp||'')+'"><b>✓ '+e(stComp)+' có</b>'+(clist.length>1?' (+'+(clist.length-1)+' ĐT khác)':'')+'</div>':
+   '<div class="mm-comp-line" title="'+escapeText(node.comp||'')+'"><b>'+clist.length+'/8 ĐT:</b> '+e(clist.slice(0,3).join(', '))+(clist.length>3?' +'+(clist.length-3):'')+'</div>'):
+  (node.comp?'<div class="mm-comp-line" title="'+escapeText(node.comp)+'">'+e(node.comp)+'</div>':'');
  if(level===3){
-  return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="'+parentId+'" data-edge-col="'+bColor+'" data-edge-dash="'+dashed+'"><button type="button" class="mm-node t3-node '+sm.nodeCls+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+';--scol:'+sm.col+'" data-st-node="'+node.id+'"><span class="mm-title"><i class="st-dot" style="background:'+sm.col+'"></i><span>'+e(node.name)+'</span></span><div class="mm-meta"><span class="mm-sp '+spCls+'">'+spTxt+'</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span><span class="mm-sub">'+e(sm.short)+'</span></div></button>'+toggleBtn+'</div>';
+  return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="'+parentId+'" data-edge-col="'+bColor+'" data-edge-dash="'+dashed+'"><button type="button" class="mm-node t3-node '+sm.nodeCls+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+';--scol:'+sm.col+'" data-st-node="'+node.id+'"><span class="mm-title"><i class="st-dot" style="background:'+sm.col+'"></i><span>'+e(node.name)+'</span></span><div class="mm-meta"><span class="mm-sp '+spCls+'">'+spTxt+'</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span></div>'+compLine+'</button>'+toggleBtn+'</div>';
  }
- return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="'+parentId+'" data-edge-col="'+bColor+'" data-edge-dash="'+dashed+'"><button type="button" class="mm-node t4-node '+sm.nodeCls+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+';--scol:'+sm.col+'" data-st-node="'+node.id+'"><span class="mm-t4-title">'+e(node.name)+'</span><div class="mm-meta"><span class="mm-sp '+spCls+'">'+spTxt+'</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span></div></button></div>';
+ return '<div class="mm-node-wrap" data-node-id="'+node.id+'" data-parent-id="'+parentId+'" data-edge-col="'+bColor+'" data-edge-dash="'+dashed+'"><button type="button" class="mm-node t4-node '+sm.nodeCls+(isMatch?' is-hit':'')+'" style="--bcol:'+bColor+';--scol:'+sm.col+'" data-st-node="'+node.id+'"><span class="mm-t4-title">'+e(node.name)+'</span><div class="mm-meta"><span class="mm-sp '+spCls+'">'+spTxt+'</span><span class="mm-dec '+dCls+'">'+e(ST_DEC_SHORT[dec]||dec)+'</span></div>'+compLine+'</button></div>';
 }
 function renderMindmapHtml(){
  const filt=structHasActiveFilter();
@@ -940,7 +952,11 @@ function renderMindmapHtml(){
    return '<div class="mm-branch lvl-t2">'+bCard+'<div class="mm-children">'+t3Html+'</div></div>';
   }).filter(Boolean).join('');
   if(!bHtml)return '<div class="cmd-empty">Không có nhánh nào khớp bộ lọc hiện tại. Chọn <b>Đặt lại</b> để xem toàn bộ sơ đồ.</div>';
-  const rootCard='<div class="mm-node-wrap" data-node-id="root"><button type="button" class="mm-node root-node" id="mmRootBtn"><span class="mm-title">LAPTOPS.VN</span><span class="mm-sub">486 SP · 98 DM live · 6 hãng</span></button></div>';
+  const allL=allStructLeaves(),scopedL=stComp?allL.filter(x=>nodeCompList(x).includes(stComp)):allL;
+  const hasDmCnt=scopedL.filter(x=>['Đã có - Đủ hàng','Đã có - Ít hàng','Đã có DM - Trống (0 SP)'].includes(x.status)).length;
+  const rootTitle=stComp?(stComp+' vs LAPTOPS.VN'):'8 Đối thủ vs LAPTOPS.VN';
+  const rootSub=scopedL.length+' dòng đối thủ · Mình có '+hasDmCnt+' DM · Thiếu '+(scopedL.length-hasDmCnt);
+  const rootCard='<div class="mm-node-wrap" data-node-id="root"><button type="button" class="mm-node root-node comp-root" id="mmRootBtn"><span class="mm-title">'+e(rootTitle)+'</span><span class="mm-sub">'+e(rootSub)+'</span></button></div>';
   treeHtml='<div class="mm-branch lvl-root">'+rootCard+'<div class="mm-children">'+bHtml+'</div></div>';
  }
  return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg>'+treeHtml+'</div>';
@@ -1009,7 +1025,7 @@ function structureView(){
  const nFix=liveAll.filter(x=>x.actionType==='fix_sp').length;
  const nMrg=liveAll.filter(x=>x.actionType==='merge').length;
  const nIssues=nRem+nRep+nFix+nMrg;
- const modeTabs=tabs('stview',['Hiện tại ('+S_DATA.totalLiveCats+' DM)','Action cần đổi ('+(S_DATA.changeActions?.length||0)+')','Mindmap Đối thủ (181)','Ma trận 8 Đối thủ'],stView);
+ const modeTabs=tabs('stview',['Hiện tại ('+S_DATA.totalLiveCats+' DM)','Action cần đổi ('+(S_DATA.changeActions?.length||0)+')','Đối chiếu Đối thủ (181)','Ma trận 8 Đối thủ'],stView);
 
  // === VIEW 0: CURRENT LIVE STRUCTURE MINDMAP ===
  if(stView===0){
@@ -1049,7 +1065,7 @@ function structureView(){
  '</div>';
  const decBar='<div class="st-dec-strip"><span class="st-dec-label">Quyết định SEO:</span>'+(S_DATA.decisions||[]).map(d=>'<button type="button" class="st-dec-pill '+(ST_DEC_CLS[d]||'')+'" data-st-decf="'+escapeText(d)+'" aria-pressed="'+(stDecision===d)+'"><span>'+e(d)+'</span><b>'+decCounts[d]+'</b></button>').join('')+'</div>';
  const brandPills='<div class="st-brand-pills" role="group" aria-label="Chọn hãng"><button type="button" class="st-bpill" style="--bcol:#0f294a" data-st-brand="all" aria-pressed="'+(stBrand==='all')+'"><i class="bdot"></i>Tất cả <small>('+leaves.length+')</small></button>'+S_DATA.brands.map(b=>{const s=brandStats(b);return '<button type="button" class="st-bpill" style="--bcol:'+b.color+'" data-st-brand="'+b.id+'" aria-pressed="'+(stBrand===b.id)+'"><i class="bdot"></i>'+e(b.short)+' <small>('+s.total+')</small></button>';}).join('')+'</div>';
- const barHtml='<div class="st-bar">'+modeTabs+'<search class="st-filters"><input type="search" id="stQuery" placeholder="Tìm dòng máy (thinkbook, x1 carbon, zenbook...)" aria-label="Tìm dòng máy" value="'+escapeText(stQuery)+'">'+sel('stStatus',[['','Tất cả trạng thái'],...S_DATA.statuses.map(s=>[s,s])],stStatus)+sel('stDecision',[['','Tất cả quyết định SEO'],...S_DATA.decisions.map(d=>[d,d])],stDecision)+'<button type="button" id="stReset">Đặt lại</button></search></div>';
+ const barHtml='<div class="st-bar">'+modeTabs+'<search class="st-filters"><input type="search" id="stQuery" placeholder="Tìm dòng máy (thinkbook, x1 carbon, zenbook...)" aria-label="Tìm dòng máy" value="'+escapeText(stQuery)+'">'+sel('stComp',[['','Tất cả 8 đối thủ'],...COMP_KEYS.map(([c])=>[c,'Đối thủ: '+c])],stComp)+sel('stStatus',[['','Trạng thái LAPTOPS.VN'],...S_DATA.statuses.map(s=>[s,s])],stStatus)+sel('stDecision',[['','Quyết định SEO'],...S_DATA.decisions.map(d=>[d,d])],stDecision)+'<button type="button" id="stReset">Đặt lại</button></search></div>';
  let body='';
  if(stView===2){
   body='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap so sánh đối thủ"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Đủ hàng</span><span><i class="st-dot warn"></i>Ít hàng</span><span><i class="st-dot empty"></i>Trống 0 SP</span><span><i class="st-dot info"></i>Chưa tách DM</span><span><i class="st-dot miss"></i>Chưa có</span><span><i class="mm-line-s"></i>Có DM</span><span><i class="mm-line-d"></i>Chưa có DM</span></div><div class="mm-ctrls"><button type="button" id="mmExpandT3">Mở T3</button><button type="button" id="mmExpandAll">Mở hết T4</button><button type="button" id="mmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Vùng sơ đồ Mindmap đối thủ"><div class="mm-stage" id="mmStage">'+renderMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>So sánh full 181 nhánh với 8 đối thủ:</b> Nét liền = Đã có DM · Nét đứt = Chưa tách DM hoặc Đối thủ có mình chưa có · Bấm ô bất kỳ để chốt Giữ / Bỏ SEO.</span><span>Lưu cục bộ · Tải CSV bất cứ lúc nào</span></div></section>';
@@ -1720,9 +1736,10 @@ function draw(){
 if(!D)return;
 const mpSub={'masterplan-gantt':1,'masterplan-quarters':2,'masterplan-strategy':3};
 const moHash=/^monthly-(\d{4}-\d{2})$/.exec(raw);
-page=raw==='rank'?'tracking':raw==='structure-actions'?'structure':moHash?'monthly':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(pages,raw)?raw:'overview';
+page=raw==='rank'?'tracking':(raw==='structure-actions'||raw==='structure-competitors')?'structure':moHash?'monthly':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(pages,raw)?raw:'overview';
 if(moHash&&moKey!==moHash[1]){moKey=moHash[1];}
 if(raw==='structure-actions'&&stView!==1){stView=1;}
+if(raw==='structure-competitors'&&stView!==2){stView=2;}
 if(Object.hasOwn(mpSub,raw)&&mpTab!==mpSub[raw]){mpTab=mpSub[raw];}
 if(page!=='tracking'&&trackFull)closeTrack();
 if(page!=='structure'){mmObs?.disconnect();mmObs=null;if(mmFull)mmFull=false;}
@@ -1785,7 +1802,7 @@ if(d.moDel){L.monthlyCustom=L.monthlyCustom||{};L.monthlyCustom[moKey]=(L.monthl
 if(b.id==='moAddBtn'){openMoAddModal();return}
 if(b.id==='moReset'){moWeek=moOwner=moPrio=moStat=moQuery='';draw();return}
 if(b.id==='moCsv'){exportMonthlyCsv();return}
-if('stview' in d){stView=+d.stview;if(location.hash==='#structure-actions'&&stView!==1)history.replaceState(null,'','#structure');if(stView===0||stView===2)mmNeedFit=true;draw();return}
+if('stview' in d){stView=+d.stview;if((location.hash==='#structure-actions'&&stView!==1)||(location.hash==='#structure-competitors'&&stView!==2))history.replaceState(null,'','#structure');if(stView===0||stView===2)mmNeedFit=true;draw();return}
 if(d.liveKpi){
  if(d.liveKpi==='all'){liveActFilter='';liveIssuesOnly=false;}
  else{liveIssuesOnly=false;liveActFilter=liveActFilter===d.liveKpi?'':d.liveKpi;}
@@ -1825,7 +1842,7 @@ if(d.stKpi){
  mmNeedFit=true;draw();return;
 }
 if(d.stDecf){stDecision=stDecision===d.stDecf?'':d.stDecf;mmNeedFit=true;draw();return}
-if(b.id==='stReset'){stStatus='';stDecision='';stQuery='';stThinOnly=false;stGapOnly=false;mmNeedFit=true;draw();return}
+if(b.id==='stReset'){stComp='';stStatus='';stDecision='';stQuery='';stThinOnly=false;stGapOnly=false;mmNeedFit=true;draw();return}
 if(b.id==='stGapBtn'){stGapOnly=!stGapOnly;draw();return}
 if(b.id==='structCsv'){exportStructureCsv();return}
 if(d.mmToggle){if(mmOpen.has(d.mmToggle))mmOpen.delete(d.mmToggle);else mmOpen.add(d.mmToggle);draw();return}
@@ -1912,7 +1929,7 @@ if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'||ev.target.id==='tr
  else{trackSummary=ev.target.checked;trackLayout();}
  return
 }
-switch(ev.target.id){case 'moOwnerSel':moOwner=v;break;case 'moPrioSel':moPrio=v;break;case 'moStatSel':moStat=v;break;case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
+switch(ev.target.id){case 'moOwnerSel':moOwner=v;break;case 'moPrioSel':moPrio=v;break;case 'moStatSel':moStat=v;break;case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stComp':stComp=v;mmNeedFit=true;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
 window.addEventListener('hashchange',()=>{if(page==='rank')reset();draw();window.scrollTo(0,0)});
 function stamp(s){$('#stamp').textContent=s+(D&&D.when?' · '+fullDate(D.when):'');$('#stamp').title=D?'Cập nhật lúc '+new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):''}
 async function get(url){
