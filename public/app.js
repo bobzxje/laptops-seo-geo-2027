@@ -1662,28 +1662,7 @@ function monthlyPlanView(){
   searchBox('moQuery',moQuery,'Tìm việc trong '+curShell.label+'...')+
   '<button type="button" id="moReset">Đặt lại</button></div>';
  const stOpts=['Chưa làm','Đang làm','Chờ duyệt','Tạm dừng','Xong'];
- const moCatStyle=cat=>{
-  const c=norm(cat);
-  if(c.includes('thinkpad'))return ['#111827','TP'];
-  if(c.includes('chinh hang'))return ['#059669','CH'];
-  if(c.includes('cau truc'))return ['#4f46e5','CT'];
-  if(c.includes('geo')||c.includes('ai'))return ['#7c3aed','AI'];
-  if(c.includes('dell'))return ['#0284c7','DL'];
-  if(c.includes('ky thuat')||c.includes('tech'))return ['#334155','KT'];
-  if(c.includes('pr')||c.includes('video'))return ['#d97706','PR'];
-  if(c.includes('content')||c.includes('blog'))return ['#0d9488','BL'];
-  if(c.includes('kho')||c.includes('stock'))return ['#ea580c','KH'];
-  return ['#1d5fb8',(cat||'LP').slice(0,2).toUpperCase()];
- };
- const moOwnerAv=own=>{
-  const parts=String(own||'Team').split(/[,/&]+/).map(s=>s.trim()).filter(Boolean).slice(0,2);
-  const avMap={content:['CT','#0d9488'],dev:['DV','#2563eb'],thi:['TH','#7c3aed'],'duc anh':['ĐA','#0f3b5c'],hong:['HG','#db2777'],'anh tuan':['AT','#d97706'],showroom:['SR','#059669'],team:['TM','#475569']};
-  return '<span class="mo-avatars" title="Phụ trách: '+escapeText(own||'Team')+'">'+parts.map(p=>{
-   const [ini,col]=avMap[norm(p)]||[p.slice(0,2).toUpperCase(),'#475569'];
-   return '<span class="mo-av" style="--avcol:'+col+'">'+e(ini)+'</span>';
-  }).join('')+'</span>';
- };
- const calIco='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+ const calIco='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
  const fmtDueFull=d=>/^\d{2}\/\d{2}$/.test(String(d||''))?d+'/'+(plan.year||2027):d||'—';
  let mainBody='';
  if(moLayout==='board'){
@@ -1693,17 +1672,16 @@ function monthlyPlanView(){
    const wDone=wTasks.filter(t=>getMoTaskStatus(t,km)==='Xong').length;
    const cards=wTasks.length?wTasks.map(t=>{
     const st=getMoTaskStatus(t,km),isDone=st==='Xong';
-    const [cBg,cTxt]=moCatStyle(t.cat);
     const pillCls=isDone?'done':t.prio==='P0'?'p0':t.prio==='P1'?'p1':'p2';
     const pillTxt=isDone?'Xong':t.prio==='P0'?'Gấp':t.prio==='P1'?'Cao':'TB';
     const tags=[];
     if(t.kpiId)tags.push('<span class="mo-ctag">#KPI '+e(t.kpiId)+'</span>');
     if(!isDone&&st!=='Chưa làm')tags.push('<span class="mo-ctag '+(st==='Tạm dừng'?'hold':'prog')+'">#'+e(st)+'</span>');
     return '<button type="button" class="mo-card-btn'+(isDone?' is-done':'')+'" data-mo-task="'+escapeText(t.id)+'" aria-label="Xem chi tiết '+escapeText(t.title)+'">'+
-     '<div class="mo-ctop"><span class="mo-cbrand"><span class="mo-cico" style="--cbg:'+cBg+'">'+e(cTxt)+'</span><span class="mo-ccat">'+e(t.cat)+'</span></span><span class="mo-cpill '+pillCls+'">'+pillTxt+'</span></div>'+
+     '<div class="mo-ctop"><span class="mo-ccat">'+e(t.cat)+'</span><span class="mo-cpill '+pillCls+'">'+pillTxt+'</span></div>'+
      '<div class="mo-ctitle">'+e(t.title)+'</div>'+
      (tags.length?'<div class="mo-ctags">'+tags.join('')+'</div>':'')+
-     '<div class="mo-cfoot"><span class="mo-cdate">'+calIco+'<span>'+e(fmtDueFull(t.due))+'</span></span>'+moOwnerAv(t.owner)+'</div></button>';
+     '<div class="mo-cfoot"><span class="mo-cdate">'+calIco+'<span>'+e(fmtDueFull(t.due))+'</span></span><span class="mo-cpic">'+e(t.owner)+'</span></div></button>';
    }).join(''):'<div class="cmd-empty" style="padding:14px">Không có việc khớp bộ lọc.</div>';
    return '<section class="mo-week-col" style="--wcol:'+wk.color+'"><div class="mo-wk-head"><div class="mo-wk-top"><span>'+e(wk.code+' · '+wk.range)+'</span><span>'+wDone+'/'+wTasks.length+' xong</span></div><h3>'+e(wk.theme)+'</h3>'+bar(wTasks.length?100*wDone/wTasks.length:0,wk.color)+'</div><div class="mo-wk-cards">'+cards+'</div></section>';
   }).join('')+'</div>';

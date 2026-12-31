@@ -1253,3 +1253,5 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .mo-avatars{display:inline-flex;align-items:center}
 .mo-av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--avcol,#0284c7);border:2px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.14);margin-left:-6px}
 .mo-av:first-child{margin-left:0}
+
+.mo-cpic{font-size:12px;font-weight:600;color:#475569;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:54%}
