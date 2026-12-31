@@ -1912,28 +1912,64 @@ function ccFmtDate(iso){if(!iso)return missing;const p=iso.split('-');return p.l
 function openContentPostModal(idx){
  const p=CC_DATA?.posts?.[idx],dlg=$('#contentDialog');
  if(!p||!dlg)return;
+ const cl=CC_DATA.clusters?.find(c=>c.id===p.cluster);
+ const hubPath=cl?.pillarPath||'/';
  const outLinks=(CC_DATA.links||[]).filter(l=>l[0]===idx);
  const inLinks=(CC_DATA.links||[]).filter(l=>('https://laptops.vn'+l[1])===p.url&&l[3]!=='self');
+
+ // Build direct, plain-Vietnamese Issue -> Action items (no guesswork!)
+ const fixes=[];
+ outLinks.filter(l=>l[8]==='broken').forEach(l=>{
+  fixes.push({lvl:'err',what:'<b>Lỗi link 404:</b> Chữ "'+e(l[2])+'" đang trỏ URL hỏng <code>'+e(l[1])+'</code>',todo:'Xóa link này hoặc đổi sang URL đang hoạt động <code>'+e(hubPath)+'</code>'});
+ });
+ outLinks.filter(l=>l[8]==='redirect').forEach(l=>{
+  fixes.push({lvl:'err',what:'<b>Link cũ bị chuyển hướng 301:</b> Chữ "'+e(l[2])+'" đang trỏ <code>'+e(l[1])+'</code>',todo:'Sửa link trỏ thẳng về <code>'+e(l[9]||hubPath)+'</code> (bỏ URL cũ)'});
+ });
+ if((p.flags||[]).includes('missing_hub_link')){
+  const homeNote=(p.flags||[]).includes('home_only')?' (hiện chỉ đang trỏ về Trang chủ <code>/</code>)':'';
+  fixes.push({lvl:'err',what:'<b>Thiếu link về Hub cụm:</b> Bài thuộc cụm '+e(cl?.short||p.cluster)+' nhưng chưa trỏ về <code>'+e(hubPath)+'</code>'+homeNote,todo:'Chèn 1–2 link nội bộ tự nhiên trỏ về <code>'+e(hubPath)+'</code> trong thân bài'});
+ }
+ const selfLinks=outLinks.filter(l=>l[8]==='self');
+ if(selfLinks.length){
+  const anchors=selfLinks.slice(0,2).map(l=>'"'+e(l[2])+'"').join(', ');
+  fixes.push({lvl:'warn',what:'<b>Link tự trỏ chính mình:</b> Chữ '+anchors+' đang trỏ ngược lại chính bài này',todo:'Gỡ link tự trỏ đó (hoặc đổi link sang Hub <code>'+e(hubPath)+'</code>)'});
+ }
+ if((p.flags||[]).includes('thin')){
+  fixes.push({lvl:'warn',what:'<b>Bài viết ngắn:</b> Mới có '+fmt(p.words)+' từ (khuyến nghị ≥ 1.000 từ)',todo:'Bổ sung thêm thông số, bảng so sánh hoặc tư vấn chọn máy'});
+ }
+ if((p.flags||[]).includes('no_faq')){
+  fixes.push({lvl:'warn',what:'<b>Chưa có mục FAQ (GEO):</b> Thiếu khối Câu hỏi thường gặp cho AI Overviews',todo:'Thêm 3–4 câu Hỏi – Đáp ngắn cuối bài (gắn FAQ schema nếu có)'});
+ }
+ if((p.flags||[]).includes('orphan')){
+  fixes.push({lvl:'warn',what:'<b>Bài mồ côi:</b> Chưa có bài blog nào khác trên web trỏ link tới bài này',todo:'Mở 1–2 bài cùng cụm '+e(cl?.short||'')+' và chèn internal link sang bài này'});
+ }
+
+ const errCnt=fixes.filter(f=>f.lvl==='err').length;
+ const warnCnt=fixes.filter(f=>f.lvl==='warn').length;
+ const topBadge=errCnt?ccStatusPill('critical',errCnt+' lỗi cần sửa'):warnCnt?ccStatusPill('warn',warnCnt+' điểm cần tối ưu'):ccStatusPill('ok','Bài viết OK');
+ const fixesHtml=fixes.length?'<div class="cc-fix-list">'+fixes.map(f=>'<div class="cc-fix-item '+f.lvl+'"><div class="cc-fix-what">'+(f.lvl==='err'?'❌ ':'⚠️ ')+f.what+'</div><div class="cc-fix-do">👉 <b>Cần làm:</b> '+f.todo+'</div></div>').join('')+'</div>':'<div class="cc-fix-list"><div class="cc-fix-item ok">✓ Bài viết đạt chuẩn: đã trỏ đúng Hub <code>'+e(hubPath)+'</code>, không có link lỗi 301/404, đã có FAQ và bài khác trỏ tới.</div></div>';
+
+ // Compact summary of Hub links only (the most important links in the post)
+ const hubLinks=outLinks.filter(l=>l[3]==='hub');
+ const hubSummary=hubLinks.length?'<div class="cc-anchor-list" style="margin-top:6px">'+hubLinks.map(l=>'<span class="cc-anchor-chip">'+(l[6]?'⚙️ ':'✍️ ')+e(l[2].slice(0,28))+' → <b>'+e(l[1])+'</b></span>').join('')+'</div>':'<span class="cc-flag err" style="margin-top:6px">Chưa trỏ link về Hub nào</span>';
+
+ // Full raw link table tucked inside collapsible details (only open when deep-diving)
  const outRows=outLinks.map(l=>{
   const [_,toPath,anchor,type,toCl,ownHub,isAuto,http,issue,redir]=l;
-  const st=issue==='broken'?badge('Lỗi '+http,'red'):issue==='redirect'?badge('301 → '+redir,'amber'):issue==='self'?badge('Self-link','ash'):issue==='home_instead_hub'?badge('Đổi về Hub','amber'):ownHub?badge('Đúng Hub cụm',''):badge('200 OK','ash');
-  return [
-   '<b>'+e(anchor)+'</b>',
-   href27('https://laptops.vn'+toPath,toPath)+(redir?'<small style="display:block;color:#b45309">→ '+e(redir)+'</small>':''),
-   badge(CC_TYPE_LABEL[type]||type,type==='hub'?'target':'ash'),
-   isAuto?'<span class="cc-flag info">Tự động (wpil)</span>':'<span class="cc-flag mute">Thủ công</span>',
-   st
-  ];
+  const st=issue==='broken'?badge('404','red'):issue==='redirect'?badge('301 → '+redir,'amber'):issue==='self'?badge('Tự trỏ','ash'):issue==='home_instead_hub'?badge('Đổi về Hub','amber'):ownHub?badge('Hub cụm',''):badge('OK','ash');
+  return ['<b>'+e(anchor)+'</b>',href27('https://laptops.vn'+toPath,toPath),isAuto?'Tự động':'Thủ công',st];
  });
- const inRows=inLinks.slice(0,25).map(l=>{
+ const inRows=inLinks.slice(0,20).map(l=>{
   const src=CC_DATA.posts[l[0]];
-  return [src?'<button type="button" class="cc-post-btn" data-cc-post="'+l[0]+'">'+e(src.title)+'</button>':'—',e(l[2]),l[6]?'Tự động':'Thủ công'];
+  return [src?'<button type="button" class="cc-post-btn" data-cc-post="'+l[0]+'">'+e(src.title)+'</button>':'—',e(l[2])];
  });
- dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">'+e(ccClusterName(p.cluster))+' · '+e(p.cat)+'</div><h2>'+e(p.title)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
-  '<div class="modal-body"><div class="sd-meta">'+ccStatusPill(p.status==='error'?'critical':p.status,p.status==='error'?'Có lỗi':p.status==='warn'?'Cảnh báo':'OK')+'<span class="tag">'+fmt(p.words)+' từ</span><span class="tag">FAQ: '+(p.faq?'Có':'Chưa')+'</span><span class="tag">Cập nhật: '+ccFmtDate(p.mod||p.pub)+'</span><a class="btn-sheet" href="'+escapeText(p.url)+'" target="_blank" rel="noopener noreferrer">Mở bài live ↗</a></div>'+
-  '<div class="sd-box"><b>Tình trạng & Cờ lỗi</b><div style="margin-top:6px">'+ccFlagPills(p.flags,10)+'</div></div>'+
-  '<div class="sd-box"><b>Internal Link trong bài ('+outLinks.length+' link · '+p.outOwnHub+' về Hub cụm · '+p.outAuto+' tự động)</b><div style="margin-top:8px">'+(outRows.length?table(['Anchor Text','URL đích','Loại','Cách gắn','Trạng thái'],outRows,'compact'):'<p>Bài chưa có internal link nào.</p>')+'</div></div>'+
-  '<div class="sd-box"><b>Bài Blog khác trỏ tới bài này ('+inLinks.length+' link)</b><div style="margin-top:8px">'+(inRows.length?table(['Bài nguồn','Anchor Text','Cách gắn'],inRows,'compact'):'<p>Chưa có bài blog nào trỏ tới (bài mồ côi).</p>')+'</div></div></div>'+
+ const rawDet='<details class="cc-mini-det"><summary><span>Xem chi tiết kỹ thuật: '+outLinks.length+' link trong bài · '+inLinks.length+' bài trỏ tới</span><span class="badge ash">Bấm để mở</span></summary><div>'+(outRows.length?table(['Anchor Text','URL đích','Cách gắn','Trạng thái'],outRows,'compact'):'<p>Không có link.</p>')+(inRows.length?'<div style="margin-top:10px"><b style="font-size:11.5px;color:#475569">Bài khác trỏ tới ('+inLinks.length+'):</b>'+table(['Bài nguồn','Anchor'],inRows,'compact')+'</div>':'')+'</div></details>';
+
+ dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">'+e(cl?.name||p.cluster)+' · '+e(p.cat)+'</div><h2>'+e(p.title)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="sd-meta">'+topBadge+'<span class="tag">'+fmt(p.words)+' từ</span><span class="tag">Cập nhật: '+ccFmtDate(p.mod||p.pub)+'</span><a class="btn-sheet" href="'+escapeText(p.url)+'" target="_blank" rel="noopener noreferrer">Mở bài live ↗</a></div>'+
+  '<div><b style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin-bottom:7px">'+(fixes.length?'Vấn đề & Việc cần làm ngay':'Đánh giá nhanh')+'</b>'+fixesHtml+'</div>'+
+  '<div class="sd-box"><b>Link về Hub trong bài này ('+hubLinks.length+' link)</b>'+hubSummary+'</div>'+
+  rawDet+'</div>'+
   '<div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="contentDialog">Đóng</button></div>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
 }
@@ -1941,25 +1977,51 @@ function openContentClusterModal(cid){
  const cl=CC_DATA?.clusters?.find(c=>c.id===cid),dlg=$('#contentDialog');
  if(!cl||!dlg)return;
  const comps=CC_DATA.competitors||[];
+ const clActs=(CC_DATA.actions||[]).filter(a=>a.cluster===cid);
+
+ // 1. Direct Issue -> Action summary for this Cluster
+ const clFixes=[];
+ if(cl.livePosts===0){
+  clFixes.push({lvl:'err',what:'<b>Chưa có bài viết nào (0 bài)</b> — Đối thủ đang có '+cl.leaderCount+' bài ('+e(cl.leaderName)+')',todo:'Viết ngay 4 bài P0 gợi ý bên dưới và trỏ link về <code>'+e(cl.pillarPath)+'</code>'});
+ }else if(cl.gapNeeded>=5){
+  clFixes.push({lvl:cl.status==='critical'?'err':'warn',what:'<b>Đang thiếu bài viết:</b> Mới có '+cl.livePosts+'/'+cl.targetPosts+' bài (ĐT dẫn đầu: '+e(cl.leaderName)+' '+cl.leaderCount+' bài)',todo:'Viết bổ sung ~'+cl.gapNeeded+' bài (xem danh sách gợi ý ngay bên dưới)'});
+ }
+ const r301=clActs.filter(a=>a.type==='redirect_301'||a.type==='broken_link');
+ if(r301.length){
+  clFixes.push({lvl:'err',what:'<b>'+r301.length+' link cũ đang bị 301/404</b> trong cụm này',todo:r301.slice(0,3).map(a=>'<button type="button" class="link" data-cc-post="'+a.postIdx+'">'+e(a.title.slice(0,48))+'</button>: '+e(a.after)).join('<br>')+(r301.length>3?'<br><small>… và '+(r301.length-3)+' link khác ở tab Action</small>':'')});
+ }
+ const mHub=clActs.filter(a=>a.type==='missing_hub');
+ if(mHub.length){
+  clFixes.push({lvl:'err',what:'<b>'+mHub.length+' bài chưa trỏ link về Hub</b> <code>'+e(cl.pillarPath)+'</code>',todo:'Gắn link nội bộ ở các bài: '+mHub.slice(0,3).map(a=>'<button type="button" class="link" data-cc-post="'+a.postIdx+'">'+e(a.title.slice(0,40))+'</button>').join(' · ')+(mHub.length>3?' (+'+(mHub.length-3)+' bài nữa)':'')});
+ }
+ const zHub=clActs.filter(a=>a.type==='zero_hub');
+ if(zHub.length){
+  clFixes.push({lvl:'warn',what:'<b>'+zHub.length+' URL Hub đang 0 link trỏ về:</b> '+zHub.map(a=>'<code>'+e(a.url.replace(/^https:\/\/laptops\.vn/,''))+'</code>').join(', '),todo:'Chèn 3–5 internal link từ các bài cùng cụm '+e(cl.short)+' trỏ về các Hub này'});
+ }
+ if(cl.livePosts>=5&&cl.faqPosts/cl.livePosts<0.25&&cl.priority==='P0'){
+  clFixes.push({lvl:'warn',what:'<b>Ít bài có FAQ GEO:</b> Mới '+cl.faqPosts+'/'+cl.livePosts+' bài có mục Hỏi – Đáp',todo:'Bổ sung block FAQ cho Top 5–10 bài nhiều traffic nhất trong cụm'});
+ }
+ const fixesHtml=clFixes.length?'<div class="cc-fix-list">'+clFixes.map(f=>'<div class="cc-fix-item '+f.lvl+'"><div class="cc-fix-what">'+(f.lvl==='err'?'❌ ':'⚠️ ')+f.what+'</div><div class="cc-fix-do">👉 <b>Cần làm:</b> '+f.todo+'</div></div>').join('')+'</div>':'<div class="cc-fix-list"><div class="cc-fix-item ok">✓ Cụm đang ổn định: đủ bài viết cơ bản, link nội bộ sạch và không có lỗi 301/404.</div></div>';
+
+ // 2. Suggested New Articles (concise)
+ const ideasHtml=(cl.ideas||[]).length?'<div class="cc-idea-list">'+cl.ideas.map(id=>'<div class="cc-idea-card '+(id.prio==='P0'?'p0':'')+'"><div class="cc-idea-top">'+badge(id.prio,id.prio==='P0'?'red':id.prio==='P1'?'amber':'target')+'<span class="tag">Trỏ về '+e(id.hub)+'</span></div><b>'+e(id.title)+'</b><small>'+e(id.reason)+'</small></div>').join('')+'</div>':'<p style="margin:4px 0 0">Chưa cần viết thêm bài gấp.</p>';
+
+ // 3. Competitor post count comparison bars
  const barItems=[{name:'LAPTOPS.VN',cnt:cl.livePosts,me:true},...comps.map(cp=>({name:cp.name,cnt:cl.compCounts?.[cp.id]||0,me:false}))];
  const maxVal=Math.max(1,...barItems.map(x=>x.cnt));
  const compBarsHtml='<div class="cc-comp-bars">'+barItems.map(x=>'<div class="cc-cbar-row'+(x.me?' is-me':'')+'"><span>'+e(x.name)+'</span><div class="cc-cbar-track"><i style="width:'+Math.max(x.cnt?4:0,Math.round(100*x.cnt/maxVal))+'%"></i></div><b style="text-align:right">'+fmt(x.cnt)+' bài</b></div>').join('')+'</div>';
- const clActs=(CC_DATA.actions||[]).filter(a=>a.cluster===cid);
- const actHtml=clActs.length?'<div class="cc-idea-list">'+clActs.slice(0,8).map(a=>'<div class="cc-idea-card '+(a.prio==='P0'?'p0':'')+'"><div class="cc-idea-top">'+badge(a.prio,a.prio==='P0'?'red':'amber')+'<span class="act-badge '+(CC_ACT_META[a.type]?.[1]||'act-merge')+'">'+e(a.typeLabel)+'</span><b>'+e(a.title)+'</b></div><small><b>Lỗi:</b> '+e(a.issue)+'<br><b>Action:</b> '+e(a.after)+'</small></div>').join('')+(clActs.length>8?'<small style="color:#64748b">… và '+(clActs.length-8)+' action khác ở tab Action & Lỗi.</small>':'')+'</div>':'<p style="margin:4px 0 0;color:#047857;font-weight:600">✓ Không có lỗi link hay thiếu hụt khẩn cấp trong cụm này.</p>';
- const ideasHtml=(cl.ideas||[]).length?'<div class="cc-idea-list">'+cl.ideas.map(id=>'<div class="cc-idea-card '+(id.prio==='P0'?'p0':'')+'"><div class="cc-idea-top">'+badge(id.prio,id.prio==='P0'?'red':id.prio==='P1'?'amber':'target')+'<span class="tag">Trỏ về '+e(id.hub)+'</span></div><b>'+e(id.title)+'</b><small>'+e(id.reason)+'</small></div>').join('')+'</div>':'<p>Cụm đã phủ đủ nội dung cơ bản.</p>';
- const sampleHtml=(cl.compSamples||[]).length?'<div style="margin-top:10px"><b style="font-size:11px;color:#64748b;text-transform:uppercase">Bài thực tế đối thủ đã viết (tham khảo góc khai thác)</b><div class="cc-sample-list">'+cl.compSamples.map(sm=>'<a class="cc-sample-a" href="'+escapeText(sm.url)+'" target="_blank" rel="noopener noreferrer"><b>'+e(sm.comp)+'</b><span>'+e(sm.label.slice(0,55))+'</span> ↗</a>').join('')+'</div></div>':'';
- const hRows=(cl.hubs||[]).map(h=>[
-  href27(h.url,h.path),
-  '<b>'+h.inboundLinks+'</b>',
-  h.referringPosts+' bài',
-  '<div class="cc-anchor-list">'+(h.topAnchors?.length?h.topAnchors.slice(0,4).map(a=>'<span class="cc-anchor-chip">'+e(a.text)+' <b>'+a.count+'</b></span>').join(''):'<span class="cc-flag err">0 link trỏ về</span>')+'</div>'
- ]);
- dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Topic Cluster · '+e(cl.group)+' · '+e(cl.priority)+'</div><h2>'+e(cl.name)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
-  '<div class="modal-body"><div class="sd-meta">'+ccStatusPill(cl.status,cl.statusLabel)+'<span class="tag">Mình: '+cl.livePosts+(cl.targetPosts?' / '+cl.targetPosts:'')+' bài</span><span class="tag">Trỏ Hub: '+cl.linkedOwnHub+'/'+cl.livePosts+'</span><span class="tag">FAQ: '+cl.faqPosts+'</span><a class="btn-sheet" href="'+escapeText(cl.pillarHub)+'" target="_blank" rel="noopener noreferrer">Mở Pillar Hub ↗</a></div>'+
-  '<div class="sd-box"><b>So sánh số bài viết: LAPTOPS.VN vs 5 Đối thủ</b>'+compBarsHtml+'<small style="display:block;margin-top:6px;color:#475569">'+e(cl.kpiNote)+'</small></div>'+
-  '<div class="sd-box"><b>💡 Gợi ý viết thêm ('+(cl.ideas?.length||0)+' bài đề xuất)</b>'+ideasHtml+sampleHtml+'</div>'+
-  '<div class="sd-box"><b>Lỗi & Action cần làm trong cụm ('+clActs.length+')</b>'+actHtml+'</div>'+
-  '<div class="sd-box"><b>URL Hub & Top Anchor Text thực tế</b><div style="margin-top:8px">'+table(['URL Hub','Link nhận','Bài trỏ về','Top Anchor Text'],hRows,'compact')+'</div></div></div>'+
+
+ // 4. Deep details tucked neatly inside collapsible <details>
+ const sampleHtml=(cl.compSamples||[]).length?'<div style="margin-bottom:10px"><b style="font-size:11.5px;color:#475569">Bài đối thủ đã viết (bấm tham khảo):</b><div class="cc-sample-list">'+cl.compSamples.map(sm=>'<a class="cc-sample-a" href="'+escapeText(sm.url)+'" target="_blank" rel="noopener noreferrer"><b>'+e(sm.comp)+'</b><span>'+e(sm.label.slice(0,55))+'</span> ↗</a>').join('')+'</div></div>':'';
+ const hRows=(cl.hubs||[]).map(h=>[href27(h.url,h.path),'<b>'+h.inboundLinks+'</b>',h.referringPosts+' bài','<div class="cc-anchor-list">'+(h.topAnchors?.length?h.topAnchors.slice(0,3).map(a=>'<span class="cc-anchor-chip">'+e(a.text)+' <b>'+a.count+'</b></span>').join(''):'<span class="cc-flag err">0 link</span>')+'</div>']);
+ const detailFold='<details class="cc-mini-det"><summary><span>Xem thêm: Chi tiết '+hRows.length+' URL Hub, Top Anchor &amp; Bài mẫu đối thủ</span><span class="badge ash">Bấm để mở</span></summary><div>'+sampleHtml+table(['URL Hub','Link nhận','Bài trỏ về','Top Anchor'],hRows,'compact')+'</div></details>';
+
+ dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Topic Cluster · '+e(cl.priority)+'</div><h2>'+e(cl.name)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="sd-meta">'+ccStatusPill(cl.status,cl.statusLabel)+'<span class="tag">Mình: <b>'+cl.livePosts+'</b> bài'+(cl.targetPosts?' / mục tiêu '+cl.targetPosts:'')+'</span><span class="tag">ĐT cao nhất: '+e(cl.leaderName)+' ('+cl.leaderCount+')</span><a class="btn-sheet" href="'+escapeText(cl.pillarHub)+'" target="_blank" rel="noopener noreferrer">Mở Hub chính ↗</a></div>'+
+  '<div><b style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin-bottom:7px">Vấn đề &amp; Việc cần làm ngay</b>'+fixesHtml+'</div>'+
+  '<div class="sd-box"><b>💡 Gợi ý bài nên viết thêm ('+(cl.ideas?.length||0)+' bài)</b>'+ideasHtml+'</div>'+
+  '<div class="sd-box"><b>So sánh số bài: LAPTOPS.VN vs 5 Đối thủ</b>'+compBarsHtml+'</div>'+
+  detailFold+'</div>'+
   '<div class="modal-foot"><button type="button" class="btn-add" data-cc-focus-cl="'+escapeText(cl.id)+'">Zoom cụm này trên Mindmap →</button><button type="button" class="btn-ghost" data-close-dlg="contentDialog">Đóng</button></div>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
 }

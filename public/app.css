@@ -1209,3 +1209,18 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .cc-det-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 @media(max-width:980px){.cc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.cc-kpis{grid-template-columns:1fr}}
+
+/* Direct Issue -> Action checklist inside Content & Cluster modals */
+.cc-fix-list{display:flex;flex-direction:column;gap:8px}
+.cc-fix-item{border-radius:11px;padding:10px 13px;border:1px solid #e2e8f0;background:#fff;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}
+.cc-fix-item.err{background:#fff5f5;border-color:#fecaca;border-left:4px solid #ef4444}
+.cc-fix-item.warn{background:#fffbeb;border-color:#fde68a;border-left:4px solid #f59e0b}
+.cc-fix-item.ok{background:#f0fdf4;border-color:#bbf7d0;border-left:4px solid #10b981;color:#14532d;font-weight:600}
+.cc-fix-what{color:#0f172a;font-weight:600}
+.cc-fix-do{color:#065f46;background:#ecfdf5;border-radius:7px;padding:5px 9px;font-size:12.5px;margin-top:2px}
+.cc-fix-item.err .cc-fix-what b{color:#b91c1c}
+.cc-fix-item.warn .cc-fix-what b{color:#b45309}
+.cc-mini-det{border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;overflow:hidden}
+.cc-mini-det>summary{cursor:pointer;padding:9px 12px;font-size:12.5px;font-weight:600;color:#334155;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cc-mini-det[open]>summary{border-bottom:1px solid #e2e8f0;background:#fff}
+.cc-mini-det>div{padding:10px 12px;background:#fff}
