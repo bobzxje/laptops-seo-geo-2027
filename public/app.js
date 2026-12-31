@@ -1719,9 +1719,21 @@ function monthlyPlanView(){
   toolbar+mainBody+'<div class="mo-bottom-grid">'+gateBox+budgetBox+'</div></div>';
 }
 // === Content Blog, Topic Cluster & Internal Link Module (#content) ===
+// ccTab: 0 = Mindmap (Trực quan), 1 = Topic Cluster, 2 = Content Blog, 3 = Internal Link
 let CC_DATA=null,CC_LOADING=false,ccTab=0,ccClPrio='',ccClGap=false,ccClQuery='';
+let ccMmCluster='all',ccMmIssues=false,ccMmQuery='',ccMmOpen=new Set(['cl:thinkpad']);
 let ccPostCluster='',ccPostCat='',ccPostFlag='',ccPostSort='mod',ccPostQuery='',ccPostLim=50;
 let ccLinkCluster='',ccLinkType='',ccLinkAuto='',ccLinkIssue='',ccLinkQuery='',ccLinkLim=60;
+const CC_COLORS={
+ 'thinkpad':'#dc2626','dell-xps':'#0284c7','dell-latitude':'#2563eb','dell-precision':'#1d4ed8',
+ 'dell-pro-2026':'#0891b2','dell-general':'#3b82f6','hp':'#0d9488','chinh-hang':'#e11d48',
+ 'laptop-cu':'#d97706','van-phong-sv':'#7c3aed','workstation':'#4f46e5','gaming-other':'#9333ea','tech-tips':'#64748b'
+};
+const CC_SHORT={
+ 'thinkpad':'ThinkPad','dell-xps':'Dell XPS','dell-latitude':'Latitude','dell-precision':'Precision',
+ 'dell-pro-2026':'Dell Pro 2026','dell-general':'Dell Chung','hp':'HP','chinh-hang':'Chính hãng',
+ 'laptop-cu':'Laptop cũ','van-phong-sv':'VP & SV','workstation':'Workstation','gaming-other':'Gaming/Khác','tech-tips':'Mẹo/Entity'
+};
 const CC_FLAG_META={
  missing_hub_link:['Thiếu link Hub','err'],
  home_only:['Chỉ trỏ Trang chủ','warn'],
@@ -1742,7 +1754,131 @@ async function ensureContentData(){
   if(!res.ok)throw Error('content');
   CC_DATA=await res.json();
  }catch{CC_DATA={error:true};}
- finally{CC_LOADING=false;if(page==='content')draw();}
+ finally{CC_LOADING=false;if(page==='content'){mmNeedFit=true;draw();}}
+}
+function ccBuildMindmapIndex(){
+ if(!CC_DATA||CC_DATA.error)return {byCluster:new Map(),hubAuditMap:new Map()};
+ const hubAuditMap=new Map((CC_DATA.hubAudit||[]).map(h=>[h.path,h]));
+ const posts=CC_DATA.posts||[],links=CC_DATA.links||[];
+ // For each post index, collect its links to own cluster hubs & any hub
+ const postHubLinks=new Map();
+ links.forEach(l=>{
+  const [pIdx,toPath,anchor,type,toCl,ownHub,isAuto,http,issue]=l;
+  if(type==='hub'){
+   if(!postHubLinks.has(pIdx))postHubLinks.set(pIdx,[]);
+   postHubLinks.get(pIdx).push({toPath,anchor,ownHub:!!ownHub,isAuto:!!isAuto,issue});
+  }
+ });
+ const byCluster=new Map();
+ (CC_DATA.clusters||[]).forEach(c=>{
+  const hubPaths=(c.hubs||[]).map(h=>h.path);
+  const hubBuckets=new Map(hubPaths.map(hp=>[hp,[]]));
+  const missingPosts=[];
+  const otherHubPosts=[];
+  posts.forEach((p,idx)=>{
+   if(p.cluster!==c.id)return;
+   const hls=postHubLinks.get(idx)||[];
+   const ownL=hls.filter(x=>hubBuckets.has(x.toPath));
+   if(ownL.length){
+    // Prefer specific sub-hub over general pillar hub if post links to both
+    const picked=ownL.find(x=>x.toPath!==c.pillarPath)||ownL[0];
+    hubBuckets.get(picked.toPath).push({p,idx,link:picked});
+   }else if(c.id==='tech-tips'&&hls.length){
+    otherHubPosts.push({p,idx,link:hls[0]});
+   }else{
+    missingPosts.push({p,idx,link:null});
+   }
+  });
+  byCluster.set(c.id,{hubBuckets,missingPosts,otherHubPosts});
+ });
+ return {byCluster,hubAuditMap};
+}
+function ccPostHasIssue(p){return (p.flags||[]).some(f=>['missing_hub_link','home_only','broken_link','redirect_link'].includes(f));}
+function renderContentMindmapHtml(){
+ const clusters=CC_DATA.clusters||[],s=CC_DATA.summary||{};
+ const {byCluster,hubAuditMap}=ccBuildMindmapIndex();
+ const q=norm(ccMmQuery.trim()),filt=!!(ccMmIssues||q);
+ const scopedClusters=ccMmCluster==='all'?clusters:clusters.filter(c=>c.id===ccMmCluster);
+ const renderBlogNode=(entry,parentId,col)=>{
+  const {p,idx,link}=entry;
+  const hasErr=p.brokenCnt>0||p.redirCnt>0||(p.flags||[]).includes('missing_hub_link');
+  const hasWarn=(p.flags||[]).includes('home_only')||(p.flags||[]).includes('self_link');
+  const matchQ=!q||norm(p.title+' '+p.path+' '+(link?.anchor||'')+' '+p.cat).includes(q);
+  const matchIss=!ccMmIssues||ccPostHasIssue(p);
+  if(filt&&(!matchQ||!matchIss))return '';
+  const edgeCol=hasErr?'#ef4444':link?.isAuto?'#0284c7':'#10b981';
+  const edgeDash=hasErr?'1':'0';
+  const stCls=hasErr?'is-err':hasWarn?'is-warn':'';
+  const anchorTag=link?'<span class="mm-anchor-tag" title="Anchor: '+escapeText(link.anchor)+'">'+(link.isAuto?'⚙️ ':'✍️ ')+e(link.anchor.slice(0,38))+'</span>':'<span class="cc-flag err">Chưa trỏ Hub</span>';
+  const extraFlag=p.redirCnt?'<span class="cc-flag warn">301</span>':p.brokenCnt?'<span class="cc-flag err">404</span>':p.faq?'<span class="cc-flag ok">FAQ</span>':'';
+  const card='<div class="mm-node-wrap" data-node-id="post:'+idx+'" data-parent-id="'+parentId+'" data-edge-col="'+edgeCol+'" data-edge-dash="'+edgeDash+'"><button type="button" class="mm-node cc-blog-node '+stCls+(q&&matchQ?' is-hit':'')+'" style="--bcol:'+col+';--scol:'+edgeCol+'" data-cc-post="'+idx+'"><span class="mm-t4-title">'+e(p.title)+'</span><div class="mm-meta"><span class="mm-sp '+(p.words>=1000?'ok':'thin')+'">'+fmt(p.words)+' từ</span>'+extraFlag+'<span class="mm-sub">In: '+p.inbound+'</span></div>'+anchorTag+'</button></div>';
+  return '<div class="mm-branch lvl-t4">'+card+'</div>';
+ };
+ const renderCluster=(c,parentId,forceOpen)=>{
+  const col=CC_COLORS[c.id]||'#0284c7';
+  const info=byCluster.get(c.id)||{hubBuckets:new Map(),missingPosts:[],otherHubPosts:[]};
+  const clId='cl:'+c.id;
+  const clMatchQ=!q||norm(c.name+' '+c.pillarPath+' '+c.kpiNote+' '+c.group).includes(q);
+  const clHasGap=c.livePosts===0||c.missingHub>0||(c.targetPosts>0&&c.livePosts<c.targetPosts);
+  const t3Htmls=[];
+  // Level 3A: Each Hub inside cluster
+  (c.hubs||[]).forEach(hb=>{
+   const ha=hubAuditMap.get(hb.path);
+   const hNodeId='hub:'+c.id+':'+hb.path;
+   const entries=info.hubBuckets.get(hb.path)||[];
+   const hMatchQ=!q||norm(hb.path+' '+(ha?.topAnchors||[]).map(a=>a.text).join(' ')).includes(q);
+   const hIsZero=hb.inboundLinks===0;
+   const blogHtmls=entries.map(en=>renderBlogNode(en,hNodeId,col)).filter(Boolean);
+   if(filt&&!(hMatchQ&&(!ccMmIssues||hIsZero))&&!blogHtmls.length)return;
+   const hasKids=entries.length>0;
+   const isOpen=hasKids&&((filt&&blogHtmls.length>0)||ccMmOpen.has(hNodeId));
+   const topA=ha?.topAnchors?.[0]?.text||'';
+   const toggleBtn=hasKids?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+escapeText(hNodeId)+'" style="--bcol:'+col+'" title="'+(isOpen?'Thu gọn':'Mở '+entries.length+' bài Blog')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+entries.length)+'</button>':'';
+   const hCard='<div class="mm-node-wrap" data-node-id="'+escapeText(hNodeId)+'" data-parent-id="'+clId+'" data-edge-col="'+(hIsZero?'#ef4444':col)+'" data-edge-dash="'+(hIsZero?'1':'0')+'"><button type="button" class="mm-node cc-hub-node'+(hIsZero?' is-zero':'')+(q&&hMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title"><i class="st-dot" style="background:'+(hIsZero?'#ef4444':'#10b981')+'"></i><span>'+e(hb.path)+'</span></span><div class="mm-meta"><span class="mm-sp '+(hIsZero?'zero':'ok')+'">'+hb.inboundLinks+' link nhận</span><span class="mm-sub">'+hb.referringPosts+' bài trỏ về</span></div>'+(topA?'<span class="mm-anchor-tag">Top anchor: '+e(topA.slice(0,32))+'</span>':'<span class="cc-flag err">0 link trỏ về</span>')+'</button>'+toggleBtn+'</div>';
+   t3Htmls.push('<div class="mm-branch lvl-t3">'+hCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:entries.map(en=>renderBlogNode(en,hNodeId,col))).join('')+'</div>':'')+'</div>');
+  });
+  // Level 3B (for tech-tips): Posts linking to any other strategic hub
+  if(info.otherHubPosts.length){
+   const oId='other:'+c.id;
+   const blogHtmls=info.otherHubPosts.map(en=>renderBlogNode(en,oId,'#0284c7')).filter(Boolean);
+   if(!filt||blogHtmls.length){
+    const isOpen=(filt&&blogHtmls.length>0)||ccMmOpen.has(oId);
+    const toggleBtn='<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+oId+'" style="--bcol:#0284c7" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+info.otherHubPosts.length)+'</button>';
+    const oCard='<div class="mm-node-wrap" data-node-id="'+oId+'" data-parent-id="'+clId+'" data-edge-col="#0284c7" data-edge-dash="0"><button type="button" class="mm-node cc-hub-node" style="--bcol:#0284c7" data-cc-jump-cl="'+escapeText(c.id)+'"><span class="mm-title">Bài đã trỏ về Hub hãng</span><div class="mm-meta"><span class="mm-sp ok">'+info.otherHubPosts.length+' bài</span><span class="mm-sub">Hỗ trợ Entity → Hub</span></div></button>'+toggleBtn+'</div>';
+    t3Htmls.push('<div class="mm-branch lvl-t3">'+oCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:info.otherHubPosts.map(en=>renderBlogNode(en,oId,'#0284c7'))).join('')+'</div>':'')+'</div>');
+   }
+  }
+  // Level 3C: Warning branch for posts NOT linking to own cluster hub
+  if(info.missingPosts.length){
+   const mId='miss:'+c.id;
+   const blogHtmls=info.missingPosts.map(en=>renderBlogNode(en,mId,'#ef4444')).filter(Boolean);
+   if(!filt||blogHtmls.length){
+    const isOpen=(filt&&blogHtmls.length>0)||ccMmOpen.has(mId);
+    const lbl=c.id==='tech-tips'?'Bài chưa trỏ về Hub nào':'⚠️ Chưa trỏ link về Hub cụm';
+    const toggleBtn='<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+mId+'" style="--bcol:#ef4444" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+info.missingPosts.length)+'</button>';
+    const mCard='<div class="mm-node-wrap" data-node-id="'+mId+'" data-parent-id="'+clId+'" data-edge-col="#ef4444" data-edge-dash="1"><button type="button" class="mm-node cc-warn-node" style="--bcol:#ef4444" data-cc-jump-cl="'+escapeText(c.id)+'"><span class="mm-title" style="color:#b91c1c">'+lbl+'</span><div class="mm-meta"><span class="mm-sp zero">'+info.missingPosts.length+' bài cần gắn link</span></div></button>'+toggleBtn+'</div>';
+    t3Htmls.push('<div class="mm-branch lvl-t3">'+mCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:info.missingPosts.map(en=>renderBlogNode(en,mId,'#ef4444'))).join('')+'</div>':'')+'</div>');
+   }
+  }
+  if(filt&&!(clMatchQ&&(!ccMmIssues||clHasGap))&&!t3Htmls.length)return '';
+  const hasKids=t3Htmls.length>0;
+  const isOpen=hasKids&&(forceOpen||(filt&&t3Htmls.length>0)||ccMmOpen.has(clId));
+  const covPct=c.targetPosts?Math.min(100,Math.round(100*c.livePosts/c.targetPosts)):100;
+  const pCls=c.priority==='P0'?'red':c.priority==='P1'?'amber':'target';
+  const toggleBtn=hasKids&&!forceOpen?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+clId+'" style="--bcol:'+col+'" title="'+(isOpen?'Thu gọn':'Mở '+t3Htmls.length+' nhánh Hub')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+t3Htmls.length)+'</button>':'';
+  const isZeroCl=c.livePosts===0;
+  const clCard='<div class="mm-node-wrap" data-node-id="'+clId+'"'+(parentId?' data-parent-id="'+parentId+'"':'')+' data-edge-col="'+(isZeroCl?'#ef4444':col)+'" data-edge-dash="'+(isZeroCl?'1':'0')+'"><button type="button" class="mm-node t2-node'+(isZeroCl?' st-empty':'')+(q&&clMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title">'+e(c.name)+'</span><div class="mm-meta"><span class="mm-sp '+(isZeroCl?'zero':'ok')+'">'+c.livePosts+(c.targetPosts?'/'+c.targetPosts:'')+' bài</span>'+badge(c.priority,pCls)+'<span class="mm-sub">'+c.inboundToHubs+' link Hub</span></div><div class="mm-bstat"><span class="g-ok">'+c.linkedOwnHub+' trỏ Hub</span>'+(c.missingHub?'<span class="g-empty">'+c.missingHub+' thiếu Hub</span>':'')+'<span class="g-miss">FAQ: '+c.faqPosts+'</span></div>'+(c.targetPosts?'<div class="mm-cov"><i style="width:'+covPct+'%;background:'+(isZeroCl?'#ef4444':col)+'"></i></div>':'')+'</button>'+toggleBtn+'</div>';
+  return '<div class="mm-branch lvl-t2">'+clCard+(isOpen?'<div class="mm-children">'+t3Htmls.join('')+'</div>':'')+'</div>';
+ };
+ if(ccMmCluster!=='all'&&scopedClusters.length===1){
+  const h=renderCluster(scopedClusters[0],'',true);
+  if(!h)return '<div class="cmd-empty">Không có nhánh nào khớp bộ lọc trong cụm này. Chọn <b>Đặt lại</b> để xem đầy đủ.</div>';
+  return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg>'+h+'</div>';
+ }
+ const clHtmls=scopedClusters.map(c=>renderCluster(c,'cc-root',false)).filter(Boolean).join('');
+ if(!clHtmls)return '<div class="cmd-empty">Không có cụm, Hub hoặc bài viết nào khớp bộ lọc. Chọn <b>Đặt lại</b> để xem lại toàn bộ sơ đồ.</div>';
+ const rootCard='<div class="mm-node-wrap" data-node-id="cc-root"><button type="button" class="mm-node root-node cc-root" id="ccMmRootBtn"><span class="mm-title">laptops.vn Content Map</span><span class="mm-sub">'+fmt(s.totalPosts)+' Blog · '+clusters.length+' Cluster · '+fmt(s.totalInternalLinks)+' Link</span></button></div>';
+ return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg><div class="mm-branch lvl-root">'+rootCard+'<div class="mm-children">'+clHtmls+'</div></div></div>';
 }
 function ccClusterName(id){return CC_DATA?.clusters?.find(c=>c.id===id)?.name||id||'—';}
 function ccScorePill(sc){const c=sc>=80?'hi':sc>=55?'mid':'lo';return '<span class="cc-score '+c+'">'+sc+'</span>';}
@@ -1800,11 +1936,11 @@ function openContentClusterModal(cid){
 }
 function exportContentCsv(){
  if(!CC_DATA||CC_DATA.error)return;
- if(ccTab===0){
+ if(ccTab===0||ccTab===1){
   const rows=[['Cluster','Nhóm','Ưu tiên','Pillar Hub','Bài live','Mục tiêu','Đã trỏ Hub cụm','Thiếu link Hub','Tổng link về Hub','Có FAQ','Độ dài TB','Key 250','SV Hub']];
   (CC_DATA.clusters||[]).forEach(c=>rows.push([c.name,c.group,c.priority,c.pillarHub,c.livePosts,c.targetPosts,c.linkedOwnHub,c.missingHub,c.inboundToHubs,c.faqPosts,c.avgWords,c.hubKeys,c.hubSv]));
   export27(rows);
- }else if(ccTab===1){
+ }else if(ccTab===2){
   const rows=[['Tiêu đề','URL','Cụm Cluster','Danh mục','Ngày đăng','Cập nhật','Số từ','H2','Ảnh','FAQ GEO','Link về Hub cụm','Tổng link ra','Link tự động','Inbound Blog','Điểm SEO','Cảnh báo']];
   (CC_DATA.posts||[]).forEach(p=>rows.push([p.title,p.url,ccClusterName(p.cluster),p.cat,p.pub,p.mod,p.words,p.h2,p.imgs,p.faq?'Có':'Chưa',p.outOwnHub,p.outTotal,p.outAuto||0,p.inbound,p.score,(p.flags||[]).join(', ')]));
   export27(rows);
@@ -1829,13 +1965,22 @@ function contentClusterView(){
   '<div class="mp-kpi violet"><label>Internal Link trong thân bài</label><strong>'+fmt(s.totalInternalLinks)+' link</strong><small>Về Hub: '+fmt(s.linksToHubs)+' · Thủ công: '+fmt(s.manualLinks)+' · Tự động wpil: '+fmt(s.autoLinks)+'</small></div>'+
   '<div class="mp-kpi"><label>Cảnh báo cần tối ưu</label><strong>'+(s.brokenLinks+s.redirectLinks)+' lỗi link · '+s.orphanPosts+' mồ côi</strong><small>404: '+s.brokenLinks+' · 301 Redirect: '+s.redirectLinks+' · Self-link: '+s.selfLinks+'</small></div></div>';
  const tabBar='<div class="cc-tabs" role="tablist" aria-label="Phân mục Content và Internal Link">'+[
-  [0,'Topic Cluster',clusters.length+' cụm'],
-  [1,'Content Blog',posts.length+' bài'],
-  [2,'Internal Link',fmt(links.length)+' link']
+  [0,'Mindmap Trực quan','Sơ đồ cây'],
+  [1,'Topic Cluster',clusters.length+' cụm'],
+  [2,'Content Blog',posts.length+' bài'],
+  [3,'Internal Link',fmt(links.length)+' link']
  ].map(([i,lb,cnt])=>'<button type="button" role="tab" id="ccTab'+i+'" class="cc-tab" aria-selected="'+(ccTab===i)+'" data-cc-tab="'+i+'"><span>'+lb+'</span><span class="cc-tab-cnt">'+cnt+'</span></button>').join('')+'</div>';
  const metaBar='<div class="cc-meta-bar"><span>🤖 <b>Nguồn tự crawl live:</b> '+e(CC_DATA.source)+' (đã lọc bỏ header/footer/menu và link ảnh upload, tách riêng link thủ công vs tự động Link Whisper).</span><span>Chạy lại bằng <code>scripts/laptops_content_crawl.py</code></span></div>';
  let body='';
  if(ccTab===0){
+  const clPills='<div class="st-brand-pills" role="group" aria-label="Chọn Topic Cluster trên Mindmap"><button type="button" class="st-bpill" style="--bcol:#0f3b5c" data-cc-mcl="all" aria-pressed="'+(ccMmCluster==='all')+'"><i class="bdot"></i>Tất cả <small>('+clusters.length+' cụm)</small></button>'+clusters.map(c=>{
+   const col=CC_COLORS[c.id]||'#0284c7';
+   return '<button type="button" class="st-bpill" style="--bcol:'+col+'" data-cc-mcl="'+escapeText(c.id)+'" aria-pressed="'+(ccMmCluster===c.id)+'"><i class="bdot"></i>'+e(CC_SHORT[c.id]||c.name)+' <small>('+c.livePosts+(c.missingHub?' · '+c.missingHub+' thiếu':'')+')</small></button>';
+  }).join('')+'</div>';
+  const mmBar='<div class="mp-toolbar"><button type="button" id="ccMmIssuesBtn" class="btn-issue-toggle" aria-pressed="'+ccMmIssues+'">🔥 Chỉ hiện cụm/Hub/bài cần xử lý</button>'+searchBox('ccMmQuery',ccMmQuery,'Tìm cụm, URL Hub, bài blog, anchor...')+'<button type="button" id="ccMmReset">Đặt lại</button></div>';
+  const mmCard='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap Topic Cluster, Hub và Content Blog"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Link Thủ công về Hub</span><span><i class="st-dot info"></i>Link Tự động (wpil)</span><span><i class="st-dot empty"></i>Thiếu Hub / 0 bài / 301</span><span><i class="mm-line-s"></i>Đã liên kết Hub</span><span><i class="mm-line-d"></i>Chưa liên kết / Thiếu bài</span></div><div class="mm-ctrls"><button type="button" id="ccMmExpHub">Mở Hub (T3)</button><button type="button" id="ccMmExpAll">Mở hết Blog (T4)</button><button type="button" id="ccMmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Vùng sơ đồ Mindmap Content và Internal Link"><div class="mm-stage" id="mmStage">'+renderContentMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>Sơ đồ 4 tầng:</b> Root → <b>Topic Cluster</b> → <b>URL Hub</b> (và nhánh cảnh báo bài chưa trỏ Hub) → <b>Bài Blog vệ tinh</b> (kèm Anchor Text thực tế). Kéo thả để di chuyển, bấm nút <code>+N</code> để mở từng nhánh, bấm ô bất kỳ để soi chi tiết!</span><span>Chọn nhanh từng cụm phía trên để tập trung soi riêng 1 Topic Cluster</span></div></section>';
+  body=clPills+mmBar+mmCard;
+ }else if(ccTab===1){
   const list=clusters.filter(c=>(!ccClPrio||c.priority===ccClPrio)&&(!ccClGap||c.missingHub>0||(c.targetPosts>0&&c.livePosts<c.targetPosts))&&(!ccClQuery||norm(c.name+' '+c.pillarPath+' '+c.kpiNote+' '+c.group).includes(norm(ccClQuery))));
   const tb='<div class="mp-toolbar">'+
    '<div class="mp-pill-group" role="group" aria-label="Ưu tiên cụm">'+[['','Tất cả ('+clusters.length+')'],['P0','P0 - Trọng tâm'],['P1','P1 - Cao'],['P2','P2 - Mở rộng']].map(([v,lb])=>'<button type="button" data-cc-prio="'+v+'" class="'+(ccClPrio===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+
@@ -1867,7 +2012,7 @@ function contentClusterView(){
   const hubTbl=box('Sức mạnh Internal Link theo từng URL Hub ('+hubRows.length+' Hub chiến lược)','Xếp theo tổng số internal link từ thân bài blog trỏ về Hub. Những Hub 0 hoặc ít link (như /laptop-chinh-hang/, /laptop-sinh-vien/, /thinkpad-e-series/...) cần ưu tiên bơm internal link.',
    '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng tổng hợp internal link theo URL Hub">'+table(['#','URL Hub','Topic Cluster','Ưu tiên','Tổng link nhận','Bài trỏ về','Top Anchor Text thực tế'],hubRows,'compact')+'</div>');
   body=tb+cards+hubTbl;
- }else if(ccTab===1){
+ }else if(ccTab===2){
   let list=posts.map((p,i)=>({p,i})).filter(({p})=>{
    if(ccPostCluster&&p.cluster!==ccPostCluster)return false;
    if(ccPostCat&&p.cat!==ccPostCat)return false;
@@ -1962,7 +2107,7 @@ if(typeof HTMLDialogElement!=='undefined'&&!('closedBy' in HTMLDialogElement.pro
 }
 document.addEventListener('keydown',ev=>{
  if((ev.ctrlKey||ev.metaKey)&&String(ev.key).toLowerCase()==='k'){ev.preventDefault();openCmd();return;}
- if(ev.key==='Escape'&&mmFull&&!$('#structDialog')?.open){mmFull=false;draw();return;}
+ if(ev.key==='Escape'&&mmFull&&!$('#structDialog')?.open&&!$('#contentDialog')?.open){mmFull=false;draw();return;}
  if(ev.key==='Escape'&&sbMobOpen){closeMobSidebar();return;}
  const dlg=$('#cmdDialog');
  if(dlg?.open){
@@ -1984,7 +2129,8 @@ document.addEventListener('keydown',ev=>{
  if(ev.target?.matches?.('.cc-tabs [role="tab"]')){
   if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){
    ev.preventDefault();
-   ccTab=(ccTab+(ev.key==='ArrowRight'?1:2))%3;
+   ccTab=(ccTab+(ev.key==='ArrowRight'?1:3))%4;
+   if(ccTab===0)mmNeedFit=true;
    draw();
    $('#ccTab'+ccTab)?.focus();
   }
@@ -1996,20 +2142,20 @@ function draw(){
  if(raw!=='tracking'&&raw!=='rank'){trackObserver?.disconnect();trackBox=trackRail=null;}
 if(!D)return;
 const mpSub={'masterplan-gantt':1,'masterplan-quarters':2,'masterplan-strategy':3};
-const ccSub={'content-clusters':0,'content-blog':1,'content-links':2};
+const ccSub={'content-mindmap':0,'content-clusters':1,'content-blog':2,'content-links':3};
 const moHash=/^monthly-(\d{4}-\d{2})$/.exec(raw);
 page=raw==='rank'?'tracking':(raw==='structure-actions'||raw==='structure-competitors')?'structure':moHash?'monthly':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(ccSub,raw)?'content':Object.hasOwn(pages,raw)?raw:'overview';
 if(moHash&&moKey!==moHash[1]){moKey=moHash[1];}
 if(raw==='structure-actions'&&stView!==1){stView=1;}
 if(raw==='structure-competitors'&&stView!==2){stView=2;}
 if(Object.hasOwn(mpSub,raw)&&mpTab!==mpSub[raw]){mpTab=mpSub[raw];}
-if(Object.hasOwn(ccSub,raw)&&ccTab!==ccSub[raw]){ccTab=ccSub[raw];}
+if(Object.hasOwn(ccSub,raw)&&ccTab!==ccSub[raw]){ccTab=ccSub[raw];if(ccTab===0)mmNeedFit=true;}
 if(page!=='tracking'&&trackFull)closeTrack();
-if(page!=='structure'){mmObs?.disconnect();mmObs=null;if(mmFull)mmFull=false;}
+if(page!=='structure'&&page!=='content'){mmObs?.disconnect();mmObs=null;if(mmFull)mmFull=false;}
 renderNav();
 view.setAttribute?.('data-page',page);
 view.innerHTML=({overview,kpi46:priorities,tracking:track,clusters,structure:structureView,content:contentClusterView,aioKeys,share,ai,masterplan:masterPlanView,monthly:monthlyPlanView,report,plan:planView,year})[page]();
-if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();if(page==='structure'&&(stView===0||stView===2)&&S_DATA&&!S_DATA.error)bindMindmapCanvas();
+if(page==='kpi46')list46();if(page==='tracking')renderTrack();if(page==='aioKeys')listAio();if((page==='structure'&&(stView===0||stView===2)&&S_DATA&&!S_DATA.error)||(page==='content'&&ccTab===0&&CC_DATA&&!CC_DATA.error))bindMindmapCanvas();
 renderKpiFooter();
 renderTopAlerts();
 }
@@ -2065,13 +2211,37 @@ if(d.moDel){L.monthlyCustom=L.monthlyCustom||{};L.monthlyCustom[moKey]=(L.monthl
 if(b.id==='moAddBtn'){openMoAddModal();return}
 if(b.id==='moReset'){moWeek=moOwner=moPrio=moStat=moQuery='';draw();return}
 if(b.id==='moCsv'){exportMonthlyCsv();return}
-if('ccTab' in d){ccTab=+d.ccTab;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');draw();return}
+if('ccTab' in d){ccTab=+d.ccTab;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');if(ccTab===0)mmNeedFit=true;draw();return}
 if(b.id==='ccCsv'){exportContentCsv();return}
+if(d.ccMcl){
+ ccMmCluster=d.ccMcl;
+ if(ccMmCluster!=='all'&&CC_DATA?.clusters){
+  const c=CC_DATA.clusters.find(x=>x.id===ccMmCluster);
+  if(c){
+   ccMmOpen.add('cl:'+c.id);
+   (c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));
+   ccMmOpen.add('miss:'+c.id);
+   ccMmOpen.add('other:'+c.id);
+  }
+ }
+ mmNeedFit=true;draw();return;
+}
+if(d.ccMtoggle){if(ccMmOpen.has(d.ccMtoggle))ccMmOpen.delete(d.ccMtoggle);else ccMmOpen.add(d.ccMtoggle);draw();return}
+if(b.id==='ccMmIssuesBtn'){ccMmIssues=!ccMmIssues;mmNeedFit=true;draw();return}
+if(b.id==='ccMmReset'){ccMmCluster='all';ccMmIssues=false;ccMmQuery='';ccMmOpen=new Set(['cl:thinkpad']);mmNeedFit=true;draw();return}
+if(b.id==='ccMmRootBtn'){ccMmCluster='all';ccMmIssues=false;ccMmQuery='';mmNeedFit=true;draw();return}
+if(b.id==='ccMmExpHub'&&CC_DATA?.clusters){CC_DATA.clusters.forEach(c=>ccMmOpen.add('cl:'+c.id));mmNeedFit=true;draw();return}
+if(b.id==='ccMmExpAll'&&CC_DATA?.clusters){
+ const targets=ccMmCluster==='all'?CC_DATA.clusters:CC_DATA.clusters.filter(c=>c.id===ccMmCluster);
+ targets.forEach(c=>{ccMmOpen.add('cl:'+c.id);(c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));ccMmOpen.add('miss:'+c.id);ccMmOpen.add('other:'+c.id);});
+ mmNeedFit=true;draw();return;
+}
+if(b.id==='ccMmCollapse'){ccMmOpen=new Set();if(ccMmCluster!=='all')ccMmOpen.add('cl:'+ccMmCluster);mmNeedFit=true;draw();return}
 if('ccPrio' in d){ccClPrio=d.ccPrio;draw();return}
 if(b.id==='ccClGapBtn'){ccClGap=!ccClGap;draw();return}
 if(b.id==='ccClReset'){ccClPrio='';ccClGap=false;ccClQuery='';draw();return}
 if(d.ccCluster){openContentClusterModal(d.ccCluster);return}
-if(d.ccJumpCl){$('#contentDialog')?.close?.();ccPostCluster=d.ccJumpCl;ccPostCat=ccPostFlag=ccPostQuery='';ccPostLim=50;ccTab=1;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');draw();window.scrollTo(0,0);return}
+if(d.ccJumpCl){$('#contentDialog')?.close?.();ccPostCluster=d.ccJumpCl;ccPostCat=ccPostFlag=ccPostQuery='';ccPostLim=50;ccTab=2;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');draw();window.scrollTo(0,0);return}
 if(d.ccPost!=null){openContentPostModal(+d.ccPost);return}
 if(b.id==='ccPostReset'){ccPostCluster=ccPostCat=ccPostFlag=ccPostQuery='';ccPostSort='mod';ccPostLim=50;draw();return}
 if(b.id==='ccPostMore'){ccPostLim+=50;draw();return}
@@ -2172,7 +2342,7 @@ if(b.id==='clear')reset();
 if(b.id==='resetWork'){taskGroup=deadline=owner=state='';planAlertOnly=false}
 if(b.id==='more'){limit+=50;let y=$('#results .scroll').scrollTop;listKeys();$('#results .scroll').scrollTop=y;return}
 draw()});
-document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='ccClQuery'){ccClQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#ccClQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccPostQuery'){ccPostQuery=ev.target.value;ccPostLim=50;const pos=ev.target.selectionStart;draw();const inp=$('#ccPostQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccLinkQuery'){ccLinkQuery=ev.target.value;ccLinkLim=60;const pos=ev.target.selectionStart;draw();const inp=$('#ccLinkQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='moQuery'){moQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#moQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='ccMmQuery'){ccMmQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#ccMmQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccClQuery'){ccClQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#ccClQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccPostQuery'){ccPostQuery=ev.target.value;ccPostLim=50;const pos=ev.target.selectionStart;draw();const inp=$('#ccPostQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccLinkQuery'){ccLinkQuery=ev.target.value;ccLinkLim=60;const pos=ev.target.selectionStart;draw();const inp=$('#ccLinkQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='moQuery'){moQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#moQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
 document.addEventListener('change',ev=>{
 if(ev.target.dataset?.moStatus){
  setMoTaskStatus(ev.target.dataset.moStatus,ev.target.value);
