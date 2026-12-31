@@ -1718,21 +1718,17 @@ function monthlyPlanView(){
   (allTasks.length?box('Phân bổ tải việc theo PIC ('+curShell.label+')','Bấm vào tên một nhân sự để lọc nhanh toàn bộ đầu việc của người đó trong tháng.',ownersHtml):'')+
   toolbar+mainBody+'<div class="mo-bottom-grid">'+gateBox+budgetBox+'</div></div>';
 }
-// === Content Blog, Topic Cluster & Internal Link Module (#content) ===
-// ccTab: 0 = Mindmap (Trực quan), 1 = Topic Cluster, 2 = Content Blog, 3 = Internal Link
-let CC_DATA=null,CC_LOADING=false,ccTab=0,ccClPrio='',ccClGap=false,ccClQuery='';
-let ccMmCluster='all',ccMmIssues=false,ccMmQuery='',ccMmOpen=new Set(['cl:thinkpad']);
-let ccPostCluster='',ccPostCat='',ccPostFlag='',ccPostSort='mod',ccPostQuery='',ccPostLim=50;
-let ccLinkCluster='',ccLinkType='',ccLinkAuto='',ccLinkIssue='',ccLinkQuery='',ccLinkLim=60;
+// === Content Blog, Topic Cluster, Internal Link & Competitor Gap Module (#content) ===
+// Streamlined 2-tab design: 0 = Mindmap Trực quan (default), 1 = Action, Lỗi & Đối thủ
+let CC_DATA=null,CC_LOADING=false,ccTab=0;
+let ccMmCluster='all',ccMmStatus='',ccMmQuery='',ccMmOpen=new Set(['cl:thinkpad','cl:chinh-hang','cl:dell-pro-2026']);
+let ccActType='',ccActPrio='',ccActCluster='',ccActQuery='';
+let ccPostCluster='',ccPostFlag='',ccPostQuery='',ccPostLim=30;
+let ccLinkIssue='',ccLinkQuery='',ccLinkLim=40;
 const CC_COLORS={
- 'thinkpad':'#dc2626','dell-xps':'#0284c7','dell-latitude':'#2563eb','dell-precision':'#1d4ed8',
- 'dell-pro-2026':'#0891b2','dell-general':'#3b82f6','hp':'#0d9488','chinh-hang':'#e11d48',
- 'laptop-cu':'#d97706','van-phong-sv':'#7c3aed','workstation':'#4f46e5','gaming-other':'#9333ea','tech-tips':'#64748b'
-};
-const CC_SHORT={
- 'thinkpad':'ThinkPad','dell-xps':'Dell XPS','dell-latitude':'Latitude','dell-precision':'Precision',
- 'dell-pro-2026':'Dell Pro 2026','dell-general':'Dell Chung','hp':'HP','chinh-hang':'Chính hãng',
- 'laptop-cu':'Laptop cũ','van-phong-sv':'VP & SV','workstation':'Workstation','gaming-other':'Gaming/Khác','tech-tips':'Mẹo/Entity'
+ 'thinkpad':'#dc2626','chinh-hang':'#e11d48','dell-pro-2026':'#0891b2','dell-latitude':'#2563eb',
+ 'dell-precision':'#1d4ed8','dell-xps':'#0284c7','van-phong-sv':'#7c3aed','workstation':'#4f46e5',
+ 'laptop-cu':'#d97706','hp':'#0d9488','dell-general':'#3b82f6','gaming-other':'#9333ea','tech-tips':'#64748b'
 };
 const CC_FLAG_META={
  missing_hub_link:['Thiếu link Hub','err'],
@@ -1745,12 +1741,24 @@ const CC_FLAG_META={
  stale:['Chưa sửa 2026','mute'],
  no_faq:['Thiếu FAQ','mute']
 };
+const CC_ACT_META={
+ broken_link:['Lỗi 404','act-remove'],
+ redirect_301:['Sửa 301','act-reparent'],
+ content_gap:['Viết gấp','act-remove'],
+ missing_hub:['Gắn link Hub','act-fix_sp'],
+ zero_hub:['Hub 0 link','act-merge']
+};
 const CC_TYPE_LABEL={hub:'Hub chiến lược',product:'Sản phẩm',blog:'Bài Blog',category:'Danh mục khác',home:'Trang chủ',self:'Tự trỏ (Self)',other:'Trang khác'};
+function getCcActState(id){return (L.ccActionStatus&&L.ccActionStatus[id])||'Chưa làm';}
+function ccStatusPill(st,lbl){
+ const icon=st==='ok'?'✓ ':st==='warn'?'⚠ ':'🔴 ';
+ return '<span class="cc-st-badge '+st+'">'+icon+e(lbl||(st==='ok'?'OK':st==='warn'?'Cảnh báo':'Thiếu nặng'))+'</span>';
+}
 async function ensureContentData(){
  if(CC_DATA||CC_LOADING)return;
  CC_LOADING=true;
  try{
-  const res=await fetch('content-cluster.json?v=20261231-1625',{cache:'no-store'});
+  const res=await fetch('content-cluster.json?v=20261231-1745',{cache:'no-store'});
   if(!res.ok)throw Error('content');
   CC_DATA=await res.json();
  }catch{CC_DATA={error:true};}
@@ -1760,7 +1768,6 @@ function ccBuildMindmapIndex(){
  if(!CC_DATA||CC_DATA.error)return {byCluster:new Map(),hubAuditMap:new Map()};
  const hubAuditMap=new Map((CC_DATA.hubAudit||[]).map(h=>[h.path,h]));
  const posts=CC_DATA.posts||[],links=CC_DATA.links||[];
- // For each post index, collect its links to own cluster hubs & any hub
  const postHubLinks=new Map();
  links.forEach(l=>{
   const [pIdx,toPath,anchor,type,toCl,ownHub,isAuto,http,issue]=l;
@@ -1780,7 +1787,6 @@ function ccBuildMindmapIndex(){
    const hls=postHubLinks.get(idx)||[];
    const ownL=hls.filter(x=>hubBuckets.has(x.toPath));
    if(ownL.length){
-    // Prefer specific sub-hub over general pillar hub if post links to both
     const picked=ownL.find(x=>x.toPath!==c.pillarPath)||ownL[0];
     hubBuckets.get(picked.toPath).push({p,idx,link:picked});
    }else if(c.id==='tech-tips'&&hls.length){
@@ -1793,33 +1799,32 @@ function ccBuildMindmapIndex(){
  });
  return {byCluster,hubAuditMap};
 }
-function ccPostHasIssue(p){return (p.flags||[]).some(f=>['missing_hub_link','home_only','broken_link','redirect_link'].includes(f));}
 function renderContentMindmapHtml(){
  const clusters=CC_DATA.clusters||[],s=CC_DATA.summary||{};
  const {byCluster,hubAuditMap}=ccBuildMindmapIndex();
- const q=norm(ccMmQuery.trim()),filt=!!(ccMmIssues||q);
+ const q=norm(ccMmQuery.trim()),filt=!!(ccMmStatus||q);
  const scopedClusters=ccMmCluster==='all'?clusters:clusters.filter(c=>c.id===ccMmCluster);
  const renderBlogNode=(entry,parentId,col)=>{
   const {p,idx,link}=entry;
   const hasErr=p.brokenCnt>0||p.redirCnt>0||(p.flags||[]).includes('missing_hub_link');
-  const hasWarn=(p.flags||[]).includes('home_only')||(p.flags||[]).includes('self_link');
+  const hasWarn=(p.flags||[]).includes('home_only')||(p.flags||[]).includes('self_link')||(p.flags||[]).includes('thin');
   const matchQ=!q||norm(p.title+' '+p.path+' '+(link?.anchor||'')+' '+p.cat).includes(q);
-  const matchIss=!ccMmIssues||ccPostHasIssue(p);
-  if(filt&&(!matchQ||!matchIss))return '';
+  if(q&&!matchQ)return '';
   const edgeCol=hasErr?'#ef4444':link?.isAuto?'#0284c7':'#10b981';
   const edgeDash=hasErr?'1':'0';
   const stCls=hasErr?'is-err':hasWarn?'is-warn':'';
-  const anchorTag=link?'<span class="mm-anchor-tag" title="Anchor: '+escapeText(link.anchor)+'">'+(link.isAuto?'⚙️ ':'✍️ ')+e(link.anchor.slice(0,38))+'</span>':'<span class="cc-flag err">Chưa trỏ Hub</span>';
-  const extraFlag=p.redirCnt?'<span class="cc-flag warn">301</span>':p.brokenCnt?'<span class="cc-flag err">404</span>':p.faq?'<span class="cc-flag ok">FAQ</span>':'';
-  const card='<div class="mm-node-wrap" data-node-id="post:'+idx+'" data-parent-id="'+parentId+'" data-edge-col="'+edgeCol+'" data-edge-dash="'+edgeDash+'"><button type="button" class="mm-node cc-blog-node '+stCls+(q&&matchQ?' is-hit':'')+'" style="--bcol:'+col+';--scol:'+edgeCol+'" data-cc-post="'+idx+'"><span class="mm-t4-title">'+e(p.title)+'</span><div class="mm-meta"><span class="mm-sp '+(p.words>=1000?'ok':'thin')+'">'+fmt(p.words)+' từ</span>'+extraFlag+'<span class="mm-sub">In: '+p.inbound+'</span></div>'+anchorTag+'</button></div>';
+  const stTag=p.brokenCnt?'<span class="cc-st-badge critical">404</span>':p.redirCnt?'<span class="cc-st-badge warn">301</span>':(p.flags||[]).includes('missing_hub_link')?'<span class="cc-st-badge critical">Thiếu Hub</span>':'<span class="cc-st-badge ok">OK</span>';
+  const anchorTag=link?'<span class="mm-anchor-tag" title="Anchor: '+escapeText(link.anchor)+'">'+(link.isAuto?'⚙️ ':'✍️ ')+e(link.anchor.slice(0,36))+'</span>':'<span class="cc-flag err">Cần gắn link Hub</span>';
+  const card='<div class="mm-node-wrap" data-node-id="post:'+idx+'" data-parent-id="'+parentId+'" data-edge-col="'+edgeCol+'" data-edge-dash="'+edgeDash+'"><button type="button" class="mm-node cc-blog-node '+stCls+(q&&matchQ?' is-hit':'')+'" style="--bcol:'+col+';--scol:'+edgeCol+'" data-cc-post="'+idx+'"><span class="mm-t4-title">'+e(p.title)+'</span><div class="mm-meta">'+stTag+'<span class="mm-sp '+(p.words>=1000?'ok':'thin')+'">'+fmt(p.words)+' từ</span>'+(p.faq?'<span class="cc-flag ok">FAQ</span>':'')+'</div>'+anchorTag+'</button></div>';
   return '<div class="mm-branch lvl-t4">'+card+'</div>';
  };
  const renderCluster=(c,parentId,forceOpen)=>{
   const col=CC_COLORS[c.id]||'#0284c7';
   const info=byCluster.get(c.id)||{hubBuckets:new Map(),missingPosts:[],otherHubPosts:[]};
   const clId='cl:'+c.id;
-  const clMatchQ=!q||norm(c.name+' '+c.pillarPath+' '+c.kpiNote+' '+c.group).includes(q);
-  const clHasGap=c.livePosts===0||c.missingHub>0||(c.targetPosts>0&&c.livePosts<c.targetPosts);
+  if(ccMmStatus&&ccMmStatus!=='issues'&&c.status!==ccMmStatus)return '';
+  if(ccMmStatus==='issues'&&c.status==='ok')return '';
+  const clMatchQ=!q||norm(c.name+' '+c.pillarPath+' '+c.kpiNote+' '+(c.reasons||[]).join(' ')+' '+(c.ideas||[]).map(i=>i.title).join(' ')).includes(q);
   const t3Htmls=[];
   // Level 3A: Each Hub inside cluster
   (c.hubs||[]).forEach(hb=>{
@@ -1829,61 +1834,76 @@ function renderContentMindmapHtml(){
    const hMatchQ=!q||norm(hb.path+' '+(ha?.topAnchors||[]).map(a=>a.text).join(' ')).includes(q);
    const hIsZero=hb.inboundLinks===0;
    const blogHtmls=entries.map(en=>renderBlogNode(en,hNodeId,col)).filter(Boolean);
-   if(filt&&!(hMatchQ&&(!ccMmIssues||hIsZero))&&!blogHtmls.length)return;
+   if(q&&!hMatchQ&&!blogHtmls.length&&!clMatchQ)return;
    const hasKids=entries.length>0;
-   const isOpen=hasKids&&((filt&&blogHtmls.length>0)||ccMmOpen.has(hNodeId));
+   const isOpen=hasKids&&((q&&blogHtmls.length>0)||ccMmOpen.has(hNodeId));
    const topA=ha?.topAnchors?.[0]?.text||'';
    const toggleBtn=hasKids?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+escapeText(hNodeId)+'" style="--bcol:'+col+'" title="'+(isOpen?'Thu gọn':'Mở '+entries.length+' bài Blog')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+entries.length)+'</button>':'';
-   const hCard='<div class="mm-node-wrap" data-node-id="'+escapeText(hNodeId)+'" data-parent-id="'+clId+'" data-edge-col="'+(hIsZero?'#ef4444':col)+'" data-edge-dash="'+(hIsZero?'1':'0')+'"><button type="button" class="mm-node cc-hub-node'+(hIsZero?' is-zero':'')+(q&&hMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title"><i class="st-dot" style="background:'+(hIsZero?'#ef4444':'#10b981')+'"></i><span>'+e(hb.path)+'</span></span><div class="mm-meta"><span class="mm-sp '+(hIsZero?'zero':'ok')+'">'+hb.inboundLinks+' link nhận</span><span class="mm-sub">'+hb.referringPosts+' bài trỏ về</span></div>'+(topA?'<span class="mm-anchor-tag">Top anchor: '+e(topA.slice(0,32))+'</span>':'<span class="cc-flag err">0 link trỏ về</span>')+'</button>'+toggleBtn+'</div>';
-   t3Htmls.push('<div class="mm-branch lvl-t3">'+hCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:entries.map(en=>renderBlogNode(en,hNodeId,col))).join('')+'</div>':'')+'</div>');
+   const hCard='<div class="mm-node-wrap" data-node-id="'+escapeText(hNodeId)+'" data-parent-id="'+clId+'" data-edge-col="'+(hIsZero?'#ef4444':col)+'" data-edge-dash="'+(hIsZero?'1':'0')+'"><button type="button" class="mm-node cc-hub-node'+(hIsZero?' is-zero':'')+(q&&hMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title"><i class="st-dot" style="background:'+(hIsZero?'#ef4444':'#10b981')+'"></i><span>'+e(hb.path)+'</span></span><div class="mm-meta">'+(hIsZero?'<span class="cc-st-badge critical">0 link</span>':'<span class="cc-st-badge ok">'+hb.referringPosts+' bài trỏ về</span>')+'<span class="mm-sub">'+hb.inboundLinks+' link</span></div>'+(topA?'<span class="mm-anchor-tag">Anchor: '+e(topA.slice(0,30))+'</span>':'<span class="cc-flag err">Cần bơm internal link</span>')+'</button>'+toggleBtn+'</div>';
+   t3Htmls.push('<div class="mm-branch lvl-t3">'+hCard+(isOpen?'<div class="mm-children">'+(q&&blogHtmls.length?blogHtmls:entries.map(en=>renderBlogNode(en,hNodeId,col))).join('')+'</div>':'')+'</div>');
   });
-  // Level 3B (for tech-tips): Posts linking to any other strategic hub
+  // Level 3B (for tech-tips): posts linking to brand hubs
   if(info.otherHubPosts.length){
    const oId='other:'+c.id;
    const blogHtmls=info.otherHubPosts.map(en=>renderBlogNode(en,oId,'#0284c7')).filter(Boolean);
-   if(!filt||blogHtmls.length){
-    const isOpen=(filt&&blogHtmls.length>0)||ccMmOpen.has(oId);
+   if(!q||blogHtmls.length||clMatchQ){
+    const isOpen=(q&&blogHtmls.length>0)||ccMmOpen.has(oId);
     const toggleBtn='<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+oId+'" style="--bcol:#0284c7" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+info.otherHubPosts.length)+'</button>';
-    const oCard='<div class="mm-node-wrap" data-node-id="'+oId+'" data-parent-id="'+clId+'" data-edge-col="#0284c7" data-edge-dash="0"><button type="button" class="mm-node cc-hub-node" style="--bcol:#0284c7" data-cc-jump-cl="'+escapeText(c.id)+'"><span class="mm-title">Bài đã trỏ về Hub hãng</span><div class="mm-meta"><span class="mm-sp ok">'+info.otherHubPosts.length+' bài</span><span class="mm-sub">Hỗ trợ Entity → Hub</span></div></button>'+toggleBtn+'</div>';
-    t3Htmls.push('<div class="mm-branch lvl-t3">'+oCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:info.otherHubPosts.map(en=>renderBlogNode(en,oId,'#0284c7'))).join('')+'</div>':'')+'</div>');
+    const oCard='<div class="mm-node-wrap" data-node-id="'+oId+'" data-parent-id="'+clId+'" data-edge-col="#0284c7" data-edge-dash="0"><button type="button" class="mm-node cc-hub-node" style="--bcol:#0284c7" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title">Bài đã trỏ về Hub hãng</span><div class="mm-meta"><span class="cc-st-badge ok">'+info.otherHubPosts.length+' bài</span></div></button>'+toggleBtn+'</div>';
+    t3Htmls.push('<div class="mm-branch lvl-t3">'+oCard+(isOpen?'<div class="mm-children">'+(q&&blogHtmls.length?blogHtmls:info.otherHubPosts.map(en=>renderBlogNode(en,oId,'#0284c7'))).join('')+'</div>':'')+'</div>');
    }
   }
   // Level 3C: Warning branch for posts NOT linking to own cluster hub
   if(info.missingPosts.length){
    const mId='miss:'+c.id;
    const blogHtmls=info.missingPosts.map(en=>renderBlogNode(en,mId,'#ef4444')).filter(Boolean);
-   if(!filt||blogHtmls.length){
-    const isOpen=(filt&&blogHtmls.length>0)||ccMmOpen.has(mId);
-    const lbl=c.id==='tech-tips'?'Bài chưa trỏ về Hub nào':'⚠️ Chưa trỏ link về Hub cụm';
+   if(!q||blogHtmls.length||clMatchQ){
+    const isOpen=(q&&blogHtmls.length>0)||ccMmOpen.has(mId);
+    const lbl=c.id==='tech-tips'?'Bài chưa trỏ Hub nào':'⚠️ Lỗi: Chưa trỏ link Hub';
     const toggleBtn='<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+mId+'" style="--bcol:#ef4444" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+info.missingPosts.length)+'</button>';
-    const mCard='<div class="mm-node-wrap" data-node-id="'+mId+'" data-parent-id="'+clId+'" data-edge-col="#ef4444" data-edge-dash="1"><button type="button" class="mm-node cc-warn-node" style="--bcol:#ef4444" data-cc-jump-cl="'+escapeText(c.id)+'"><span class="mm-title" style="color:#b91c1c">'+lbl+'</span><div class="mm-meta"><span class="mm-sp zero">'+info.missingPosts.length+' bài cần gắn link</span></div></button>'+toggleBtn+'</div>';
-    t3Htmls.push('<div class="mm-branch lvl-t3">'+mCard+(isOpen?'<div class="mm-children">'+(filt?blogHtmls:info.missingPosts.map(en=>renderBlogNode(en,mId,'#ef4444'))).join('')+'</div>':'')+'</div>');
+    const mCard='<div class="mm-node-wrap" data-node-id="'+mId+'" data-parent-id="'+clId+'" data-edge-col="#ef4444" data-edge-dash="1"><button type="button" class="mm-node cc-warn-node" style="--bcol:#ef4444" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title" style="color:#b91c1c">'+lbl+'</span><div class="mm-meta"><span class="cc-st-badge critical">'+info.missingPosts.length+' bài cần sửa</span></div></button>'+toggleBtn+'</div>';
+    t3Htmls.push('<div class="mm-branch lvl-t3">'+mCard+(isOpen?'<div class="mm-children">'+(q&&blogHtmls.length?blogHtmls:info.missingPosts.map(en=>renderBlogNode(en,mId,'#ef4444'))).join('')+'</div>':'')+'</div>');
    }
   }
-  if(filt&&!(clMatchQ&&(!ccMmIssues||clHasGap))&&!t3Htmls.length)return '';
+  // Level 3D: Suggested New Articles branch right on the Mindmap!
+  if((c.ideas||[]).length){
+   const iId='ideas:'+c.id;
+   const ideaHits=q?(c.ideas||[]).filter(id=>norm(id.title+' '+id.hub+' '+id.reason).includes(q)):c.ideas;
+   if(!q||ideaHits.length||clMatchQ){
+    const showList=q&&ideaHits.length?ideaHits:c.ideas;
+    const isOpen=(q&&ideaHits.length>0)||ccMmOpen.has(iId);
+    const toggleBtn='<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+iId+'" style="--bcol:#0284c7" title="Mở gợi ý bài viết mới" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+c.ideas.length)+'</button>';
+    const iCard='<div class="mm-node-wrap" data-node-id="'+iId+'" data-parent-id="'+clId+'" data-edge-col="#0284c7" data-edge-dash="1"><button type="button" class="mm-node cc-idea-branch" style="--bcol:#0284c7" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title" style="color:#0369a1">💡 Gợi ý viết thêm</span><div class="mm-meta"><span class="mm-sp ok">+'+c.ideas.length+' bài mới</span><span class="mm-sub">Bấm xem mẫu ĐT</span></div></button>'+toggleBtn+'</div>';
+    const ideaNodes=showList.map((id,k)=>'<div class="mm-branch lvl-t4"><div class="mm-node-wrap" data-node-id="idea:'+c.id+':'+k+'" data-parent-id="'+iId+'" data-edge-col="#0284c7" data-edge-dash="1"><button type="button" class="mm-node cc-idea-node" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-t4-title">'+e(id.title)+'</span><div class="mm-meta">'+badge(id.prio,id.prio==='P0'?'red':id.prio==='P1'?'amber':'target')+'<span class="mm-sub">→ '+e(id.hub)+'</span></div></button></div></div>').join('');
+    t3Htmls.push('<div class="mm-branch lvl-t3">'+iCard+(isOpen?'<div class="mm-children">'+ideaNodes+'</div>':'')+'</div>');
+   }
+  }
+  if(q&&!clMatchQ&&!t3Htmls.length)return '';
   const hasKids=t3Htmls.length>0;
-  const isOpen=hasKids&&(forceOpen||(filt&&t3Htmls.length>0)||ccMmOpen.has(clId));
-  const covPct=c.targetPosts?Math.min(100,Math.round(100*c.livePosts/c.targetPosts)):100;
-  const pCls=c.priority==='P0'?'red':c.priority==='P1'?'amber':'target';
-  const toggleBtn=hasKids&&!forceOpen?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+clId+'" style="--bcol:'+col+'" title="'+(isOpen?'Thu gọn':'Mở '+t3Htmls.length+' nhánh Hub')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+t3Htmls.length)+'</button>':'';
-  const isZeroCl=c.livePosts===0;
-  const clCard='<div class="mm-node-wrap" data-node-id="'+clId+'"'+(parentId?' data-parent-id="'+parentId+'"':'')+' data-edge-col="'+(isZeroCl?'#ef4444':col)+'" data-edge-dash="'+(isZeroCl?'1':'0')+'"><button type="button" class="mm-node t2-node'+(isZeroCl?' st-empty':'')+(q&&clMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title">'+e(c.name)+'</span><div class="mm-meta"><span class="mm-sp '+(isZeroCl?'zero':'ok')+'">'+c.livePosts+(c.targetPosts?'/'+c.targetPosts:'')+' bài</span>'+badge(c.priority,pCls)+'<span class="mm-sub">'+c.inboundToHubs+' link Hub</span></div><div class="mm-bstat"><span class="g-ok">'+c.linkedOwnHub+' trỏ Hub</span>'+(c.missingHub?'<span class="g-empty">'+c.missingHub+' thiếu Hub</span>':'')+'<span class="g-miss">FAQ: '+c.faqPosts+'</span></div>'+(c.targetPosts?'<div class="mm-cov"><i style="width:'+covPct+'%;background:'+(isZeroCl?'#ef4444':col)+'"></i></div>':'')+'</button>'+toggleBtn+'</div>';
+  const isOpen=hasKids&&(forceOpen||(q&&t3Htmls.length>0)||ccMmOpen.has(clId));
+  const toggleBtn=hasKids&&!forceOpen?'<button type="button" class="mm-toggle'+(isOpen?' open':'')+'" data-cc-mtoggle="'+clId+'" style="--bcol:'+col+'" title="'+(isOpen?'Thu gọn':'Mở '+t3Htmls.length+' nhánh')+'" aria-expanded="'+isOpen+'">'+(isOpen?'−':'+'+t3Htmls.length)+'</button>':'';
+  const edgeCol=c.status==='critical'?'#ef4444':c.status==='warn'?'#f59e0b':col;
+  const edgeDash=c.status==='critical'?'1':'0';
+  const stNodeCls=c.status==='critical'?' st-empty':'';
+  const compTxt='ĐT: TB '+c.peerAvg+' · Cao nhất '+c.leaderName+' ('+c.leaderCount+')';
+  const reasonTxt=c.reasons?.length?c.reasons.slice(0,2).join(' · '):'Đủ link Hub, không lỗi';
+  const clCard='<div class="mm-node-wrap" data-node-id="'+clId+'"'+(parentId?' data-parent-id="'+parentId+'"':'')+' data-edge-col="'+edgeCol+'" data-edge-dash="'+edgeDash+'"><button type="button" class="mm-node t2-node'+stNodeCls+(q&&clMatchQ?' is-hit':'')+'" style="--bcol:'+col+'" data-cc-cluster="'+escapeText(c.id)+'"><span class="mm-title">'+e(c.name)+'</span><div class="mm-meta">'+ccStatusPill(c.status,c.statusLabel)+'<span class="mm-sp '+(c.livePosts===0?'zero':'ok')+'">Mình: '+c.livePosts+' bài</span></div><div class="cc-comp-line" title="'+escapeText(compTxt)+'"><b>'+e(compTxt)+'</b></div><div class="cc-reason-line '+c.status+'">'+e(reasonTxt)+'</div></button>'+toggleBtn+'</div>';
   return '<div class="mm-branch lvl-t2">'+clCard+(isOpen?'<div class="mm-children">'+t3Htmls.join('')+'</div>':'')+'</div>';
  };
  if(ccMmCluster!=='all'&&scopedClusters.length===1){
   const h=renderCluster(scopedClusters[0],'',true);
-  if(!h)return '<div class="cmd-empty">Không có nhánh nào khớp bộ lọc trong cụm này. Chọn <b>Đặt lại</b> để xem đầy đủ.</div>';
+  if(!h)return '<div class="cmd-empty">Không có nhánh nào khớp bộ lọc. Chọn <b>Đặt lại</b> để xem đầy đủ.</div>';
   return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg>'+h+'</div>';
  }
  const clHtmls=scopedClusters.map(c=>renderCluster(c,'cc-root',false)).filter(Boolean).join('');
  if(!clHtmls)return '<div class="cmd-empty">Không có cụm, Hub hoặc bài viết nào khớp bộ lọc. Chọn <b>Đặt lại</b> để xem lại toàn bộ sơ đồ.</div>';
- const rootCard='<div class="mm-node-wrap" data-node-id="cc-root"><button type="button" class="mm-node root-node cc-root" id="ccMmRootBtn"><span class="mm-title">laptops.vn Content Map</span><span class="mm-sub">'+fmt(s.totalPosts)+' Blog · '+clusters.length+' Cluster · '+fmt(s.totalInternalLinks)+' Link</span></button></div>';
+ const rootCard='<div class="mm-node-wrap" data-node-id="cc-root"><button type="button" class="mm-node root-node cc-root" id="ccMmRootBtn"><span class="mm-title">laptops.vn Content Map</span><span class="mm-sub">'+fmt(s.totalPosts)+' bài · '+clusters.length+' Cluster · Đối chiếu 5 ĐT</span></button></div>';
  return '<div class="mm-tree" id="mmTree"><svg class="mm-svg" id="mmSvg" aria-hidden="true"></svg><div class="mm-branch lvl-root">'+rootCard+'<div class="mm-children">'+clHtmls+'</div></div></div>';
 }
 function ccClusterName(id){return CC_DATA?.clusters?.find(c=>c.id===id)?.name||id||'—';}
 function ccScorePill(sc){const c=sc>=80?'hi':sc>=55?'mid':'lo';return '<span class="cc-score '+c+'">'+sc+'</span>';}
 function ccFlagPills(flags,max=3){
- if(!flags?.length)return '<span class="cc-flag ok">Chuẩn SEO</span>';
+ if(!flags?.length)return '<span class="cc-flag ok">OK</span>';
  const shown=flags.slice(0,max).map(f=>{const [lb,cls]=CC_FLAG_META[f]||[f,'mute'];return '<span class="cc-flag '+cls+'">'+e(lb)+'</span>';});
  if(flags.length>max)shown.push('<span class="cc-flag mute">+'+(flags.length-max)+'</span>');
  return '<div class="cc-flags">'+shown.join('')+'</div>';
@@ -1896,7 +1916,7 @@ function openContentPostModal(idx){
  const inLinks=(CC_DATA.links||[]).filter(l=>('https://laptops.vn'+l[1])===p.url&&l[3]!=='self');
  const outRows=outLinks.map(l=>{
   const [_,toPath,anchor,type,toCl,ownHub,isAuto,http,issue,redir]=l;
-  const st=issue==='broken'?badge('Lỗi '+http,'red'):issue==='redirect'?badge('301 → '+redir,'amber'):issue==='self'?badge('Self-link','ash'):issue==='home_instead_hub'?badge('Nên đổi về Hub','amber'):ownHub?badge('Đúng Hub cụm',''):badge('200 OK','ash');
+  const st=issue==='broken'?badge('Lỗi '+http,'red'):issue==='redirect'?badge('301 → '+redir,'amber'):issue==='self'?badge('Self-link','ash'):issue==='home_instead_hub'?badge('Đổi về Hub','amber'):ownHub?badge('Đúng Hub cụm',''):badge('200 OK','ash');
   return [
    '<b>'+e(anchor)+'</b>',
    href27('https://laptops.vn'+toPath,toPath)+(redir?'<small style="display:block;color:#b45309">→ '+e(redir)+'</small>':''),
@@ -1910,189 +1930,167 @@ function openContentPostModal(idx){
   return [src?'<button type="button" class="cc-post-btn" data-cc-post="'+l[0]+'">'+e(src.title)+'</button>':'—',e(l[2]),l[6]?'Tự động':'Thủ công'];
  });
  dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">'+e(ccClusterName(p.cluster))+' · '+e(p.cat)+'</div><h2>'+e(p.title)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
-  '<div class="modal-body"><div class="sd-meta">'+ccScorePill(p.score)+' <span class="tag">'+fmt(p.words)+' từ</span><span class="tag">'+p.h2+' H2 · '+p.imgs+' ảnh</span><span class="tag">FAQ GEO: '+(p.faq?'Có':'Chưa')+'</span><span class="tag">Cập nhật: '+ccFmtDate(p.mod||p.pub)+'</span><a class="btn-sheet" href="'+escapeText(p.url)+'" target="_blank" rel="noopener noreferrer">Mở bài live ↗</a></div>'+
-  '<div class="sd-box"><b>Cờ kiểm tra tự động</b><div style="margin-top:6px">'+ccFlagPills(p.flags,10)+'</div></div>'+
-  '<div class="sd-box"><b>Internal Link trong thân bài ('+outLinks.length+' link · '+p.outOwnHub+' về Hub cụm · '+p.outAuto+' tự động)</b><div style="margin-top:8px">'+(outRows.length?table(['Anchor Text','URL đích','Loại','Nguồn gắn','Trạng thái'],outRows,'compact'):'<p>Bài chưa có internal link nào trong thân bài.</p>')+'</div></div>'+
-  '<div class="sd-box"><b>Bài Blog khác đang trỏ tới bài này ('+inLinks.length+' link)</b><div style="margin-top:8px">'+(inRows.length?table(['Bài nguồn','Anchor Text','Cách gắn'],inRows,'compact'):'<p>Chưa có bài blog nào khác trỏ internal link tới bài này (bài mồ côi).</p>')+'</div></div></div>'+
+  '<div class="modal-body"><div class="sd-meta">'+ccStatusPill(p.status==='error'?'critical':p.status,p.status==='error'?'Có lỗi':p.status==='warn'?'Cảnh báo':'OK')+'<span class="tag">'+fmt(p.words)+' từ</span><span class="tag">FAQ: '+(p.faq?'Có':'Chưa')+'</span><span class="tag">Cập nhật: '+ccFmtDate(p.mod||p.pub)+'</span><a class="btn-sheet" href="'+escapeText(p.url)+'" target="_blank" rel="noopener noreferrer">Mở bài live ↗</a></div>'+
+  '<div class="sd-box"><b>Tình trạng & Cờ lỗi</b><div style="margin-top:6px">'+ccFlagPills(p.flags,10)+'</div></div>'+
+  '<div class="sd-box"><b>Internal Link trong bài ('+outLinks.length+' link · '+p.outOwnHub+' về Hub cụm · '+p.outAuto+' tự động)</b><div style="margin-top:8px">'+(outRows.length?table(['Anchor Text','URL đích','Loại','Cách gắn','Trạng thái'],outRows,'compact'):'<p>Bài chưa có internal link nào.</p>')+'</div></div>'+
+  '<div class="sd-box"><b>Bài Blog khác trỏ tới bài này ('+inLinks.length+' link)</b><div style="margin-top:8px">'+(inRows.length?table(['Bài nguồn','Anchor Text','Cách gắn'],inRows,'compact'):'<p>Chưa có bài blog nào trỏ tới (bài mồ côi).</p>')+'</div></div></div>'+
   '<div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="contentDialog">Đóng</button></div>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
 }
 function openContentClusterModal(cid){
  const cl=CC_DATA?.clusters?.find(c=>c.id===cid),dlg=$('#contentDialog');
  if(!cl||!dlg)return;
- const hubsAudit=(CC_DATA.hubAudit||[]).filter(h=>h.clusterId===cid);
- const hRows=hubsAudit.map(h=>[
+ const comps=CC_DATA.competitors||[];
+ const barItems=[{name:'LAPTOPS.VN',cnt:cl.livePosts,me:true},...comps.map(cp=>({name:cp.name,cnt:cl.compCounts?.[cp.id]||0,me:false}))];
+ const maxVal=Math.max(1,...barItems.map(x=>x.cnt));
+ const compBarsHtml='<div class="cc-comp-bars">'+barItems.map(x=>'<div class="cc-cbar-row'+(x.me?' is-me':'')+'"><span>'+e(x.name)+'</span><div class="cc-cbar-track"><i style="width:'+Math.max(x.cnt?4:0,Math.round(100*x.cnt/maxVal))+'%"></i></div><b style="text-align:right">'+fmt(x.cnt)+' bài</b></div>').join('')+'</div>';
+ const clActs=(CC_DATA.actions||[]).filter(a=>a.cluster===cid);
+ const actHtml=clActs.length?'<div class="cc-idea-list">'+clActs.slice(0,8).map(a=>'<div class="cc-idea-card '+(a.prio==='P0'?'p0':'')+'"><div class="cc-idea-top">'+badge(a.prio,a.prio==='P0'?'red':'amber')+'<span class="act-badge '+(CC_ACT_META[a.type]?.[1]||'act-merge')+'">'+e(a.typeLabel)+'</span><b>'+e(a.title)+'</b></div><small><b>Lỗi:</b> '+e(a.issue)+'<br><b>Action:</b> '+e(a.after)+'</small></div>').join('')+(clActs.length>8?'<small style="color:#64748b">… và '+(clActs.length-8)+' action khác ở tab Action & Lỗi.</small>':'')+'</div>':'<p style="margin:4px 0 0;color:#047857;font-weight:600">✓ Không có lỗi link hay thiếu hụt khẩn cấp trong cụm này.</p>';
+ const ideasHtml=(cl.ideas||[]).length?'<div class="cc-idea-list">'+cl.ideas.map(id=>'<div class="cc-idea-card '+(id.prio==='P0'?'p0':'')+'"><div class="cc-idea-top">'+badge(id.prio,id.prio==='P0'?'red':id.prio==='P1'?'amber':'target')+'<span class="tag">Trỏ về '+e(id.hub)+'</span></div><b>'+e(id.title)+'</b><small>'+e(id.reason)+'</small></div>').join('')+'</div>':'<p>Cụm đã phủ đủ nội dung cơ bản.</p>';
+ const sampleHtml=(cl.compSamples||[]).length?'<div style="margin-top:10px"><b style="font-size:11px;color:#64748b;text-transform:uppercase">Bài thực tế đối thủ đã viết (tham khảo góc khai thác)</b><div class="cc-sample-list">'+cl.compSamples.map(sm=>'<a class="cc-sample-a" href="'+escapeText(sm.url)+'" target="_blank" rel="noopener noreferrer"><b>'+e(sm.comp)+'</b><span>'+e(sm.label.slice(0,55))+'</span> ↗</a>').join('')+'</div></div>':'';
+ const hRows=(cl.hubs||[]).map(h=>[
   href27(h.url,h.path),
   '<b>'+h.inboundLinks+'</b>',
-  String(h.referringPosts)+' bài',
-  '<div class="cc-anchor-list">'+(h.topAnchors?.length?h.topAnchors.map(a=>'<span class="cc-anchor-chip">'+e(a.text)+' <b>'+a.count+'</b></span>').join(''):'<span class="cc-flag err">Chưa có link trỏ về</span>')+'</div>'
+  h.referringPosts+' bài',
+  '<div class="cc-anchor-list">'+(h.topAnchors?.length?h.topAnchors.slice(0,4).map(a=>'<span class="cc-anchor-chip">'+e(a.text)+' <b>'+a.count+'</b></span>').join(''):'<span class="cc-flag err">0 link trỏ về</span>')+'</div>'
  ]);
  dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Topic Cluster · '+e(cl.group)+' · '+e(cl.priority)+'</div><h2>'+e(cl.name)+'</h2></div><button type="button" class="modal-x" data-close-dlg="contentDialog" aria-label="Đóng">×</button></div>'+
-  '<div class="modal-body"><div class="sd-meta">'+badge(cl.priority,cl.priority==='P0'?'red':cl.priority==='P1'?'amber':'target')+'<span class="tag">Bài live: '+cl.livePosts+(cl.targetPosts?' / '+cl.targetPosts:'')+'</span><span class="tag">Đã trỏ Hub cụm: '+cl.linkedOwnHub+'/'+cl.livePosts+'</span><span class="tag">Tổng link về Hub: '+cl.inboundToHubs+'</span><a class="btn-sheet" href="'+escapeText(cl.pillarHub)+'" target="_blank" rel="noopener noreferrer">Mở Pillar Hub ↗</a></div>'+
-  '<div class="sd-box"><b>Mục tiêu & Ghi chú KPI 2027</b>'+e(cl.kpiNote)+'</div>'+
-  '<div class="sd-box"><b>Chi tiết từng Hub trong cụm & Top Anchor Text thực tế</b><div style="margin-top:8px">'+table(['URL Hub','Tổng link nhận','Số bài trỏ về','Top Anchor Text thực tế'],hRows,'compact')+'</div></div></div>'+
-  '<div class="modal-foot"><button type="button" class="btn-add" data-cc-jump-cl="'+escapeText(cl.id)+'">Xem '+cl.livePosts+' bài Blog trong cụm →</button><button type="button" class="btn-ghost" data-close-dlg="contentDialog">Đóng</button></div>';
+  '<div class="modal-body"><div class="sd-meta">'+ccStatusPill(cl.status,cl.statusLabel)+'<span class="tag">Mình: '+cl.livePosts+(cl.targetPosts?' / '+cl.targetPosts:'')+' bài</span><span class="tag">Trỏ Hub: '+cl.linkedOwnHub+'/'+cl.livePosts+'</span><span class="tag">FAQ: '+cl.faqPosts+'</span><a class="btn-sheet" href="'+escapeText(cl.pillarHub)+'" target="_blank" rel="noopener noreferrer">Mở Pillar Hub ↗</a></div>'+
+  '<div class="sd-box"><b>So sánh số bài viết: LAPTOPS.VN vs 5 Đối thủ</b>'+compBarsHtml+'<small style="display:block;margin-top:6px;color:#475569">'+e(cl.kpiNote)+'</small></div>'+
+  '<div class="sd-box"><b>💡 Gợi ý viết thêm ('+(cl.ideas?.length||0)+' bài đề xuất)</b>'+ideasHtml+sampleHtml+'</div>'+
+  '<div class="sd-box"><b>Lỗi & Action cần làm trong cụm ('+clActs.length+')</b>'+actHtml+'</div>'+
+  '<div class="sd-box"><b>URL Hub & Top Anchor Text thực tế</b><div style="margin-top:8px">'+table(['URL Hub','Link nhận','Bài trỏ về','Top Anchor Text'],hRows,'compact')+'</div></div></div>'+
+  '<div class="modal-foot"><button type="button" class="btn-add" data-cc-focus-cl="'+escapeText(cl.id)+'">Zoom cụm này trên Mindmap →</button><button type="button" class="btn-ghost" data-close-dlg="contentDialog">Đóng</button></div>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
 }
 function exportContentCsv(){
  if(!CC_DATA||CC_DATA.error)return;
- if(ccTab===0||ccTab===1){
-  const rows=[['Cluster','Nhóm','Ưu tiên','Pillar Hub','Bài live','Mục tiêu','Đã trỏ Hub cụm','Thiếu link Hub','Tổng link về Hub','Có FAQ','Độ dài TB','Key 250','SV Hub']];
-  (CC_DATA.clusters||[]).forEach(c=>rows.push([c.name,c.group,c.priority,c.pillarHub,c.livePosts,c.targetPosts,c.linkedOwnHub,c.missingHub,c.inboundToHubs,c.faqPosts,c.avgWords,c.hubKeys,c.hubSv]));
-  export27(rows);
- }else if(ccTab===2){
-  const rows=[['Tiêu đề','URL','Cụm Cluster','Danh mục','Ngày đăng','Cập nhật','Số từ','H2','Ảnh','FAQ GEO','Link về Hub cụm','Tổng link ra','Link tự động','Inbound Blog','Điểm SEO','Cảnh báo']];
-  (CC_DATA.posts||[]).forEach(p=>rows.push([p.title,p.url,ccClusterName(p.cluster),p.cat,p.pub,p.mod,p.words,p.h2,p.imgs,p.faq?'Có':'Chưa',p.outOwnHub,p.outTotal,p.outAuto||0,p.inbound,p.score,(p.flags||[]).join(', ')]));
+ if(ccTab===0){
+  const rows=[['Cluster','Trạng thái','Ưu tiên','Bài mình','Mục tiêu','ThinkPro','Nhật Minh','Laptop365','LaptopAZ','OnlyLap','Link về Hub','Thiếu link Hub','Gợi ý viết thêm']];
+  (CC_DATA.clusters||[]).forEach(c=>rows.push([c.name,c.statusLabel,c.priority,c.livePosts,c.targetPosts,c.compCounts?.thinkpro||0,c.compCounts?.nhatminh||0,c.compCounts?.laptop365||0,c.compCounts?.laptopaz||0,c.compCounts?.onlylap||0,c.inboundToHubs,c.missingHub,(c.ideas||[]).map(i=>i.title).join(' | ')]));
   export27(rows);
  }else{
-  const rows=[['Bài nguồn','URL nguồn','Cụm nguồn','Anchor Text','URL đích','Loại đích','Đúng Hub cụm','Cách gắn','HTTP','Vấn đề','Đích Redirect']];
-  (CC_DATA.links||[]).forEach(l=>{
-   const src=CC_DATA.posts[l[0]];
-   rows.push([src?.title||'',src?.url||'',ccClusterName(src?.cluster||''),l[2],'https://laptops.vn'+l[1],CC_TYPE_LABEL[l[3]]||l[3],l[5]?'Có':'Không',l[6]?'Tự động (wpil)':'Thủ công',l[7],l[8]||'OK',l[9]?'https://laptops.vn'+l[9]:'']);
-  });
+  const rows=[['Mã','Ưu tiên','Loại','Cluster','Đối tượng','URL','Lỗi thực tế','Action cần làm','Phụ trách','Trạng thái']];
+  (CC_DATA.actions||[]).forEach(a=>rows.push([a.id,a.prio,a.typeLabel,ccClusterName(a.cluster),a.title,a.url,a.issue,a.after,a.owner,getCcActState(a.id)]));
   export27(rows);
  }
 }
 function contentClusterView(){
- if(!CC_DATA){ensureContentData();return title('Content Blog, Topic Cluster & Internal Link','Đang tải dữ liệu crawl live từ laptops.vn...')+'<div class="card"><p>Đang nạp dữ liệu Content & Internal Link...</p></div>';}
- if(CC_DATA.error){return title('Content Blog, Topic Cluster & Internal Link','Chưa tải được content-cluster.json.')+'<div class="card"><p class="error">Vui lòng nhấn Làm mới để thử lại.</p></div>';}
- const s=CC_DATA.summary||{},clusters=CC_DATA.clusters||[],posts=CC_DATA.posts||[],links=CC_DATA.links||[];
- const hubPct=s.strategicPosts?Math.round(1000*s.postsLinkedOwnHub/s.strategicPosts)/10:0;
- const head=title('Content Blog, Topic Cluster & Internal Link','Tự động crawl live từ laptops.vn (WP REST API + Sitemaps) · Cập nhật '+e(CC_DATA.generatedLabel),'<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV tab này</button></div>');
- const kpis='<div class="mp-kpis">'+
-  '<div class="mp-kpi accent"><label>Bài Blog đang Live</label><strong>'+fmt(s.totalPosts)+' bài</strong><small>'+s.strategicPosts+' bài cụm chiến lược · TB '+fmt(s.avgWords)+' từ · '+s.faqPosts+' bài có FAQ</small></div>'+
-  '<div class="mp-kpi teal"><label>Bài chiến lược đã trỏ Hub cụm</label><strong>'+s.postsLinkedOwnHub+' / '+s.strategicPosts+' ('+hubPct+'%)</strong>'+bar(hubPct,'#0d9488')+'<small>'+s.postsMissingHub+' bài thiếu link Hub · '+s.postsHomeOnly+' bài chỉ trỏ Trang chủ</small></div>'+
-  '<div class="mp-kpi violet"><label>Internal Link trong thân bài</label><strong>'+fmt(s.totalInternalLinks)+' link</strong><small>Về Hub: '+fmt(s.linksToHubs)+' · Thủ công: '+fmt(s.manualLinks)+' · Tự động wpil: '+fmt(s.autoLinks)+'</small></div>'+
-  '<div class="mp-kpi"><label>Cảnh báo cần tối ưu</label><strong>'+(s.brokenLinks+s.redirectLinks)+' lỗi link · '+s.orphanPosts+' mồ côi</strong><small>404: '+s.brokenLinks+' · 301 Redirect: '+s.redirectLinks+' · Self-link: '+s.selfLinks+'</small></div></div>';
- const tabBar='<div class="cc-tabs" role="tablist" aria-label="Phân mục Content và Internal Link">'+[
-  [0,'Mindmap Trực quan','Sơ đồ cây'],
-  [1,'Topic Cluster',clusters.length+' cụm'],
-  [2,'Content Blog',posts.length+' bài'],
-  [3,'Internal Link',fmt(links.length)+' link']
+ if(!CC_DATA){ensureContentData();return title('Content, Topic Cluster & Internal Link','Đang tải dữ liệu crawl live...')+'<div class="card"><p>Đang nạp dữ liệu Mindmap, Action & Đối thủ...</p></div>';}
+ if(CC_DATA.error){return title('Content, Topic Cluster & Internal Link','Chưa tải được content-cluster.json.')+'<div class="card"><p class="error">Vui lòng nhấn Làm mới để thử lại.</p></div>';}
+ const s=CC_DATA.summary||{},clusters=CC_DATA.clusters||[],actions=CC_DATA.actions||[],posts=CC_DATA.posts||[],links=CC_DATA.links||[],comps=CC_DATA.competitors||[];
+ const actDone=actions.filter(a=>getCcActState(a.id)==='Xong').length;
+ const head=title('Content, Topic Cluster & Internal Link',fmt(s.totalPosts)+' bài live · '+clusters.length+' Topic Cluster · Đối chiếu '+comps.length+' đối thủ · Crawl '+e(CC_DATA.generatedLabel),'<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV</button></div>');
+ // 4 ultra-clear clickable status KPI cards
+ const kpis='<div class="cc-kpis">'+
+  '<button type="button" class="st-kpi" data-cc-kpi="all" aria-pressed="'+(ccTab===0&&!ccMmStatus)+'"><div class="st-kpi-top"><span>Topic Cluster & Bài live</span><i class="st-dot all"></i></div><strong>'+clusters.length+' cụm · '+fmt(s.totalPosts)+' bài</strong><small>'+s.clustersOk+' OK · '+s.clustersWarn+' Cảnh báo · '+s.clustersCritical+' Thiếu nặng</small></button>'+
+  '<button type="button" class="st-kpi miss" data-cc-kpi="issues" aria-pressed="'+(ccTab===0&&ccMmStatus==='issues')+'"><div class="st-kpi-top"><span>Cụm Cảnh báo / Thiếu nặng</span><i class="st-dot empty"></i></div><strong>'+(s.clustersCritical+s.clustersWarn)+' / '+clusters.length+' cụm</strong><small>'+s.clustersCritical+' Thiếu nặng (Chính hãng 0, Dell Pro 2, Precision 5)</small></button>'+
+  '<button type="button" class="st-kpi warn" data-cc-kpi="actions" aria-pressed="'+(ccTab===1)+'"><div class="st-kpi-top"><span>Action & Lỗi cần xử lý</span><i class="st-dot warn"></i></div><strong>'+actions.length+' việc ('+s.p0Actions+' P0)</strong><small>'+s.redirectLinks+' link 301 · '+s.postsMissingHub+' thiếu Hub · '+actDone+' đã xong</small></button>'+
+  '<button type="button" class="st-kpi info" data-cc-kpi="comp" aria-pressed="false"><div class="st-kpi-top"><span>Đối thủ & Gợi ý viết mới</span><i class="st-dot info"></i></div><strong>+'+s.totalIdeas+' bài đề xuất</strong><small>ThinkPro '+fmt(comps[0]?.totalBlogs||0)+' · Nhật Minh '+(comps[1]?.totalBlogs||0)+' · L365 '+(comps[2]?.totalBlogs||0)+'</small></button></div>';
+ // Streamlined 2-tab bar
+ const tabBar='<div class="cc-tabs" role="tablist" aria-label="Chế độ xem Content và Internal Link">'+[
+  [0,'Mindmap Trực quan',clusters.length+' cụm · '+fmt(s.totalPosts)+' bài'],
+  [1,'Action, Lỗi & Đối thủ',actions.length+' việc · +'+s.totalIdeas+' gợi ý']
  ].map(([i,lb,cnt])=>'<button type="button" role="tab" id="ccTab'+i+'" class="cc-tab" aria-selected="'+(ccTab===i)+'" data-cc-tab="'+i+'"><span>'+lb+'</span><span class="cc-tab-cnt">'+cnt+'</span></button>').join('')+'</div>';
- const metaBar='<div class="cc-meta-bar"><span>🤖 <b>Nguồn tự crawl live:</b> '+e(CC_DATA.source)+' (đã lọc bỏ header/footer/menu và link ảnh upload, tách riêng link thủ công vs tự động Link Whisper).</span><span>Chạy lại bằng <code>scripts/laptops_content_crawl.py</code></span></div>';
+
  let body='';
  if(ccTab===0){
-  const clPills='<div class="st-brand-pills" role="group" aria-label="Chọn Topic Cluster trên Mindmap"><button type="button" class="st-bpill" style="--bcol:#0f3b5c" data-cc-mcl="all" aria-pressed="'+(ccMmCluster==='all')+'"><i class="bdot"></i>Tất cả <small>('+clusters.length+' cụm)</small></button>'+clusters.map(c=>{
+  // === TAB 0: STREAMLINED INTERACTIVE MINDMAP ===
+  const clPills='<div class="st-brand-pills" role="group" aria-label="Chọn nhanh Topic Cluster"><button type="button" class="st-bpill" style="--bcol:#0f3b5c" data-cc-mcl="all" aria-pressed="'+(ccMmCluster==='all')+'"><i class="bdot"></i>Tất cả <small>('+clusters.length+')</small></button>'+clusters.map(c=>{
    const col=CC_COLORS[c.id]||'#0284c7';
-   return '<button type="button" class="st-bpill" style="--bcol:'+col+'" data-cc-mcl="'+escapeText(c.id)+'" aria-pressed="'+(ccMmCluster===c.id)+'"><i class="bdot"></i>'+e(CC_SHORT[c.id]||c.name)+' <small>('+c.livePosts+(c.missingHub?' · '+c.missingHub+' thiếu':'')+')</small></button>';
+   const dotSt=c.status==='critical'?'🔴 ':c.status==='warn'?'⚠ ':'✓ ';
+   return '<button type="button" class="st-bpill" style="--bcol:'+col+'" data-cc-mcl="'+escapeText(c.id)+'" aria-pressed="'+(ccMmCluster===c.id)+'"><i class="bdot"></i>'+dotSt+e(c.short||c.name)+' <small>('+c.livePosts+')</small></button>';
   }).join('')+'</div>';
-  const mmBar='<div class="mp-toolbar"><button type="button" id="ccMmIssuesBtn" class="btn-issue-toggle" aria-pressed="'+ccMmIssues+'">🔥 Chỉ hiện cụm/Hub/bài cần xử lý</button>'+searchBox('ccMmQuery',ccMmQuery,'Tìm cụm, URL Hub, bài blog, anchor...')+'<button type="button" id="ccMmReset">Đặt lại</button></div>';
-  const mmCard='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap Topic Cluster, Hub và Content Blog"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Link Thủ công về Hub</span><span><i class="st-dot info"></i>Link Tự động (wpil)</span><span><i class="st-dot empty"></i>Thiếu Hub / 0 bài / 301</span><span><i class="mm-line-s"></i>Đã liên kết Hub</span><span><i class="mm-line-d"></i>Chưa liên kết / Thiếu bài</span></div><div class="mm-ctrls"><button type="button" id="ccMmExpHub">Mở Hub (T3)</button><button type="button" id="ccMmExpAll">Mở hết Blog (T4)</button><button type="button" id="ccMmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Vùng sơ đồ Mindmap Content và Internal Link"><div class="mm-stage" id="mmStage">'+renderContentMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>Sơ đồ 4 tầng:</b> Root → <b>Topic Cluster</b> → <b>URL Hub</b> (và nhánh cảnh báo bài chưa trỏ Hub) → <b>Bài Blog vệ tinh</b> (kèm Anchor Text thực tế). Kéo thả để di chuyển, bấm nút <code>+N</code> để mở từng nhánh, bấm ô bất kỳ để soi chi tiết!</span><span>Chọn nhanh từng cụm phía trên để tập trung soi riêng 1 Topic Cluster</span></div></section>';
-  body=clPills+mmBar+mmCard;
- }else if(ccTab===1){
-  const list=clusters.filter(c=>(!ccClPrio||c.priority===ccClPrio)&&(!ccClGap||c.missingHub>0||(c.targetPosts>0&&c.livePosts<c.targetPosts))&&(!ccClQuery||norm(c.name+' '+c.pillarPath+' '+c.kpiNote+' '+c.group).includes(norm(ccClQuery))));
-  const tb='<div class="mp-toolbar">'+
-   '<div class="mp-pill-group" role="group" aria-label="Ưu tiên cụm">'+[['','Tất cả ('+clusters.length+')'],['P0','P0 - Trọng tâm'],['P1','P1 - Cao'],['P2','P2 - Mở rộng']].map(([v,lb])=>'<button type="button" data-cc-prio="'+v+'" class="'+(ccClPrio===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+
-   '<button type="button" class="cc-qpill warn" id="ccClGapBtn" aria-pressed="'+ccClGap+'">🔥 Chỉ cụm thiếu bài / thiếu link Hub</button>'+
-   searchBox('ccClQuery',ccClQuery,'Tìm cụm, URL Hub...')+
-   '<button type="button" id="ccClReset">Đặt lại</button></div>';
-  const cards='<div class="cc-cluster-grid">'+list.map(c=>{
-   const pctCov=c.targetPosts?Math.min(100,Math.round(100*c.livePosts/c.targetPosts)):100;
-   const pCls=c.priority==='P0'?'red':c.priority==='P1'?'amber':'target';
-   return '<article class="cc-cl-card is-'+c.priority.toLowerCase()+(c.livePosts===0?' is-zero':'')+'">'+
-    '<div class="cc-cl-head"><div><h3>'+e(c.name)+'</h3><div class="cc-cl-hub">'+href27(c.pillarHub,c.pillarPath)+'</div></div>'+badge(c.priority,pCls)+'</div>'+
-    '<div class="cc-cl-stats">'+
-     '<div class="cc-cl-stat"><b>'+c.livePosts+(c.targetPosts?'/'+c.targetPosts:'')+'</b><small>Bài live</small></div>'+
-     '<div class="cc-cl-stat"><b style="color:'+(c.missingHub?'#b91c1c':'#047857')+'">'+c.linkedOwnHub+'/'+c.livePosts+'</b><small>Trỏ Hub cụm</small></div>'+
-     '<div class="cc-cl-stat"><b>'+c.inboundToHubs+'</b><small>Link về Hub</small></div></div>'+
-    (c.targetPosts?'<div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#475569;margin-bottom:3px"><span>Độ phủ bài vệ tinh</span><b>'+pctCov+'%</b></div>'+bar(pctCov,c.livePosts===0?'#ef4444':pctCov>=100?'#10b981':'#0284c7')+'</div>':'')+
-    '<div class="cc-cl-note">'+e(c.kpiNote)+(c.hubKeys?'<br><b>SEO 250:</b> '+c.hubTop3+'/'+c.hubKeys+' key Top 3 · SV '+fmt(c.hubSv):'')+'</div>'+
-    '<div class="cc-cl-foot"><span style="font-size:11.5px;color:#64748b">FAQ: <b>'+c.faqPosts+'</b> · TB <b>'+fmt(c.avgWords)+'</b> từ</span><div style="display:flex;gap:6px"><button type="button" class="btn-ghost" style="min-height:28px;padding:3px 9px;font-size:11.5px" data-cc-cluster="'+escapeText(c.id)+'">Soi Hub & Anchor</button><button type="button" class="btn-ghost" style="min-height:28px;padding:3px 9px;font-size:11.5px;color:#0369a1;border-color:#bae6fd" data-cc-jump-cl="'+escapeText(c.id)+'">'+c.livePosts+' bài →</button></div></div></article>';
-  }).join('')+'</div>';
-  const hubRows=(CC_DATA.hubAudit||[]).map((h,i)=>[
-   i+1,
-   href27(h.url,h.path),
-   e(h.clusterName),
-   badge(h.priority,h.priority==='P0'?'red':h.priority==='P1'?'amber':'target'),
-   '<b>'+h.inboundLinks+'</b>',
-   h.referringPosts+' bài',
-   '<div class="cc-anchor-list">'+(h.topAnchors?.length?h.topAnchors.slice(0,4).map(a=>'<span class="cc-anchor-chip">'+e(a.text)+' <b>'+a.count+'</b></span>').join(''):'<span class="cc-flag err">0 link trỏ về</span>')+'</div>'
-  ]);
-  const hubTbl=box('Sức mạnh Internal Link theo từng URL Hub ('+hubRows.length+' Hub chiến lược)','Xếp theo tổng số internal link từ thân bài blog trỏ về Hub. Những Hub 0 hoặc ít link (như /laptop-chinh-hang/, /laptop-sinh-vien/, /thinkpad-e-series/...) cần ưu tiên bơm internal link.',
-   '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng tổng hợp internal link theo URL Hub">'+table(['#','URL Hub','Topic Cluster','Ưu tiên','Tổng link nhận','Bài trỏ về','Top Anchor Text thực tế'],hubRows,'compact')+'</div>');
-  body=tb+cards+hubTbl;
- }else if(ccTab===2){
-  let list=posts.map((p,i)=>({p,i})).filter(({p})=>{
-   if(ccPostCluster&&p.cluster!==ccPostCluster)return false;
-   if(ccPostCat&&p.cat!==ccPostCat)return false;
-   if(ccPostFlag&&!(p.flags||[]).includes(ccPostFlag))return false;
-   if(ccPostQuery&&!norm(p.title+' '+p.path+' '+p.cat+' '+ccClusterName(p.cluster)).includes(norm(ccPostQuery)))return false;
+  const mmFilter='<div class="mp-toolbar">'+
+   '<div class="mp-pill-group" role="group" aria-label="Lọc trạng thái cụm">'+[
+    ['','Tất cả ('+clusters.length+')'],
+    ['critical','🔴 Thiếu nặng ('+s.clustersCritical+')'],
+    ['warn','⚠ Cảnh báo ('+s.clustersWarn+')'],
+    ['ok','✓ OK ('+s.clustersOk+')']
+   ].map(([v,lb])=>'<button type="button" data-cc-mst="'+v+'" class="'+(ccMmStatus===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+
+   searchBox('ccMmQuery',ccMmQuery,'Tìm chủ đề, Hub, bài blog, gợi ý viết...')+
+   '<button type="button" id="ccMmReset">Đặt lại</button></div>';
+  const mmCard='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ Mindmap Topic Cluster, Trạng thái, Đối thủ và Gợi ý viết"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>OK / Link thủ công</span><span><i class="st-dot warn"></i>Cảnh báo / 301</span><span><i class="st-dot empty"></i>Thiếu nặng / Thiếu Hub</span><span><i class="st-dot info"></i>💡 Gợi ý viết mới</span><span><i class="mm-line-s"></i>Đã có link</span><span><i class="mm-line-d"></i>Thiếu / Đề xuất</span></div><div class="mm-ctrls"><button type="button" id="ccMmExpHub">Mở Hub & Gợi ý</button><button type="button" id="ccMmExpAll">Mở hết Blog</button><button type="button" id="ccMmCollapse">Thu gọn</button><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit">Vừa khung</button><button type="button" id="mmFullBtn" class="btn-add sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Sơ đồ Mindmap Content và Internal Link"><div class="mm-stage" id="mmStage">'+renderContentMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>💡 <b>Bấm vào bất kỳ ô Cluster nào</b> để xem bảng so sánh 5 đối thủ, bài mẫu đối thủ, lỗi link &amp; danh sách bài nên viết thêm. Bấm <b>+N</b> để bung Hub, Bài viết và nhánh <b>💡 Gợi ý viết thêm</b>.</span><span>Kéo thả để di chuyển · Ctrl+Cuộn để zoom</span></div></section>';
+  body=clPills+mmFilter+mmCard;
+ }else{
+  // === TAB 1: ACTION, LỖI & SO SÁNH ĐỐI THỦ + GỢI Ý VIẾT ===
+  const typeCounts=[['redirect_301','Sửa 301'],['content_gap','Viết gấp'],['missing_hub','Gắn link Hub'],['zero_hub','Hub 0 link']].map(([t,lb])=>[t,lb,actions.filter(a=>a.type===t).length]).filter(x=>x[2]>0);
+  const actFiltered=actions.filter(a=>{
+   if(ccActType&&a.type!==ccActType)return false;
+   if(ccActPrio&&a.prio!==ccActPrio)return false;
+   if(ccActCluster&&a.cluster!==ccActCluster)return false;
+   if(ccActQuery&&!norm(a.title+' '+a.issue+' '+a.after+' '+a.url+' '+ccClusterName(a.cluster)).includes(norm(ccActQuery)))return false;
    return true;
   });
-  if(ccPostSort==='score')list.sort((a,b)=>a.p.score-b.p.score);
-  else if(ccPostSort==='words')list.sort((a,b)=>b.p.words-a.p.words);
-  else if(ccPostSort==='hub')list.sort((a,b)=>b.p.outOwnHub-a.p.outOwnHub);
-  else if(ccPostSort==='inbound')list.sort((a,b)=>a.p.inbound-b.p.inbound);
-  const tb='<div class="mp-toolbar">'+
-   sel('ccPostCluster',[['','Tất cả Cluster'],...clusters.map(c=>[c.id,c.name+' ('+c.livePosts+')'])],ccPostCluster)+
-   sel('ccPostCat',[['','Mọi danh mục WP'],...(s.categories||[]).map(c=>[c.name,c.name+' ('+c.count+')'])],ccPostCat)+
-   sel('ccPostFlag',[['','Mọi tình trạng SEO'],['missing_hub_link','Thiếu link Hub cụm ('+s.postsMissingHub+')'],['home_only','Chỉ trỏ Trang chủ ('+s.postsHomeOnly+')'],['redirect_link','Có link 301 Redirect'],['self_link','Có Self-link'],['orphan','Bài mồ côi 0 inbound ('+s.orphanPosts+')'],['no_faq','Chưa có FAQ GEO'],['thin','Bài mỏng < 600 từ'],['stale','Chưa sửa từ 2025']],ccPostFlag)+
-   sel('ccPostSort',[['mod','Mới cập nhật nhất'],['score','Điểm SEO thấp nhất trước'],['words','Nhiều từ nhất'],['hub','Nhiều link về Hub nhất'],['inbound','Ít inbound nhất (mồ côi)']],ccPostSort)+
-   searchBox('ccPostQuery',ccPostQuery,'Tìm tiêu đề, URL bài blog...')+
-   '<button type="button" id="ccPostReset">Đặt lại</button></div>';
-  const shown=list.slice(0,ccPostLim);
-  const rows=shown.map(({p,i},k)=>[
-   k+1,
-   '<button type="button" class="cc-post-btn" data-cc-post="'+i+'">'+e(p.title)+'</button><span class="cc-subpath">'+href27(p.url,p.path)+'</span>',
-   '<b>'+e(ccClusterName(p.cluster))+'</b><small style="display:block;color:#64748b">'+e(p.cat)+'</small>',
-   '<span style="white-space:nowrap">'+ccFmtDate(p.mod||p.pub)+'</span>',
-   '<b>'+fmt(p.words)+'</b><small style="display:block;color:'+(p.faq?'#047857':'#94a3b8')+'">'+(p.faq?'Có FAQ':'Chưa FAQ')+'</small>',
-   '<b>'+p.outOwnHub+'</b> / '+p.outTotal+'<small style="display:block;color:#64748b">Auto: '+(p.outAuto||0)+'</small>',
-   p.inbound?'<b>'+p.inbound+'</b>':'<span class="cc-flag mute">0</span>',
-   ccScorePill(p.score)+' '+ccFlagPills(p.flags,2)
-  ]);
-  const moreBtn=list.length>ccPostLim?'<div class="cc-more-bar"><button type="button" class="btn-ghost" id="ccPostMore">Xem thêm ('+shown.length+'/'+list.length+' bài)</button></div>':'';
-  body=tb+box('Danh sách Content Blog live ('+list.length+'/'+posts.length+' bài)','Bấm vào tiêu đề bài viết để soi chi tiết toàn bộ Internal Link ra/vào và cờ tối ưu SEO của bài đó.',
-   '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng danh sách bài viết blog">'+table(['#','Bài viết & Đường dẫn','Cluster / Mục','Cập nhật','Từ & FAQ','Link Hub/Tổng','Inbound','Điểm & Cảnh báo SEO'],rows,'compact')+'</div>'+moreBtn);
- }else{
-  const list=links.filter(l=>{
+  const prog='<div class="act-progress-card"><div class="act-prog-main"><h3>Tiến độ xử lý Action &amp; Lỗi Content/Link: <b>'+actDone+' / '+actions.length+' việc đã xong</b></h3>'+bar(actions.length?100*actDone/actions.length:0,'#10b981')+'</div><div class="head-actions">'+sel('ccActPrio',[['','Mọi ưu tiên'],['P0','P0 - Gấp'],['P1','P1 - Cao'],['P2','P2 - Chuẩn']],ccActPrio)+sel('ccActCluster',[['','Tất cả Cluster'],...clusters.map(c=>[c.id,c.short||c.name])],ccActCluster)+'</div></div>';
+  const actStrip='<div class="st-dec-strip"><span class="st-dec-label">Loại việc:</span><button type="button" class="st-dec-pill act-keep" data-cc-atype="" aria-pressed="'+(!ccActType)+'">Tất cả <b>'+actions.length+'</b></button>'+typeCounts.map(([t,lb,cnt])=>'<button type="button" class="st-dec-pill '+(CC_ACT_META[t]?.[1]||'')+'" data-cc-atype="'+t+'" aria-pressed="'+(ccActType===t)+'">'+e(lb)+' <b>'+cnt+'</b></button>').join('')+searchBox('ccActQuery',ccActQuery,'Tìm lỗi, URL, bài viết...')+'<button type="button" id="ccActReset">Đặt lại</button></div>';
+  const stOpts=['Chưa làm','Đang làm','Xong'];
+  const actRows=actFiltered.map(a=>{
+   const cur=getCcActState(a.id),sCls=cur==='Xong'?'ok':cur==='Đang làm'?'amber':'ash';
+   const pCls=a.prio==='P0'?'red':a.prio==='P1'?'amber':'target';
+   const titleBtn=a.postIdx!=null?'<button type="button" class="cc-post-btn" data-cc-post="'+a.postIdx+'">'+e(a.title)+'</button>':'<button type="button" class="cc-post-btn" data-cc-cluster="'+escapeText(a.cluster)+'">'+e(a.title)+'</button>';
+   return [
+    badge(a.prio,pCls),
+    '<span class="act-badge '+(CC_ACT_META[a.type]?.[1]||'act-merge')+'">'+e(a.typeLabel)+'</span>',
+    '<b>'+e(CC_DATA.clusters.find(c=>c.id===a.cluster)?.short||a.cluster)+'</b>',
+    titleBtn+'<span class="cc-subpath">'+href27(a.url,a.url.replace(/^https:\/\/laptops\.vn/,''))+'</span>',
+    e(a.issue),
+    '<div class="act-after">'+e(a.after)+'</div>',
+    '<select class="status-pick '+sCls+'" aria-label="Trạng thái '+escapeText(a.id)+'" data-cc-act-st="'+a.id+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>').join('')+'</select>'
+   ];
+  });
+  const actBox=prog+actStrip+box('Danh sách Lỗi & Action cần làm ngay ('+actFiltered.length+'/'+actions.length+' việc)','Bấm vào tên bài viết hoặc cụm để mở chi tiết. Đổi trạng thái để theo dõi tiến độ xử lý.',
+   '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng Action và Lỗi Content">'+table(['Ưu tiên','Loại','Cluster','Bài viết / Hub','Lỗi phát hiện','Action cần làm (After)','Trạng thái'],actRows,'act-table compact')+'</div>');
+
+  // Block 2: Competitor Post Count Benchmark & Content Suggestions per Cluster
+  const compRows=clusters.map(c=>{
+   const cc=c.compCounts||{};
+   const topIdeas=(c.ideas||[]).slice(0,2).map(i=>'• <b>['+i.prio+']</b> '+e(i.title)).join('<br>');
+   return [
+    '<button type="button" class="cc-post-btn" data-cc-cluster="'+escapeText(c.id)+'">'+e(c.name)+'</button><span class="cc-subpath">'+e(c.pillarPath)+' · '+(c.reasons?.[0]||'Ổn định')+'</span>',
+    ccStatusPill(c.status,c.statusLabel),
+    '<span style="font-size:14px">'+c.livePosts+'</span>'+(c.targetPosts?'<small style="display:block;color:#64748b">/ '+c.targetPosts+'</small>':''),
+    fmt(cc.thinkpro||0),
+    fmt(cc.nhatminh||0),
+    fmt(cc.laptop365||0),
+    fmt(cc.laptopaz||0),
+    fmt(cc.onlylap||0),
+    '<div style="font-size:12px;line-height:1.45">'+topIdeas+((c.ideas?.length||0)>2?'<br><button type="button" class="link" style="font-size:11.5px;margin-top:2px" data-cc-cluster="'+escapeText(c.id)+'">+ Xem đủ '+c.ideas.length+' gợi ý &amp; mẫu ĐT →</button>':'')+'</div>'
+   ];
+  });
+  const compBox='<div id="ccCompSec">'+box('So sánh số bài Blog theo Topic Cluster (Mình vs 5 Đối thủ) & Gợi ý viết thêm','Số liệu crawl live từ sitemap blog của ThinkPro, Nhật Minh, Laptop365, LaptopAZ và OnlyLap. Bấm vào tên cụm để xem bài mẫu thực tế của đối thủ.',
+   '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng so sánh số bài với 5 đối thủ"><table class="cc-comp-tbl compact"><thead><tr><th>Topic Cluster</th><th>Trạng thái</th><th>LAPTOPS.VN</th><th>ThinkPro</th><th>Nhật Minh</th><th>Laptop365</th><th>LaptopAZ</th><th>OnlyLap</th><th>Gợi ý viết thêm</th></tr></thead><tbody>'+
+   compRows.map(r=>'<tr>'+r.map((cell,ci)=>'<td'+(ci===2?' class="me-col"':'')+'>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')+'</div>';
+
+  // Block 3: Collapsible quick lookup for all 190 posts & 2,586 links (kept tucked away cleanly!)
+  const pList=posts.map((p,i)=>({p,i})).filter(({p})=>(!ccPostCluster||p.cluster===ccPostCluster)&&(!ccPostFlag||(p.flags||[]).includes(ccPostFlag))&&(!ccPostQuery||norm(p.title+' '+p.path).includes(norm(ccPostQuery))));
+  const pRows=pList.slice(0,ccPostLim).map(({p,i},k)=>[k+1,'<button type="button" class="cc-post-btn" data-cc-post="'+i+'">'+e(p.title)+'</button>',e(CC_DATA.clusters.find(c=>c.id===p.cluster)?.short||p.cluster),fmt(p.words),p.outOwnHub+'/'+p.outTotal,ccFlagPills(p.flags,2)]);
+  const lList=links.filter(l=>{
    const src=posts[l[0]];
-   if(ccLinkCluster&&src?.cluster!==ccLinkCluster)return false;
-   if(ccLinkType&&l[3]!==ccLinkType)return false;
-   if(ccLinkAuto==='1'&&!l[6])return false;
-   if(ccLinkAuto==='0'&&l[6])return false;
    if(ccLinkIssue==='err'&&l[8]!=='broken'&&l[8]!=='redirect')return false;
    if(ccLinkIssue==='home'&&l[8]!=='home_instead_hub')return false;
    if(ccLinkIssue==='self'&&l[8]!=='self')return false;
    if(ccLinkIssue==='own'&&!l[5])return false;
-   if(ccLinkQuery&&!norm((src?.title||'')+' '+(src?.path||'')+' '+l[1]+' '+l[2]+' '+l[9]).includes(norm(ccLinkQuery)))return false;
+   if(ccLinkQuery&&!norm((src?.title||'')+' '+l[1]+' '+l[2]).includes(norm(ccLinkQuery)))return false;
    return true;
   });
-  const qpills='<div class="cc-quick-pills">'+
-   '<button type="button" class="cc-qpill" data-cc-lpreset="all" aria-pressed="'+(!ccLinkType&&!ccLinkAuto&&!ccLinkIssue)+'">Tất cả ('+fmt(links.length)+')</button>'+
-   '<button type="button" class="cc-qpill danger" data-cc-lpreset="err" aria-pressed="'+(ccLinkIssue==='err')+'">🔴 301 / 404 ('+(s.brokenLinks+s.redirectLinks)+')</button>'+
-   '<button type="button" class="cc-qpill warn" data-cc-lpreset="home" aria-pressed="'+(ccLinkIssue==='home')+'">🟠 Trang chủ thay Hub</button>'+
-   '<button type="button" class="cc-qpill" data-cc-lpreset="self" aria-pressed="'+(ccLinkIssue==='self')+'">🟡 Self-link ('+s.selfLinks+')</button>'+
-   '<button type="button" class="cc-qpill" data-cc-lpreset="hub" aria-pressed="'+(ccLinkType==='hub'&&!ccLinkIssue)+'">🟢 Trỏ về Hub ('+fmt(s.linksToHubs)+')</button>'+
-   '<button type="button" class="cc-qpill" data-cc-lpreset="auto" aria-pressed="'+(ccLinkAuto==='1')+'">⚙️ Link Whisper tự động ('+fmt(s.autoLinks)+')</button></div>';
-  const tb='<div class="mp-toolbar">'+
-   sel('ccLinkCluster',[['','Cụm bài nguồn'],...clusters.map(c=>[c.id,c.name])],ccLinkCluster)+
-   sel('ccLinkType',[['','Mọi loại đích'],['hub','Hub chiến lược'],['product','Sản phẩm'],['blog','Bài Blog'],['category','Danh mục khác'],['home','Trang chủ'],['self','Tự trỏ (Self)'],['other','Trang khác']],ccLinkType)+
-   sel('ccLinkAuto',[['','Thủ công & Tự động'],['0','Chỉ link Thủ công (Editorial)'],['1','Chỉ link Tự động (Link Whisper)']],ccLinkAuto)+
-   sel('ccLinkIssue',[['','Mọi trạng thái'],['err','Lỗi 404 / 301 Redirect'],['home','Trang chủ thay Hub'],['self','Self-link'],['own','Trỏ đúng Hub cụm']],ccLinkIssue)+
-   searchBox('ccLinkQuery',ccLinkQuery,'Tìm bài nguồn, URL đích, anchor...')+
-   '<button type="button" id="ccLinkReset">Đặt lại</button></div>';
-  const shown=list.slice(0,ccLinkLim);
-  const rows=shown.map((l,k)=>{
-   const [pIdx,toPath,anchor,type,toCl,ownHub,isAuto,http,issue,redir]=l;
-   const src=posts[pIdx];
-   const st=issue==='broken'?badge('Lỗi '+http,'red'):issue==='redirect'?badge('301 → '+redir,'amber'):issue==='self'?badge('Self-link','ash'):issue==='home_instead_hub'?badge('Đổi về Hub','amber'):ownHub?badge('Đúng Hub cụm',''):badge('200 OK','ash');
-   return [
-    k+1,
-    src?'<button type="button" class="cc-post-btn" data-cc-post="'+pIdx+'">'+e(src.title)+'</button><span class="cc-subpath">'+e(ccClusterName(src.cluster))+'</span>':'—',
-    '<b>'+e(anchor)+'</b>',
-    href27('https://laptops.vn'+toPath,toPath)+(redir?'<small style="display:block;color:#b45309">→ '+e(redir)+'</small>':''),
-    badge(CC_TYPE_LABEL[type]||type,type==='hub'?'target':'ash'),
-    isAuto?'<span class="cc-flag info">Tự động (wpil)</span>':'<span class="cc-flag mute">Thủ công</span>',
-    st
-   ];
+  const lRows=lList.slice(0,ccLinkLim).map((l,k)=>{
+   const src=posts[l[0]];
+   const st=l[8]==='redirect'?badge('301 → '+l[9],'amber'):l[8]==='broken'?badge('404','red'):l[8]==='self'?badge('Self','ash'):l[5]?badge('Đúng Hub',''):badge('OK','ash');
+   return [k+1,src?'<button type="button" class="cc-post-btn" data-cc-post="'+l[0]+'">'+e(src.title)+'</button>':'—','<b>'+e(l[2])+'</b>',href27('https://laptops.vn'+l[1],l[1]),l[6]?'Tự động':'Thủ công',st];
   });
-  const moreBtn=list.length>ccLinkLim?'<div class="cc-more-bar"><button type="button" class="btn-ghost" id="ccLinkMore">Xem thêm ('+shown.length+'/'+fmt(list.length)+' link)</button></div>':'';
-  body=qpills+tb+box('Ma trận Internal Link thực tế ('+fmt(list.length)+' / '+fmt(links.length)+' link)','Kiểm tra trực tiếp từ HTML thân bài trên laptops.vn. Ưu tiên sửa 7 link 301 Redirect và các bài chỉ trỏ Trang chủ thay vì Hub.',
-   '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng ma trận internal link">'+table(['#','Bài nguồn','Anchor Text','URL đích','Loại đích','Cách gắn','Trạng thái'],rows,'compact')+'</div>'+moreBtn);
+  const rawLookup='<details class="cc-det"><summary><span>🔎 Tra cứu chi tiết toàn bộ '+posts.length+' Bài Blog &amp; '+fmt(links.length)+' Internal Link (thu gọn mặc định)</span><span class="badge ash">Mở khi cần tra sâu</span></summary><div class="cc-det-body">'+
+   '<div class="mp-toolbar">'+sel('ccPostCluster',[['','Tất cả Cluster'],...clusters.map(c=>[c.id,(c.short||c.name)+' ('+c.livePosts+')'])],ccPostCluster)+sel('ccPostFlag',[['','Mọi cờ SEO'],['missing_hub_link','Thiếu link Hub'],['redirect_link','Có link 301'],['orphan','Mồ côi 0 inbound'],['no_faq','Thiếu FAQ']],ccPostFlag)+searchBox('ccPostQuery',ccPostQuery,'Tìm bài blog...')+'</div>'+
+   '<div class="cc-tbl-wrap" style="max-block-size:360px">'+table(['#','Bài viết (bấm soi link)','Cluster','Từ','Hub/Tổng','Trạng thái'],pRows,'compact')+'</div>'+
+   (pList.length>ccPostLim?'<div class="cc-more-bar"><button type="button" class="btn-ghost" id="ccPostMore">Xem thêm bài ('+Math.min(ccPostLim,pList.length)+'/'+pList.length+')</button></div>':'')+
+   '<div class="mp-toolbar" style="margin-top:8px">'+sel('ccLinkIssue',[['','Mọi Internal Link ('+fmt(links.length)+')'],['err','Link 301 / 404 ('+(s.brokenLinks+s.redirectLinks)+')'],['home','Trang chủ thay Hub'],['self','Self-link ('+s.selfLinks+')'],['own','Trỏ đúng Hub cụm']],ccLinkIssue)+searchBox('ccLinkQuery',ccLinkQuery,'Tìm anchor text, URL đích...')+'</div>'+
+   '<div class="cc-tbl-wrap" style="max-block-size:360px">'+table(['#','Bài nguồn','Anchor Text','URL đích','Cách gắn','Trạng thái'],lRows,'compact')+'</div>'+
+   (lList.length>ccLinkLim?'<div class="cc-more-bar"><button type="button" class="btn-ghost" id="ccLinkMore">Xem thêm link ('+Math.min(ccLinkLim,lList.length)+'/'+fmt(lList.length)+')</button></div>':'')+
+   '</div></details>';
+
+  body=actBox+compBox+rawLookup;
  }
- return '<div class="cc-wrap">'+head+kpis+tabBar+metaBar+body+'</div>';
+ return '<div class="cc-wrap">'+head+kpis+tabBar+body+'</div>';
 }
 // Mandatory fallback for light-dismiss when browser lacks <dialog closedby> (Safari)
 if(typeof HTMLDialogElement!=='undefined'&&!('closedBy' in HTMLDialogElement.prototype)){
@@ -2129,7 +2127,7 @@ document.addEventListener('keydown',ev=>{
  if(ev.target?.matches?.('.cc-tabs [role="tab"]')){
   if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){
    ev.preventDefault();
-   ccTab=(ccTab+(ev.key==='ArrowRight'?1:3))%4;
+   ccTab=(ccTab+1)%2;
    if(ccTab===0)mmNeedFit=true;
    draw();
    $('#ccTab'+ccTab)?.focus();
@@ -2142,7 +2140,7 @@ function draw(){
  if(raw!=='tracking'&&raw!=='rank'){trackObserver?.disconnect();trackBox=trackRail=null;}
 if(!D)return;
 const mpSub={'masterplan-gantt':1,'masterplan-quarters':2,'masterplan-strategy':3};
-const ccSub={'content-mindmap':0,'content-clusters':1,'content-blog':2,'content-links':3};
+const ccSub={'content-mindmap':0,'content-actions':1,'content-clusters':1,'content-blog':1,'content-links':1};
 const moHash=/^monthly-(\d{4}-\d{2})$/.exec(raw);
 page=raw==='rank'?'tracking':(raw==='structure-actions'||raw==='structure-competitors')?'structure':moHash?'monthly':Object.hasOwn(mpSub,raw)?'masterplan':Object.hasOwn(ccSub,raw)?'content':Object.hasOwn(pages,raw)?raw:'overview';
 if(moHash&&moKey!==moHash[1]){moKey=moHash[1];}
@@ -2213,6 +2211,13 @@ if(b.id==='moReset'){moWeek=moOwner=moPrio=moStat=moQuery='';draw();return}
 if(b.id==='moCsv'){exportMonthlyCsv();return}
 if('ccTab' in d){ccTab=+d.ccTab;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');if(ccTab===0)mmNeedFit=true;draw();return}
 if(b.id==='ccCsv'){exportContentCsv();return}
+if(d.ccKpi){
+ if(d.ccKpi==='all'){ccTab=0;ccMmStatus='';mmNeedFit=true;draw();}
+ else if(d.ccKpi==='issues'){ccTab=0;ccMmStatus=ccMmStatus==='issues'?'':'issues';mmNeedFit=true;draw();}
+ else if(d.ccKpi==='actions'){ccTab=1;draw();}
+ else if(d.ccKpi==='comp'){ccTab=1;draw();setTimeout(()=>$('#ccCompSec')?.scrollIntoView({behavior:'smooth',block:'start'}),40);}
+ return;
+}
 if(d.ccMcl){
  ccMmCluster=d.ccMcl;
  if(ccMmCluster!=='all'&&CC_DATA?.clusters){
@@ -2220,42 +2225,35 @@ if(d.ccMcl){
   if(c){
    ccMmOpen.add('cl:'+c.id);
    (c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));
-   ccMmOpen.add('miss:'+c.id);
-   ccMmOpen.add('other:'+c.id);
+   ccMmOpen.add('miss:'+c.id);ccMmOpen.add('ideas:'+c.id);ccMmOpen.add('other:'+c.id);
   }
  }
  mmNeedFit=true;draw();return;
 }
+if('ccMst' in d){ccMmStatus=d.ccMst;mmNeedFit=true;draw();return}
 if(d.ccMtoggle){if(ccMmOpen.has(d.ccMtoggle))ccMmOpen.delete(d.ccMtoggle);else ccMmOpen.add(d.ccMtoggle);draw();return}
-if(b.id==='ccMmIssuesBtn'){ccMmIssues=!ccMmIssues;mmNeedFit=true;draw();return}
-if(b.id==='ccMmReset'){ccMmCluster='all';ccMmIssues=false;ccMmQuery='';ccMmOpen=new Set(['cl:thinkpad']);mmNeedFit=true;draw();return}
-if(b.id==='ccMmRootBtn'){ccMmCluster='all';ccMmIssues=false;ccMmQuery='';mmNeedFit=true;draw();return}
-if(b.id==='ccMmExpHub'&&CC_DATA?.clusters){CC_DATA.clusters.forEach(c=>ccMmOpen.add('cl:'+c.id));mmNeedFit=true;draw();return}
+if(b.id==='ccMmReset'){ccMmCluster='all';ccMmStatus='';ccMmQuery='';ccMmOpen=new Set(['cl:thinkpad','cl:chinh-hang','cl:dell-pro-2026']);mmNeedFit=true;draw();return}
+if(b.id==='ccMmRootBtn'){ccMmCluster='all';ccMmStatus='';ccMmQuery='';mmNeedFit=true;draw();return}
+if(b.id==='ccMmExpHub'&&CC_DATA?.clusters){CC_DATA.clusters.forEach(c=>{ccMmOpen.add('cl:'+c.id);ccMmOpen.add('ideas:'+c.id);});mmNeedFit=true;draw();return}
 if(b.id==='ccMmExpAll'&&CC_DATA?.clusters){
  const targets=ccMmCluster==='all'?CC_DATA.clusters:CC_DATA.clusters.filter(c=>c.id===ccMmCluster);
- targets.forEach(c=>{ccMmOpen.add('cl:'+c.id);(c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));ccMmOpen.add('miss:'+c.id);ccMmOpen.add('other:'+c.id);});
+ targets.forEach(c=>{ccMmOpen.add('cl:'+c.id);(c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));ccMmOpen.add('miss:'+c.id);ccMmOpen.add('ideas:'+c.id);ccMmOpen.add('other:'+c.id);});
  mmNeedFit=true;draw();return;
 }
 if(b.id==='ccMmCollapse'){ccMmOpen=new Set();if(ccMmCluster!=='all')ccMmOpen.add('cl:'+ccMmCluster);mmNeedFit=true;draw();return}
-if('ccPrio' in d){ccClPrio=d.ccPrio;draw();return}
-if(b.id==='ccClGapBtn'){ccClGap=!ccClGap;draw();return}
-if(b.id==='ccClReset'){ccClPrio='';ccClGap=false;ccClQuery='';draw();return}
-if(d.ccCluster){openContentClusterModal(d.ccCluster);return}
-if(d.ccJumpCl){$('#contentDialog')?.close?.();ccPostCluster=d.ccJumpCl;ccPostCat=ccPostFlag=ccPostQuery='';ccPostLim=50;ccTab=2;if(location.hash.startsWith('#content-'))history.replaceState(null,'','#content');draw();window.scrollTo(0,0);return}
-if(d.ccPost!=null){openContentPostModal(+d.ccPost);return}
-if(b.id==='ccPostReset'){ccPostCluster=ccPostCat=ccPostFlag=ccPostQuery='';ccPostSort='mod';ccPostLim=50;draw();return}
-if(b.id==='ccPostMore'){ccPostLim+=50;draw();return}
-if(d.ccLpreset){
- const pr=d.ccLpreset;ccLinkCluster=ccLinkType=ccLinkAuto=ccLinkIssue='';ccLinkLim=60;
- if(pr==='err')ccLinkIssue='err';
- else if(pr==='home')ccLinkIssue='home';
- else if(pr==='self')ccLinkIssue='self';
- else if(pr==='hub')ccLinkType='hub';
- else if(pr==='auto')ccLinkAuto='1';
- draw();return;
+if(d.ccFocusCl){
+ $('#contentDialog')?.close?.();
+ ccTab=0;ccMmCluster=d.ccFocusCl;ccMmStatus='';ccMmQuery='';
+ const c=(CC_DATA?.clusters||[]).find(x=>x.id===ccMmCluster);
+ if(c){ccMmOpen.add('cl:'+c.id);(c.hubs||[]).forEach(h=>ccMmOpen.add('hub:'+c.id+':'+h.path));ccMmOpen.add('miss:'+c.id);ccMmOpen.add('ideas:'+c.id);}
+ mmNeedFit=true;draw();window.scrollTo(0,0);return;
 }
-if(b.id==='ccLinkReset'){ccLinkCluster=ccLinkType=ccLinkAuto=ccLinkIssue=ccLinkQuery='';ccLinkLim=60;draw();return}
-if(b.id==='ccLinkMore'){ccLinkLim+=60;draw();return}
+if('ccAtype' in d){ccActType=d.ccAtype;draw();return}
+if(b.id==='ccActReset'){ccActType=ccActPrio=ccActCluster=ccActQuery='';draw();return}
+if(d.ccCluster){openContentClusterModal(d.ccCluster);return}
+if(d.ccPost!=null){openContentPostModal(+d.ccPost);return}
+if(b.id==='ccPostMore'){ccPostLim+=40;draw();return}
+if(b.id==='ccLinkMore'){ccLinkLim+=50;draw();return}
 if('stview' in d){stView=+d.stview;if((location.hash==='#structure-actions'&&stView!==1)||(location.hash==='#structure-competitors'&&stView!==2))history.replaceState(null,'','#structure');if(stView===0||stView===2)mmNeedFit=true;draw();return}
 if(d.liveKpi){
  if(d.liveKpi==='all'){liveActFilter='';liveIssuesOnly=false;}
@@ -2342,7 +2340,7 @@ if(b.id==='clear')reset();
 if(b.id==='resetWork'){taskGroup=deadline=owner=state='';planAlertOnly=false}
 if(b.id==='more'){limit+=50;let y=$('#results .scroll').scrollTop;listKeys();$('#results .scroll').scrollTop=y;return}
 draw()});
-document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='ccMmQuery'){ccMmQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#ccMmQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccClQuery'){ccClQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#ccClQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccPostQuery'){ccPostQuery=ev.target.value;ccPostLim=50;const pos=ev.target.selectionStart;draw();const inp=$('#ccPostQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccLinkQuery'){ccLinkQuery=ev.target.value;ccLinkLim=60;const pos=ev.target.selectionStart;draw();const inp=$('#ccLinkQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='moQuery'){moQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#moQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='cmdInput'){cmdQ=ev.target.value;cmdIdx=0;renderCmdList();return}if(ev.target.id==='ccMmQuery'){ccMmQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#ccMmQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccActQuery'){ccActQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#ccActQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccPostQuery'){ccPostQuery=ev.target.value;ccPostLim=30;const pos=ev.target.selectionStart;draw();const inp=$('#ccPostQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='ccLinkQuery'){ccLinkQuery=ev.target.value;ccLinkLim=40;const pos=ev.target.selectionStart;draw();const inp=$('#ccLinkQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='moQuery'){moQuery=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#moQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='mpSearch'){mpSearch=ev.target.value;const pos=ev.target.selectionStart;draw();const inp=$('#mpSearch');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='stQuery'){stQuery=ev.target.value;mmNeedFit=true;const pos=ev.target.selectionStart;draw();const inp=$('#stQuery');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch{}}return}if(ev.target.id==='fq'){fQuery=ev.target.value;list46()}if(ev.target.id==='tq'){tq=ev.target.value;renderTrack()}if(ev.target.id==='aioQ'){aiQ=ev.target.value;listAio()}if(ev.target.id==='search'){kw=ev.target.value;limit=50;listKeys()}});
 document.addEventListener('change',ev=>{
 if(ev.target.dataset?.moStatus){
  setMoTaskStatus(ev.target.dataset.moStatus,ev.target.value);
@@ -2356,6 +2354,12 @@ if(ev.target.dataset?.moGate){
 }
 if(ev.target.dataset?.mpStatus){
  setMpTaskStatus(ev.target.dataset.mpStatus,ev.target.value);
+ return;
+}
+if(ev.target.dataset?.ccActSt){
+ const id=ev.target.dataset.ccActSt,val=ev.target.value;
+ L.ccActionStatus=L.ccActionStatus||{};L.ccActionStatus[id]=val;
+ saveL();draw();showToast('Đã cập nhật Action '+id+' → '+val);
  return;
 }
 if(ev.target.dataset?.liveActSt){
@@ -2384,7 +2388,7 @@ if(ev.target.id==='trackSummary'||ev.target.id==='trackMeta'||ev.target.id==='tr
  else{trackSummary=ev.target.checked;trackLayout();}
  return
 }
-switch(ev.target.id){case 'ccPostCluster':ccPostCluster=v;ccPostLim=50;break;case 'ccPostCat':ccPostCat=v;ccPostLim=50;break;case 'ccPostFlag':ccPostFlag=v;ccPostLim=50;break;case 'ccPostSort':ccPostSort=v;break;case 'ccLinkCluster':ccLinkCluster=v;ccLinkLim=60;break;case 'ccLinkType':ccLinkType=v;ccLinkLim=60;break;case 'ccLinkAuto':ccLinkAuto=v;ccLinkLim=60;break;case 'ccLinkIssue':ccLinkIssue=v;ccLinkLim=60;break;case 'moOwnerSel':moOwner=v;break;case 'moPrioSel':moPrio=v;break;case 'moStatSel':moStat=v;break;case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stComp':stComp=v;mmNeedFit=true;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
+switch(ev.target.id){case 'ccActPrio':ccActPrio=v;break;case 'ccActCluster':ccActCluster=v;break;case 'ccPostCluster':ccPostCluster=v;ccPostLim=30;break;case 'ccPostFlag':ccPostFlag=v;ccPostLim=30;break;case 'ccLinkIssue':ccLinkIssue=v;ccLinkLim=40;break;case 'moOwnerSel':moOwner=v;break;case 'moPrioSel':moPrio=v;break;case 'moStatSel':moStat=v;break;case 'mpCat':mpCat=v;break;case 'mpPic':mpPic=v;break;case 'mpPrio':mpPrio=v;break;case 'mpStat':mpStat=v;break;case 'actPrio':actPrioFilter=v;break;case 'stComp':stComp=v;mmNeedFit=true;break;case 'stStatus':stStatus=v;stThinOnly=false;mmNeedFit=true;break;case 'stDecision':stDecision=v;mmNeedFit=true;break;case 'flag':keyFlag=v;break;case 'taskGroup':taskGroup=v;break;case 'fday':fDay=v;break;case 'fg':fGroup=v;break;case 'fs':fState=v;break;case 'fo':fOrder=v;break;case 'fbrand':fBrand=v;fGroup='';break;case 'gp':geoPeriod=v;break;case 'gkind':geoKind=v;break;case 'tc':tc=v;break;case 'tf':tf=v;break;case 'ts':ts=v;break;case 'tday':td=v;break;case 'aioMonth':aiMonth=+v;break;case 'aioFilter':aiFilter=v;break;case 'cluster':cluster=v;break;case 'tier':tier=v;break;case 'order':order=v;break;case 'month':focusMonth=+v;break;case 'state':state=v;break;case 'owner':owner=v;break;case 'deadline':deadline=v;break;default:return}limit=50;draw()});
 window.addEventListener('hashchange',()=>{if(page==='rank')reset();draw();window.scrollTo(0,0)});
 function stamp(s){$('#stamp').textContent=s+(D&&D.when?' · '+fullDate(D.when):'');$('#stamp').title=D?'Cập nhật lúc '+new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):''}
 async function get(url){
