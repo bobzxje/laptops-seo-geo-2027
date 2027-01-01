@@ -1255,3 +1255,103 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .mo-av:first-child{margin-left:0}
 
 .mo-cpic{font-size:12px;font-weight:600;color:#475569;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:54%}
+
+/* === Familiar Old-Sheet Styles: Tracking KPI Tabs/Overview, Roadmap 4 Phases & Plan 12 Tháng === */
+.tr-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;margin:0 0 14px;border-radius:12px;background:#e8f0f7;overflow-x:auto;max-width:100%;scrollbar-width:thin;scroll-snap-type:inline proximity}
+.tr-tabs [role="tab"]{position:relative;flex:0 0 auto;border:none;border-radius:9px;background:transparent;color:#334e68;font-size:13px;font-weight:600;padding:8px 15px;min-height:36px;scroll-snap-align:start;transition:background .15s,color .15s}
+.tr-tabs [role="tab"]:hover{background:#ffffff90;color:#0f294a}
+.tr-tabs [role="tab"][aria-selected="true"]{background:#fff;color:#075481;box-shadow:0 2px 6px rgba(15,41,74,.10)}
+.tr-tabs [role="tab"][aria-selected="true"]::after{content:"";position:absolute;inset:auto 12px 2px;border-block-end:2.5px solid #075481;border-radius:2px}
+.tag.type-cate{background:#e0f2fe;color:#0369a1;font-weight:600}
+.tag.type-prod{background:#f3e8ff;color:#6d28d9;font-weight:600}
+
+/* Compact period summary strip above Tracking KPI matrix */
+.tr-sum-strip{margin-top:10px;background:#fff;border:1px solid #e2e9f1;border-radius:13px;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 1px 2px rgba(15,41,66,.03)}
+.tr-sum-label{min-width:155px}
+.tr-sum-label b{display:block;font-size:12.5px;color:#0f294a}
+.tr-sum-label small{font-size:11.5px;color:#64748b}
+.tr-sum-scroll{flex:1;min-width:0;overflow-x:auto}
+.tr-sum-tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.tr-sum-tbl th,.tr-sum-tbl td{padding:5px 10px;text-align:center;border-bottom:1px solid #eef2f6;white-space:nowrap}
+.tr-sum-tbl th:first-child,.tr-sum-tbl td:first-child{text-align:left;min-width:74px;color:#334e68}
+.tr-sum-tbl thead th{background:#f8fafc;color:#475f78;font-weight:600;font-size:11.5px}
+.tr-sum-tbl th.now-h,.tr-sum-tbl td.now-c{background:#eff7fe;color:#075481}
+.tr-sum-tbl tbody tr:last-child td{border-bottom:0}
+.tr-sum-tbl td small{display:inline;color:#64748b;font-size:11px}
+
+/* Tổng quan KPI (Cate & Products) tables */
+.tr-ov-wrap{overflow:auto;max-inline-size:100%;border:1px solid #dce5ef;border-radius:12px;background:#fff;scrollbar-gutter:stable}
+.tr-ov-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tr-ov-tbl thead th{background:#f8fafc;color:#334e68;font-weight:600;font-size:12px;padding:9px 11px;border-bottom:1px solid #dce5ef;border-right:1px solid #eef2f6;text-align:center;white-space:nowrap}
+.tr-ov-tbl thead th:first-child{text-align:left}
+.tr-ov-tbl thead th.now-h{background:#eff7fe;color:#075481}
+.tr-ov-tbl thead th.q-cur{background:#ecfdf5;color:#047857}
+.tr-ov-tbl thead th.sub-h{font-size:11px;padding:5px 9px;background:#f1f5f9;color:#475569}
+.tr-ov-tbl td,.tr-ov-tbl tbody th{padding:8px 11px;border-bottom:1px solid #edf2f7;border-right:1px solid #f1f5f9;text-align:center;vertical-align:middle}
+.tr-ov-tbl td:first-child{text-align:left}
+.tr-ov-tbl td.now-c{background:#f5faff;color:#075481}
+.tr-ov-tbl td.q-cur{background:#f0fdf4;color:#047857;font-weight:600}
+.tr-ov-tbl tbody tr:last-child td,.tr-ov-tbl tbody tr:last-child th{border-bottom:0}
+.tr-ov-tbl td small,.tr-ov-tbl th small{display:block;font-size:11px;color:#64748b;font-weight:400}
+.tr-pct{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.tr-pct.ok{background:#dcfce7;color:#15803d}
+.tr-pct.warn{background:#fef3c7;color:#b45309}
+.tr-pct.low{background:#fee2e2;color:#b91c1c}
+.tr-pct.mute{background:#f1f5f9;color:#64748b}
+.tr-sec-row td{background:#edf4fb!important;color:#0c3b5e;font-weight:700;font-size:12px;letter-spacing:.02em;text-align:left!important;padding:8px 13px;border-top:1.5px solid #cbd9e8}
+.tr-br-cell{position:sticky;inset-inline-start:0;z-index:2;background:#fff;text-align:left!important;min-width:175px;border-right:1.5px solid #dce5ef!important;vertical-align:middle}
+.tr-br-h{position:sticky;inset-inline-start:0;z-index:3;background:#f8fafc!important;border-right:1.5px solid #dce5ef!important}
+.tr-top-lbl{font-weight:600;color:#475569;white-space:nowrap;background:#fafcff}
+.tr-top-row.grp-end td,.tr-top-row.grp-end th{border-bottom:1.5px solid #dbe5ef}
+.tr-act-cell{vertical-align:middle;white-space:nowrap}
+
+/* Master Plan: Roadmap 4 Giai đoạn table */
+.mp-rm4-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(680px,74dvh);border:1px solid #d5e2ee;border-radius:12px;background:#fff;scrollbar-gutter:stable}
+.mp-rm4-tbl{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.mp-rm4-tbl thead{position:sticky;inset-block-start:0;z-index:5}
+.mp-rm4-tbl thead th{background:#0f294a;color:#fff;font-size:11.5px;font-weight:600;padding:8px 7px;border-right:1px solid rgba(255,255,255,.12);text-align:center;white-space:nowrap}
+.mp-rm4-tbl thead th.is-now{background:#0369a1}
+.mp-rm4-tbl th.rm-c1,.mp-rm4-tbl td.rm-c1{position:sticky;inset-inline-start:0;z-index:3;width:36px;min-width:36px;text-align:center}
+.mp-rm4-tbl th.rm-c2,.mp-rm4-tbl td.rm-c2{position:sticky;inset-inline-start:36px;z-index:3;min-width:142px;max-width:165px;text-align:left}
+.mp-rm4-tbl th.rm-c3,.mp-rm4-tbl td.rm-c3{position:sticky;inset-inline-start:178px;z-index:3;min-width:210px;max-width:240px;text-align:left;box-shadow:2px 0 4px rgba(15,23,42,.06)}
+.mp-rm4-tbl thead th.rm-c1,.mp-rm4-tbl thead th.rm-c2,.mp-rm4-tbl thead th.rm-c3{z-index:7;background:#0a1e38}
+.mp-rm4-tbl td{padding:7px 8px;border-bottom:1px solid #eef2f6;border-right:1px solid #f1f5f9;background:#fff;vertical-align:middle}
+.mp-rm4-tbl td.rm-c4{min-width:230px;max-width:290px;color:#475569;line-height:1.4;white-space:normal}
+.mp-rm4-tbl .rm-pic{display:block;font-size:11px;color:#64748b;margin-top:2px}
+.mp-rm4-tbl tbody tr:hover td{background:#f5faff}
+.mp-rm4-phase td{background:#edf4fb!important;color:#0c3b5e;font-weight:700;font-size:12.5px;padding:8px 12px;border-top:1.5px solid #cbd9e8}
+.mp-rm4-phase td small{display:inline-block;margin-left:10px;font-weight:600;color:#0369a1;font-size:11.5px}
+.mp-rm4-tbl td.rm-chk{text-align:center;white-space:nowrap}
+.rm-chk-btn{min-height:26px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid transparent;cursor:pointer;box-shadow:none}
+.rm-chk-btn.ok{background:#dcfce7;border-color:#86efac;color:#15803d}
+.rm-chk-btn.prog{background:#fef3c7;border-color:#fcd34d;color:#b45309}
+.rm-chk-btn.idle{background:#f1f5f9;border-color:#e2e8f0;color:#64748b}
+.mp-rm4-tbl td.rm-m{min-width:58px;text-align:center;padding:4px 3px}
+.rm-pill{display:inline-block;padding:2px 6px;border-radius:6px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.rm-pill.p1{background:#dbeafe;color:#1e40af}
+.rm-pill.p2{background:#ccfbf1;color:#0f766e}
+.rm-pill.p3{background:#ede9fe;color:#5b21b6}
+.rm-pill.p4{background:#ffedd5;color:#9a3412}
+.rm-pill.done{background:#dcfce7;color:#15803d}
+
+/* Master Plan: Plan 12 tháng Matrix (Brand | Cate | Tổng key | T1..T12) */
+.mp-p12-wrap{overflow:auto;max-inline-size:100%;border:1px solid #d5e2ee;border-radius:12px;background:#fff;scrollbar-gutter:stable}
+.mp-p12-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mp-p12-tbl thead th{background:#f8fafc;color:#334e68;font-size:12px;font-weight:600;padding:9px 8px;border-bottom:1px solid #dce5ef;border-right:1px solid #eef2f6;text-align:center;white-space:nowrap}
+.mp-p12-tbl thead th:nth-child(1),.mp-p12-tbl thead th:nth-child(2){text-align:left}
+.mp-p12-tbl td{padding:8px 8px;border-bottom:1px solid #eef2f6;border-right:1px solid #f1f5f9;text-align:center;vertical-align:middle}
+.mp-p12-tbl td:nth-child(1),.mp-p12-tbl td.p12-cate{text-align:left}
+.mp-p12-tbl td.p12-cate{min-width:190px}
+.mp-p12-tbl td.p12-cate small{display:block;font-size:11px;color:#64748b;margin-top:2px}
+.mp-p12-tbl td.p12-tot{background:#f8fafc;color:#0f294a}
+.mp-p12-tbl td.p12-hit{background:#e0f2fe;color:#0369a1;font-weight:700}
+.mp-p12-tbl td.p12-zero{background:#f1f5f9;color:#64748b}
+.mp-p12-tbl td.p12-dash{color:#cbd5e1}
+.mp-p12-tbl td.p12-live{white-space:nowrap;background:#f0fdf4;color:#047857}
+.mp-p12-tbl td.p12-live small{display:inline;color:#475569;font-size:11px}
+.mp-p12-tbl td.p12-sv{text-align:right;white-space:nowrap;color:#334e68}
+.mp-p12-tbl tr.p12-foot td{background:#edf4fb;border-top:1.5px solid #cbd9e8;border-bottom:0;color:#0c3b5e}
+@media(max-width:740px){
+ .mp-rm4-tbl th.rm-c2,.mp-rm4-tbl td.rm-c2,.mp-rm4-tbl th.rm-c3,.mp-rm4-tbl td.rm-c3{position:static;box-shadow:none}
+ .tr-br-cell,.tr-br-h{position:static}
+}
