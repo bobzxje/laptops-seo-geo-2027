@@ -5,3 +5,5 @@ node_modules/
 .env
 .netlify/
 *.lock
+__pycache__/
+*.pyc

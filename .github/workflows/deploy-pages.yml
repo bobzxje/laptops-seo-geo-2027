@@ -3,6 +3,13 @@ name: Deploy LAPTOPS.VN Dashboard to GitHub Pages
 on:
   push:
     branches: ["main"]
+  workflow_run:
+    workflows:
+      - "Auto Crawl Content & Internal Links"
+      - "Auto Daily Stock & Technical Metrics"
+      - "Auto Daily FastGEO Sync (SEO + AIO + GEO Prompts)"
+    types: [completed]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -16,10 +23,13 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
