@@ -7,21 +7,21 @@ const fmAioShort=v=>FM_T?FM_T.aioShort(v):String(v||'Chưa đo');
 const fmTaskSt=v=>FM_T?FM_T.taskStatusLabel(v):String(v||'Chưa triển khai');
 const fmCann=v=>FM_T?FM_T.cannTypeLabel(v):String(v||'Từ khóa lên sai URL');
 const pages=FM_T?FM_T.PAGES:{overview:'Tổng quan',tracking:'Tracking KPI',structure:'Cấu trúc web',content:'Topic Cluster',share:'Thị phần',ai:'GEO',aioKeys:'AI Overviews',masterplan:'Roadmap SEO',monthly:'Plan SEO tháng',plan:'Action Plan',report:'Kinh doanh',year:'Ngân sách'};
-const ico=(d,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const ico=(d,w=16)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const navIcons={
  overview:ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
  kpi46:ico('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),
  tracking:ico('<path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/>'),
  clusters:ico('<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>'),
  structure:ico('<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h4.5c2 0 2-7 4.5-7M12 12c2 0 2 7 4.5 7"/>'),
- content:ico('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M10 13a2 2 0 0 0 2.83 0l1.17-1.17a2 2 0 0 0-2.83-2.83l-.59.58"/><path d="M14 15a2 2 0 0 0-2.83 0L10 16.17a2 2 0 0 0 2.83 2.83l.59-.58"/>'),
+ content:ico('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>'),
  share:ico('<path d="M21 12A9 9 0 1 1 12 3v9Z"/><path d="M21 12h-9V3a9 9 0 0 1 9 9Z"/>'),
- ai:ico('<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>'),
+ ai:ico('<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/>'),
  aioKeys:ico('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
- masterplan:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h5M11 17h6"/>'),
+ masterplan:ico('<path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/>'),
  monthly:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M9 15l2 2 4-4"/>'),
  report:ico('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx=".6"/><rect x="12" y="8" width="3" height="10" rx=".6"/><rect x="17" y="5" width="3" height="13" rx=".6"/>'),
- plan:ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/>'),
+ plan:ico('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
  year:ico('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h.01M2 10h20"/>')
 };
 const navGroups=[
@@ -1272,9 +1272,23 @@ function toggleSidebar(){
  syncSidebar();
 }
 function closeMobSidebar(){if(sbMobOpen){sbMobOpen=false;syncSidebar();}}
+function moSidebarDueCount(){
+ if(!MO_DATA||MO_DATA.error)return 0;
+ const key=MO_DATA.currentMonthKey||moKey;
+ const plan=getMonthPlan(key);if(!plan)return 0;
+ const km=mpLiveKpiMap();
+ return getMonthlyTasks(key).filter(t=>{
+  const dl=moDeadlineInfo(t,getMoTaskStatus(t,km),plan);
+  return dl.state==='overdue'||dl.state==='soon';
+ }).length;
+}
 function renderNav(){
  const nav=$('#nav');if(!nav)return;
- nav.innerHTML=navGroups.map(g=>'<div class="sb-group g-'+(g.tone||'blue')+'"><div class="sb-ghead" title="'+e(g.label)+'"><span class="sb-gdot" aria-hidden="true"></span><span class="sb-glabel">'+e(g.label)+'</span></div><div class="sb-items">'+g.keys.map(k=>'<a href="#'+k+'" title="'+e(pages[k])+'" class="'+(page===k?'active':'')+'"'+(page===k?' aria-current="page"':'')+'><span class="sb-ico">'+(navIcons[k]||'')+'</span><span class="sb-label">'+e(pages[k])+'</span></a>').join('')+'</div></div>').join('');
+ const moDue=moSidebarDueCount();
+ nav.innerHTML=navGroups.map(g=>'<div class="sb-group g-'+(g.tone||'blue')+'"><div class="sb-ghead" title="'+e(g.label)+'"><span class="sb-glabel">'+e(g.label)+'</span></div><div class="sb-items">'+g.keys.map(k=>{
+  const pill=k==='monthly'&&moDue?'<span class="sb-pill" title="'+moDue+' hạng mục sắp đến hạn hoặc quá hạn">'+moDue+'</span>':'';
+  return '<a href="#'+k+'" title="'+e(pages[k])+'" class="'+(page===k?'active':'')+'"'+(page===k?' aria-current="page"':'')+'><span class="sb-ico">'+(navIcons[k]||'')+'</span><span class="sb-label">'+e(pages[k])+'</span>'+pill+'</a>';
+ }).join('')+'</div></div>').join('');
  if($('#topTitle'))$('#topTitle').textContent=pages[page]||'Tổng quan';
  document.querySelectorAll('#globalQ button[data-q]').forEach(btn=>btn.classList.toggle('on',+btn.dataset.q===quarter));
  syncSidebar();
@@ -2347,7 +2361,7 @@ async function ensureMonthlyData(){
   MO_DATA=await res.json();
   if(!/^monthly-\d{4}-\d{2}$/.test(location.hash.slice(1))&&MO_DATA?.currentMonthKey)moKey=MO_DATA.currentMonthKey;
  }catch{MO_DATA={error:true};}
- finally{MO_LOADING=false;if(page==='monthly')draw();}
+ finally{MO_LOADING=false;renderNav();if(page==='monthly')draw();}
 }
 function getMonthPlan(key){
  if(MO_DATA?.plans?.[key])return MO_DATA.plans[key];
@@ -3712,7 +3726,7 @@ announceLoad('Đang đồng bộ dữ liệu báo cáo');
 try{
 if(!D){try{LAST_SOURCE='static';await get('report.json')}catch{}}
 stamp('Đang đồng bộ');LAST_SOURCE='live';await get(api);stamp('Đã đồng bộ');renderKpiFooter();
-renderTopAlerts();renderHealthPill();
+renderTopAlerts();renderHealthPill();if(!MO_DATA&&!MO_LOADING)ensureMonthlyData();
 }catch{stamp('Bản lưu chưa đồng bộ');if(!D)view.innerHTML=errorState('Không thể tải dữ liệu báo cáo','Kiểm tra kết nối mạng hoặc thử tải lại trang.');}
 finally{loading=false;announceLoad('');if(rb){rb.disabled=false;rb.classList.remove('is-spinning');}}}
 refresh();
