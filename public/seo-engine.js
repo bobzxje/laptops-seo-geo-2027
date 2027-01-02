@@ -521,14 +521,14 @@
 
    // Safe, evidence-based action (NEVER suggest 301 redirect without proof!)
    let action='';
-   let owner='Content / SEO';
+   let owner='Đức Anh';
    if(isBlogVsCommercial){
     action='Kiểm tra Google Search Console (Truy vấn và Trang) cho cả 2 URL; bổ sung Internal Link đúng anchor từ bài '+luPath+' về URL đích '+tuPath+' và tối ưu On-page SEO cho trang đích (chưa thực hiện redirect khi chưa đủ bằng chứng).';
    }else if(isParentChildOverlap){
     action='Kiểm tra Google Search Console phân tách truy vấn giữa '+luPath+' và '+tuPath+'; làm rõ H1, nội dung theo dòng máy và bổ sung Internal Link từ danh mục cha sang danh mục con đích.';
    }else if(lType==='Products'&&tType==='Cate'){
     action='Kiểm tra danh mục đích '+tuPath+' đã có đủ sản phẩm và được index ổn định chưa; tăng liên kết breadcrumb và Internal Link từ trang sản phẩm về danh mục đích.';
-    owner='Content, Dev';
+    owner='Đức Anh';
    }else{
     action='Đối chiếu Google Search Console và Search Intent thực tế của từ khóa trước khi tối ưu lại trang đích hoặc điều chỉnh URL đích trong bảng Tracking KPI.';
    }

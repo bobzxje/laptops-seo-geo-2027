@@ -742,7 +742,7 @@ def main():
                     "url": post["url"],
                     "issue": f"Anchor \"{ln['anchor']}\" đang trỏ URL cũ {to_path} (HTTP {ln['http']})",
                     "after": f"Đổi link trực tiếp về {redir_path or cl['pillarHub'].replace('https://laptops.vn','')} (bỏ bước 301)",
-                    "owner": "Content",
+                    "owner": "Đức Anh",
                 })
                 act_seq += 1
 
@@ -780,7 +780,7 @@ def main():
                 "url": post["url"],
                 "issue": "Chỉ trỏ Trang chủ, chưa có link về Hub cụm" if links_to_home else "Bài viết chưa trỏ internal link nào về Hub của cụm",
                 "after": f"Thêm 1–2 link ngữ cảnh tự nhiên về {cl['pillarHub'].replace('https://laptops.vn','')} trong 300 từ đầu hoặc đoạn kết",
-                "owner": "Content",
+                "owner": "Đức Anh",
             })
             act_seq += 1
         if post["cluster"] != "tech-tips" and links_to_home and not links_to_own_hub:
@@ -919,7 +919,7 @@ def main():
                         "url": h,
                         "issue": f"Thuộc cụm {cl['name']} ({cl['priority']}) nhưng hiện 0 bài blog trỏ internal link tới",
                         "after": f"Gắn 3–5 internal link từ các bài cùng cụm {cl['short']} trỏ về {h_path}",
-                        "owner": "Content",
+                        "owner": "Đức Anh",
                     })
                     act_seq += 1
             hub_breakdown.append({
@@ -962,7 +962,7 @@ def main():
                 "url": cl["pillarHub"],
                 "issue": " ; ".join(reasons) or "Thiếu bài vệ tinh nghiêm trọng so với đối thủ & mục tiêu 2027",
                 "after": f"Triển khai ngay {min(gap_needed, len(cl['ideas']))} bài ưu tiên P0 và trỏ link về {cl['pillarHub'].replace('https://laptops.vn','')}",
-                "owner": "Content",
+                "owner": "Đức Anh",
             })
             act_seq += 1
         elif missing_hub > 0 or redir_posts > 0 or broken_posts > 0 or (zero_hubs > 0 and cl["priority"] in ("P0", "P1")) or gap_needed >= 5:
