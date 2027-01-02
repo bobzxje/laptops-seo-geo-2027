@@ -2194,7 +2194,7 @@ function masterPlanView(){
  return '<div class="mp-wrap">'+head+kpis+tabBar+'<div role="tabpanel" aria-labelledby="mpTab'+mpTab+'">'+body+'</div></div>';
 }
 // === Rolling Monthly Plan Module (#monthly) — FAST Marketing Agency Standard ===
-let MO_DATA=null,MO_LOADING=false,moKey='2027-01',moLayout='table',moWeek='',moStage='',moOwner='',moPrio='',moStat='',moQuery='',moDueOnly=false,moRevOpen=false;
+let MO_DATA=null,MO_LOADING=false,moKey='2027-01',moLayout='table',moWeek='',moStage='',moOwner='',moPrio='',moStat='',moQuery='',moDueOnly=false,moRevOpen=false,moOpenGroups=new Set();
 const MO_STAGES=['Technical SEO','On-page','Entity / On-page','Content','Internal Link','Off-page','GEO / AI','Vận hành'];
 const MO_OUT_SHORT={hub:'Hub',sku:'SKU',content:'Content',ilink:'Internal Link',pr:'PR',video:'Video',tech:'Technical SEO'};
 const moNormSt=s=>{
@@ -2342,7 +2342,7 @@ async function ensureMonthlyData(){
  if(MO_DATA||MO_LOADING)return;
  MO_LOADING=true;
  try{
-  const res=await fetch('monthly-plans.json?v=20270102-1350',{cache:'no-store'});
+  const res=await fetch('monthly-plans.json?v=20270102-1418',{cache:'no-store'});
   if(!res.ok)throw Error('monthly');
   MO_DATA=await res.json();
   if(!/^monthly-\d{4}-\d{2}$/.test(location.hash.slice(1))&&MO_DATA?.currentMonthKey)moKey=MO_DATA.currentMonthKey;
@@ -2454,6 +2454,45 @@ function exportMonthlyCsv(){
  });
  export27(rows);
 }
+function buildMoPlanGroups(plan,filteredStates){
+ const byId=new Map(filteredStates.map(x=>[x.t.id,x]));
+ const used=new Set();
+ const out=[];
+ const prioRank=p=>p==='P0'?0:p==='P1'?1:2;
+ const fmtOwners=items=>{
+  const names=[];
+  items.forEach(x=>String(x.t.owner||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(o=>{if(!names.includes(o))names.push(o);}));
+  return names.length<=3?names.join(', '):names.slice(0,2).join(', ')+' +'+(names.length-2);
+ };
+ (plan?.groups||[]).forEach(g=>{
+  const items=(g.taskIds||[]).map(id=>byId.get(id)).filter(Boolean);
+  if(!items.length)return;
+  items.forEach(x=>used.add(x.t.id));
+  if(items.length===1&&(g.taskIds||[]).length===1){
+   out.push({isGroup:false,item:items[0]});
+   return;
+  }
+  const weeks=items.map(x=>Number(x.t.week)||1);
+  const wMin=Math.min(...weeks),wMax=Math.max(...weeks);
+  const doneCnt=items.filter(x=>x.st==='Done').length;
+  const openItems=items.filter(x=>x.st!=='Done');
+  const prioPool=openItems.length?openItems:items;
+  const prio=prioPool.slice().sort((a,b)=>prioRank(a.t.prio)-prioRank(b.t.prio))[0].t.prio;
+  const groupSt=doneCnt===items.length?'Done':items.some(x=>x.st==='Pending')?'Pending':(items.some(x=>x.st==='Đang triển khai')||doneCnt>0)?'Đang triển khai':'Chưa làm';
+  const datedOpen=openItems.map(x=>({x,dt:moParseDue(x.t.due,plan)})).sort((a,b)=>(a.dt?a.dt.getTime():9e15)-(b.dt?b.dt.getTime():9e15));
+  const lead=datedOpen[0]?.x||items[items.length-1];
+  const dlPool=openItems.filter(x=>x.dl.state==='overdue'||x.dl.state==='soon').sort((a,b)=>(a.dl.daysLeft??999)-(b.dl.daysLeft??999));
+  const urgentDl=dlPool[0]?.dl||lead.dl;
+  out.push({
+   isGroup:true,id:g.id,title:g.title,stage:g.stage||items[0].stage,
+   wMin,wMax,wkLabel:wMin===wMax?'W'+wMin:'W'+wMin+'–W'+wMax,
+   prio,owner:fmtOwners(items),due:lead.t.due,dl:urgentDl,st:groupSt,
+   doneCnt,totalCnt:items.length,items
+  });
+ });
+ filteredStates.forEach(x=>{if(!used.has(x.t.id))out.push({isGroup:false,item:x});});
+ return out;
+}
 function monthlyPlanView(){
  if(!MO_DATA){ensureMonthlyData();return skeletonHtml('Đang tải Plan SEO tháng...');}
  if(MO_DATA.error){return title('Plan SEO tháng','')+errorState('Không tải được monthly-plans.json','Vui lòng thử tải lại.');}
@@ -2558,6 +2597,8 @@ function monthlyPlanView(){
  // === SECTION 2: BẢNG KẾ HOẠCH THÁNG (Primary Centerpiece, 1-line shortTitle, zero inner vertical scroll) ===
  const ownerNames=['Content','Dev','Thi','Đức Anh','Hồng','Anh Tuấn','Showroom'];
  const stagesInPlan=[...new Set(allTasks.map(moStageOf))];
+ const grpTitleByTask=new Map();
+ (plan.groups||[]).forEach(g=>(g.taskIds||[]).forEach(id=>grpTitleByTask.set(id,g.title)));
  const filteredStates=taskStates.filter(({t,st,dl,stage})=>{
   if(moWeek&&String(t.week)!==String(moWeek))return false;
   if(moStage&&stage!==moStage)return false;
@@ -2565,7 +2606,7 @@ function monthlyPlanView(){
   if(moPrio&&t.prio!==moPrio)return false;
   if(moStat&&st!==moStat)return false;
   if(moDueOnly&&dl.state!=='overdue'&&dl.state!=='soon')return false;
-  if(moQuery&&!norm([t.id,t.title,t.shortTitle,stage,t.cat,t.owner,t.deliverable,t.kpiId,t.url].join(' ')).includes(norm(moQuery)))return false;
+  if(moQuery&&!norm([t.id,t.title,t.shortTitle,grpTitleByTask.get(t.id)||'',stage,t.cat,t.owner,t.deliverable,t.kpiId,t.url].join(' ')).includes(norm(moQuery)))return false;
   return true;
  });
  const moFltCnt=[moStage,moOwner,moPrio,moStat].filter(Boolean).length;
@@ -2573,6 +2614,11 @@ function monthlyPlanView(){
  const dueBtnHtml=dueAlertCnt?'<button type="button" class="btn-ghost sm mo-due-filter-btn" id="moDueBtn" aria-pressed="'+moDueOnly+'">'+(overdueCnt?'Quá hạn &amp; Sắp đến hạn':'Sắp đến hạn')+' ('+dueAlertCnt+')</button>':'';
  const hasAnyFilter=!!(moWeek||moFltCnt||moDueOnly||moQuery);
  const isTimeline=moLayout==='timeline'||moLayout==='board';
+ const groupedEntries=buildMoPlanGroups(plan,filteredStates);
+ const autoExpand=!!(moQuery||moDueOnly||moStat);
+ const metaCountTxt=groupedEntries.some(x=>x.isGroup)
+  ?(groupedEntries.length+' nhóm ('+filteredStates.length+'/'+allTasks.length+' việc)')
+  :(filteredStates.length+'/'+allTasks.length+' hạng mục');
  const toolbar='<div class="ap-bar mp-toolbar mo-toolbar">'+
   '<div class="mp-pill-group" role="group" aria-label="Lọc theo tuần">'+[['','Tất cả'],['1','W1'],['2','W2'],['3','W3'],['4','W4']].map(([v,lb])=>'<button type="button" data-mo-wk="'+v+'" class="'+(moWeek===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+
   dueBtnHtml+
@@ -2580,7 +2626,7 @@ function monthlyPlanView(){
   apPop('moFilterPop','Bộ lọc',moPopBody,moFltCnt)+
   (hasAnyFilter?'<button type="button" class="ap-clear" id="moResetInline">Xóa lọc</button>':'')+
   '<div class="mp-pill-group" role="group" aria-label="Chế độ xem" style="margin-left:auto"><button type="button" data-mo-layout="table" class="'+(!isTimeline?'on':'')+'">Bảng kế hoạch</button><button type="button" data-mo-layout="timeline" class="'+(isTimeline?'on':'')+'">Timeline 4 tuần</button></div>'+
-  '<span class="ap-meta">'+filteredStates.length+'/'+allTasks.length+' hạng mục</span></div>';
+  '<span class="ap-meta">'+e(metaCountTxt)+'</span></div>';
 
  const stOpts=['Chưa làm','Đang triển khai','Pending','Done'];
  const fmtDueFull=d=>{
@@ -2591,43 +2637,75 @@ function monthlyPlanView(){
  };
  const stageTone=st=>/geo|ai/i.test(st)?'purple':/technical|cấu trúc/i.test(st)?'orange':/entity/i.test(st)?'green':/on-page|content|internal/i.test(st)?'blue':'gray';
 
+ const renderTaskRow=({t,st,dl,stage},isSub=false)=>{
+  const rowCls=[isSub?'mo-sub-row':'',dl.state==='overdue'?'is-overdue':dl.state==='soon'?'is-due-soon':st==='Done'?'is-done-row':''].filter(Boolean).join(' ');
+  const pCls=t.prio==='P0'?'red':t.prio==='P1'?'orange':'blue';
+  const shortLabel=t.shortTitle||t.title;
+  const dueFlag=(dl.state==='overdue'||dl.state==='soon')?' <span class="mo-due-flag '+dl.cls+'">'+e(dl.label)+'</span>':'';
+  const statusSel='<select class="status-pick '+moStatusPickCls(st)+'" aria-label="Trạng thái '+escapeText(shortLabel)+'" data-mo-status="'+escapeText(t.id)+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===st?' selected':'')+'>'+e(moStatusLabel(o))+'</option>').join('')+'</select>';
+  return '<tr'+(rowCls?' class="'+rowCls+'"':'')+'>'+
+   '<td class="mo-plan-wk">W'+t.week+'</td>'+
+   '<td>'+(isSub?'<span class="muted" style="font-size:12px">'+e(t.cat)+'</span>':'<span class="mo-stg-txt tone-'+stageTone(stage)+'"><i class="mo-stg-dot" aria-hidden="true"></i>'+e(stage)+'</span>')+'</td>'+
+   '<td>'+(isSub?'<span class="mo-sub-dot" aria-hidden="true">└</span>':'')+'<button type="button" class="mo-plan-title-btn" data-mo-task="'+escapeText(t.id)+'" title="'+escapeText(t.title)+'">'+e(shortLabel)+'</button></td>'+
+   '<td><span class="mo-prio-tag '+pCls+'">'+e(t.prio)+'</span></td>'+
+   '<td>'+e(t.owner)+'</td>'+
+   '<td class="mo-due-cell"><span>'+e(fmtDueFull(t.due))+'</span>'+dueFlag+'</td>'+
+   '<td>'+statusSel+'</td>'+
+  '</tr>';
+ };
+
  let planContent='';
  if(!isTimeline){
-  const pgMo=paginate('moTable',filteredStates,12,'hạng mục',[12,25,'all']);
-  const trRows=pgMo.slice.length?pgMo.slice.map(({t,st,dl,stage})=>{
-   const rowCls=dl.state==='overdue'?'is-overdue':dl.state==='soon'?'is-due-soon':st==='Done'?'is-done-row':'';
-   const pCls=t.prio==='P0'?'red':t.prio==='P1'?'orange':'blue';
-   const shortLabel=t.shortTitle||t.title;
-   const dueFlag=(dl.state==='overdue'||dl.state==='soon')?' <span class="mo-due-flag '+dl.cls+'">'+e(dl.label)+'</span>':'';
-   const statusSel='<select class="status-pick '+moStatusPickCls(st)+'" aria-label="Trạng thái '+escapeText(shortLabel)+'" data-mo-status="'+escapeText(t.id)+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===st?' selected':'')+'>'+e(moStatusLabel(o))+'</option>').join('')+'</select>';
-   return '<tr'+(rowCls?' class="'+rowCls+'"':'')+'>'+
-    '<td class="mo-plan-wk">W'+t.week+'</td>'+
-    '<td><span class="mo-stg-txt tone-'+stageTone(stage)+'"><i class="mo-stg-dot" aria-hidden="true"></i>'+e(stage)+'</span></td>'+
-    '<td><button type="button" class="mo-plan-title-btn" data-mo-task="'+escapeText(t.id)+'" title="'+escapeText(t.title)+'">'+e(shortLabel)+'</button></td>'+
-    '<td><span class="mo-prio-tag '+pCls+'">'+e(t.prio)+'</span></td>'+
-    '<td>'+e(t.owner)+'</td>'+
-    '<td class="mo-due-cell"><span>'+e(fmtDueFull(t.due))+'</span>'+dueFlag+'</td>'+
-    '<td>'+statusSel+'</td>'+
+  const pgMo=paginate('moTable',groupedEntries,12,'nhóm',[12,25,'all']);
+  const trRows=pgMo.slice.length?pgMo.slice.map(entry=>{
+   if(!entry.isGroup)return renderTaskRow(entry.item,false);
+   const g=entry;
+   const isOpen=autoExpand||moOpenGroups.has(g.id);
+   const rowCls=['mo-grp-row',isOpen?'is-open':'',g.dl.state==='overdue'?'is-overdue':g.dl.state==='soon'?'is-due-soon':g.st==='Done'?'is-done-row':''].filter(Boolean).join(' ');
+   const pCls=g.prio==='P0'?'red':g.prio==='P1'?'orange':'blue';
+   const dueFlag=(g.dl.state==='overdue'||g.dl.state==='soon')?' <span class="mo-due-flag '+g.dl.cls+'">'+e(g.dl.label)+'</span>':'';
+   const cntTxt=g.doneCnt?g.doneCnt+'/'+g.totalCnt+' việc':g.totalCnt+' việc';
+   const headRow='<tr class="'+rowCls+'">'+
+    '<td class="mo-plan-wk">'+e(g.wkLabel)+'</td>'+
+    '<td><span class="mo-stg-txt tone-'+stageTone(g.stage)+'"><i class="mo-stg-dot" aria-hidden="true"></i>'+e(g.stage)+'</span></td>'+
+    '<td><button type="button" class="mo-grp-btn" data-mo-group="'+escapeText(g.id)+'" aria-expanded="'+isOpen+'"><span class="mo-grp-chev" aria-hidden="true">▸</span><span>'+e(g.title)+'</span><span class="mo-grp-cnt">'+e(cntTxt)+'</span></button></td>'+
+    '<td><span class="mo-prio-tag '+pCls+'">'+e(g.prio)+'</span></td>'+
+    '<td>'+e(g.owner)+'</td>'+
+    '<td class="mo-due-cell"><span>'+e(fmtDueFull(g.due))+'</span>'+dueFlag+'</td>'+
+    '<td><span class="mo-grp-st '+moStatusPickCls(g.st)+'">'+e(moStatusLabel(g.st))+'</span></td>'+
    '</tr>';
+   return isOpen?(headRow+g.items.map(it=>renderTaskRow(it,true)).join('')):headRow;
   }).join(''):'<tr><td colspan="7">Không có hạng mục nào khớp bộ lọc hiện tại.</td></tr>';
   planContent='<div class="scroll mo-no-vscroll" tabindex="0" role="region" aria-label="Bảng kế hoạch SEO tháng"><table class="compact mo-plan-tbl"><thead><tr><th>Tuần</th><th>Giai đoạn</th><th>Hạng mục triển khai</th><th>Ưu tiên</th><th>PIC</th><th>Timeline</th><th>Trạng thái</th></tr></thead><tbody>'+trRows+'</tbody></table></div>'+pgMo.html;
  }else{
-  // Compact 4-Week Timeline / Gantt (replaces 22-card Kanban)
+  // Compact 4-Week Timeline / Gantt (grouped multi-week bars + click-to-expand sub-tasks)
   const wks=plan.weeks||[{w:1,code:'Tuần 1',range:'01–07',theme:''},{w:2,code:'Tuần 2',range:'08–15',theme:''},{w:3,code:'Tuần 3',range:'16–23',theme:''},{w:4,code:'Tuần 4',range:'24–31',theme:''}];
   const wkColsHtml=wks.map(wk=>{
    const wItems=filteredStates.filter(x=>x.t.week===wk.w);
    const wDone=wItems.filter(x=>x.st==='Done').length;
    return '<div class="mo-gt-wh" title="'+escapeText(wk.theme||'')+'"><b>'+e(wk.code)+'</b><small>'+e(wk.range)+' ('+wDone+'/'+wItems.length+')</small></div>';
   }).join('');
-  const ganttRowsHtml=filteredStates.length?filteredStates.map(({t,st,dl,stage})=>{
+  const renderGanttSub=({t,st,dl,stage},isSub=false)=>{
    const shortLabel=t.shortTitle||t.title;
    const barTone=st==='Done'?'done':dl.state==='overdue'?'over':(dl.state==='soon'||st==='Pending')?'warn':st==='Đang triển khai'?'prog':'idle';
    const barText=st==='Done'?'Hoàn thành':(dl.state==='overdue'||dl.state==='soon')?dl.label:st==='Pending'?'Chờ duyệt':st==='Đang triển khai'?'Đang làm':e(t.due);
    const wkIdx=Math.max(1,Math.min(4,Number(t.week)||1));
-   return '<div class="mo-gt-row">'+
-    '<div class="mo-gt-label"><span class="mo-stg-dot tone-'+stageTone(stage)+'" title="'+escapeText(stage)+'" aria-hidden="true"></span><button type="button" class="mo-gt-title" data-mo-task="'+escapeText(t.id)+'" title="'+escapeText(t.title)+'">'+e(shortLabel)+'</button><span class="mo-gt-pic">'+e(t.owner)+'</span></div>'+
+   return '<div class="mo-gt-row'+(isSub?' is-sub':'')+'">'+
+    '<div class="mo-gt-label">'+(isSub?'<span class="mo-sub-dot" aria-hidden="true">└</span>':'<span class="mo-stg-dot tone-'+stageTone(stage)+'" title="'+escapeText(stage)+'" aria-hidden="true"></span>')+'<button type="button" class="mo-gt-title" data-mo-task="'+escapeText(t.id)+'" title="'+escapeText(t.title)+'">'+e(shortLabel)+'</button><span class="mo-gt-pic">'+e(t.owner)+'</span></div>'+
     '<div class="mo-gt-track"><button type="button" class="mo-gt-bar '+barTone+'" style="grid-column:'+wkIdx+'" data-mo-task="'+escapeText(t.id)+'" title="'+escapeText(t.id+' — '+t.title+' ('+fmtDueFull(t.due)+', '+moStatusLabel(st)+')')+'"><span>'+e(t.prio)+'</span><span>'+barText+'</span></button></div>'+
    '</div>';
+  };
+  const ganttRowsHtml=groupedEntries.length?groupedEntries.map(entry=>{
+   if(!entry.isGroup)return renderGanttSub(entry.item,false);
+   const g=entry,isOpen=autoExpand||moOpenGroups.has(g.id);
+   const barTone=g.st==='Done'?'done':g.dl.state==='overdue'?'over':(g.dl.state==='soon'||g.st==='Pending')?'warn':g.st==='Đang triển khai'?'prog':'idle';
+   const span=Math.max(1,g.wMax-g.wMin+1);
+   const barText=g.doneCnt+'/'+g.totalCnt+' việc'+(g.dl.state==='overdue'||g.dl.state==='soon'?', '+g.dl.label:'');
+   const headRow='<div class="mo-gt-row is-grp'+(isOpen?' is-open':'')+'">'+
+    '<div class="mo-gt-label"><span class="mo-stg-dot tone-'+stageTone(g.stage)+'" title="'+escapeText(g.stage)+'" aria-hidden="true"></span><button type="button" class="mo-grp-btn" data-mo-group="'+escapeText(g.id)+'" aria-expanded="'+isOpen+'" style="flex:1;min-width:0"><span class="mo-grp-chev" aria-hidden="true">▸</span><span>'+e(g.title)+'</span></button><span class="mo-gt-pic">'+e(g.owner)+'</span></div>'+
+    '<div class="mo-gt-track"><button type="button" class="mo-gt-bar '+barTone+'" style="grid-column:'+g.wMin+' / span '+span+'" data-mo-group="'+escapeText(g.id)+'" aria-expanded="'+isOpen+'"><span>'+e(g.prio)+'</span><span>'+e(barText)+'</span></button></div>'+
+   '</div>';
+   return isOpen?(headRow+g.items.map(it=>renderGanttSub(it,true)).join('')):headRow;
   }).join(''):'<div class="cmd-empty" style="padding:16px">Không có hạng mục nào khớp bộ lọc hiện tại.</div>';
   planContent='<div class="mo-gt-scroll" tabindex="0" role="region" aria-label="Timeline 4 tuần"><div class="mo-gt-grid">'+
    '<div class="mo-gt-head"><div class="mo-gt-lh">Hạng mục &amp; PIC</div><div class="mo-gt-wh-wrap">'+wkColsHtml+'</div></div>'+
@@ -3373,6 +3451,7 @@ if(b.id==='mpCsv'){exportMasterPlanCsv();return}
 if(d.moKey){moKey=d.moKey;moWeek=moStage=moOwner=moPrio=moStat=moQuery='';moDueOnly=false;if(PG.moTable)PG.moTable.page=1;if(location.hash.startsWith('#monthly-'))history.replaceState(null,'','#monthly');draw();return}
 if(d.moUnlock){unlockDraftMonth(d.moUnlock);return}
 if(d.moLayout){moLayout=d.moLayout;draw();return}
+if(d.moGroup){if(moOpenGroups.has(d.moGroup))moOpenGroups.delete(d.moGroup);else moOpenGroups.add(d.moGroup);draw();return}
 if('moWk' in d){const pop=b.closest?.('.ap-pop');if(pop?.id)reopenPopId=pop.id;moWeek=d.moWk;if(PG.moTable)PG.moTable.page=1;draw();return}
 if(b.id==='moDueBtn'){moDueOnly=!moDueOnly;if(PG.moTable)PG.moTable.page=1;draw();return}
 if(d.moFocusCluster){tc=d.moFocusCluster;tq=tf=td=tType='';tKpiOnly=false;tAlertFilter='';tMode=0;tView=0;location.hash='tracking';draw();window.scrollTo(0,0);return}

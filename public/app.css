@@ -2485,6 +2485,40 @@ h2,.exec-card-head h2{font-size:15px;font-weight:600;letter-spacing:-.012em;line
  color:var(--text);cursor:pointer;line-height:1.35;white-space:normal;
 }
 .mo-plan-title-btn:hover{color:var(--sem-blue);text-decoration:underline}
+.mo-grp-btn{
+ display:inline-flex;align-items:center;gap:6px;text-align:left;padding:0;border:0;background:none;
+ font-size:13px;font-weight:600;color:var(--text);cursor:pointer;line-height:1.35;white-space:normal;
+}
+.mo-grp-btn:hover{color:var(--sem-blue)}
+.mo-grp-chev{
+ display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;
+ font-size:11px;color:var(--text-3);flex:none;transition:transform .14s ease;
+}
+.mo-grp-btn[aria-expanded="true"] .mo-grp-chev{transform:rotate(90deg);color:var(--sem-blue)}
+.mo-grp-cnt{
+ font-size:11.5px;font-weight:500;color:var(--text-3);white-space:nowrap;
+ background:var(--surface-2);padding:1px 6px;border-radius:999px;
+}
+.mo-grp-row.is-open>td{background:var(--bg)!important;border-bottom-color:var(--border)}
+.mo-sub-row>td{background:var(--surface)!important;padding-top:5px!important;padding-bottom:5px!important;font-size:12.5px}
+.mo-sub-row>td:nth-child(3){padding-left:24px!important}
+.mo-sub-row .mo-plan-title-btn{font-size:12.5px;font-weight:500;color:var(--text-2)}
+.mo-sub-row .mo-plan-title-btn:hover{color:var(--sem-blue)}
+.mo-sub-dot{color:var(--border-strong);margin-right:6px;font-weight:600}
+.mo-grp-st{
+ display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;
+ font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent;
+}
+.mo-grp-st.mo-st-idle{background:var(--sem-gray-bg);border-color:var(--sem-gray-bd);color:var(--sem-gray)}
+.mo-grp-st.mo-st-prog{background:var(--sem-blue-bg);border-color:var(--sem-blue-bd);color:var(--sem-blue)}
+.mo-grp-st.mo-st-review{background:var(--sem-orange-bg);border-color:var(--sem-orange-bd);color:var(--sem-orange)}
+.mo-grp-st.mo-st-done{background:var(--sem-green-bg);border-color:var(--sem-green-bd);color:var(--sem-green)}
+.mo-gt-row.is-grp{background:var(--surface)}
+.mo-gt-row.is-grp.is-open{background:var(--bg)}
+.mo-gt-row.is-sub{background:var(--surface);min-height:30px}
+.mo-gt-row.is-sub .mo-gt-label{padding-left:28px}
+.mo-gt-row.is-sub .mo-gt-title{font-size:12px;color:var(--text-2)}
+.mo-gt-row.is-sub .mo-gt-bar{height:22px;font-size:11px}
 .mo-prio-tag{
  display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;line-height:1.4;
 }
