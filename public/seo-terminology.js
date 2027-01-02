@@ -49,6 +49,7 @@
   'Tạm dừng':'Chờ xử lý',
   'Pending':'Chờ xử lý',
   'Chờ xử lý':'Chờ xử lý',
+  'Chờ nghiệm thu':'Chờ nghiệm thu',
   'Chưa làm':'Chưa triển khai',
   'Chưa triển khai':'Chưa triển khai',
   'Chưa cập nhật':'Chưa có dữ liệu'

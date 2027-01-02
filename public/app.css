@@ -2381,3 +2381,162 @@ h2,.exec-card-head h2{font-size:15px;font-weight:600;letter-spacing:-.012em;line
  .progress i{background:Highlight!important;forced-color-adjust:none}
  #nav.sb-nav .sb-group a.active{outline:2px solid Highlight!important}
 }
+
+/* ============================================================================
+   PLAN SEO THÁNG (#monthly) — FAST Marketing Agency Plan Architecture
+   28px section rhythm · 22-24px card padding · 13.5px body · Table-first UX
+   ============================================================================ */
+.mo-wrap{gap:28px!important}
+.mo-wrap>.heading{padding-bottom:0}
+.mo-wrap .card{padding:22px 24px;margin-bottom:0}
+
+/* 3-Tier Plan Hierarchy Strip (Roadmap SEO -> Plan SEO tháng -> Action Plan) */
+.mo-hier{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;height:auto;overflow:visible;
+ padding:10px 16px;border-radius:var(--r-lg);
+ background:var(--surface);border:1px solid var(--border);
+ font-size:13px;color:var(--text-3);
+}
+.mo-hier-step{
+ display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-md);
+ color:var(--text-2);font-weight:500;text-decoration:none;white-space:normal;line-height:1.35;height:auto;
+}
+.mo-hier-step small{display:inline;font-size:12px;color:var(--text-3);font-weight:400}
+@media(hover:hover){a.mo-hier-step:hover{background:var(--surface-2);color:var(--sem-blue);text-decoration:none}}
+.mo-hier-step.is-cur{
+ background:var(--sem-blue-bg);color:var(--sem-blue);font-weight:600;
+ border:1px solid var(--sem-blue-bd);
+}
+.mo-hier-step.is-cur small{color:var(--sem-blue);opacity:.85}
+.mo-hier-sep{color:var(--border-strong);font-weight:600;user-select:none}
+
+/* Section 1: Unified Monthly SEO Objectives Card (Ranking vs Execution + 4 Focuses) */
+.mo-obj-card{padding:0!important;overflow:hidden}
+.mo-split-meta{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ border-bottom:1px solid var(--border);background:var(--bg);
+}
+.mo-split-col{padding:18px 24px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mo-split-col+.mo-split-col{border-left:1px solid var(--border)}
+.mo-split-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mo-split-lbl{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.mo-split-val{font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--text);line-height:1.2}
+.mo-split-val small{display:inline;font-size:13px;font-weight:500;color:var(--text-3);margin-left:6px}
+.mo-split-sub{font-size:12.5px;color:var(--text-3);line-height:1.45;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mo-split-sub b{color:var(--text-2);font-weight:600}
+
+.mo-focus-wrap{padding:18px 24px 20px}
+.mo-focus-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mo-focus-head h2{font-size:15px;font-weight:600;color:var(--text)}
+.mo-focus-note{font-size:12px;color:var(--text-3)}
+.mo-focus-list{display:flex;flex-direction:column}
+.mo-focus-row{
+ display:grid;grid-template-columns:minmax(160px,195px) minmax(170px,1.05fr) minmax(220px,1.45fr) auto;
+ gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--border);
+ font-size:13.5px;line-height:1.45;
+}
+.mo-focus-row:first-child{border-top:0;padding-top:4px}
+.mo-focus-row:last-child{padding-bottom:0}
+.mo-focus-col1{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.mo-focus-cluster{font-size:13.5px;font-weight:600;color:var(--text);line-height:1.35}
+.mo-focus-live{font-size:12px;color:var(--text-3)}
+.mo-focus-target{color:var(--text);font-weight:500}
+.mo-focus-dir{color:var(--text-2);font-size:13px}
+.mo-focus-act{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+
+/* Section 2: Primary Monthly Plan Table */
+.mo-plan-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mo-plan-tbl{font-size:13.5px!important}
+.mo-plan-tbl th{font-size:11.5px!important;padding:10px 12px!important}
+.mo-plan-tbl td{padding:11px 12px!important;vertical-align:middle}
+.mo-plan-tbl td:nth-child(3){min-width:260px}
+.mo-plan-tbl td:nth-child(4),.mo-plan-tbl td:nth-child(5){white-space:nowrap}
+.mo-plan-tbl tr.is-overdue td:first-child{box-shadow:inset 3px 0 0 var(--sem-red-solid)}
+.mo-plan-tbl tr.is-due-soon td:first-child{box-shadow:inset 3px 0 0 var(--sem-orange-solid)}
+.mo-plan-tbl tr.is-done-row td{background:var(--sem-green-tint)!important}
+.mo-plan-tbl tr.is-done-row .mp-t-title{color:var(--text-3)}
+.mo-plan-wk{font-weight:600;color:var(--text-2);white-space:nowrap;font-size:12.5px}
+.mo-plan-title-btn{
+ text-align:left;padding:0;border:0;background:none;font-size:13.5px;font-weight:600;
+ color:var(--text);cursor:pointer;line-height:1.4;white-space:normal;
+}
+.mo-plan-title-btn:hover{color:var(--sem-blue);text-decoration:underline}
+.mo-plan-meta{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px;
+ font-size:12px;color:var(--text-3);
+}
+.mo-kpi-link{
+ border:0;background:none;padding:0;min-height:0;font-size:12px;font-weight:600;
+ color:var(--sem-blue);cursor:pointer;box-shadow:none;
+}
+.mo-kpi-link:hover{text-decoration:underline;background:none}
+.mo-due-cell{white-space:nowrap;font-size:13px;color:var(--text-2)}
+.mo-due-flag{
+ display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;
+ font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;
+}
+.mo-due-flag.over{background:var(--sem-red-bg);color:var(--sem-red);border:1px solid var(--sem-red-bd)}
+.mo-due-flag.soon{background:var(--sem-orange-bg);color:var(--sem-orange);border:1px solid var(--sem-orange-bd)}
+.mo-due-flag.done{background:var(--sem-green-bg);color:var(--sem-green);border:1px solid var(--sem-green-bd)}
+
+/* Status Dropdown aligned to 4 FAST Marketing Statuses */
+.status-pick.mo-st-idle{background:var(--sem-gray-bg);border-color:var(--sem-gray-bd);color:var(--sem-gray)}
+.status-pick.mo-st-prog{background:var(--sem-blue-bg);border-color:var(--sem-blue-bd);color:var(--sem-blue)}
+.status-pick.mo-st-review{background:var(--sem-orange-bg);border-color:var(--sem-orange-bd);color:var(--sem-orange)}
+.status-pick.mo-st-done{background:var(--sem-green-bg);border-color:var(--sem-green-bd);color:var(--sem-green)}
+.mo-due-filter-btn[aria-pressed="true"]{background:var(--sem-orange-bg)!important;border-color:var(--sem-orange-bd)!important;color:var(--sem-orange)!important;font-weight:600}
+
+/* Section 3: Agency Deliverable Output Table */
+.mo-out-tbl{font-size:13.5px!important}
+.mo-out-tbl th:nth-child(n+2),.mo-out-tbl td:nth-child(n+2){text-align:right;white-space:nowrap;width:130px}
+.mo-out-tbl td:first-child b{color:var(--text);font-weight:600}
+.mo-out-tbl td:first-child small{display:block;font-size:12px;color:var(--text-3);margin-top:2px;white-space:normal}
+.mo-out-num{font-weight:600;color:var(--text)}
+.mo-out-num.done{color:var(--sem-green)}
+.mo-out-num.rem{color:var(--sem-orange)}
+.mo-out-mute{font-size:12px;font-weight:500;color:var(--sem-gray)}
+
+/* Section 4: Collapsible Monthly Review & Per-Month History */
+.mo-rev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.mo-rev-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mo-rev-sec h3{font-size:13.5px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:7px}
+.mo-rev-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.mo-rev-list li{
+ display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+ padding:7px 0;border-top:1px solid var(--border);font-size:13px;color:var(--text-2);
+}
+.mo-rev-list li:first-child{border-top:0;padding-top:2px}
+.mo-rev-textarea{
+ width:100%;min-height:76px;padding:10px 12px;border-radius:var(--r-md);
+ border:1px solid var(--border);background:var(--surface);color:var(--text);
+ font:13px/1.5 inherit;resize:vertical;
+}
+.mo-rev-textarea:focus{border-color:var(--sem-blue-solid);outline:none;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.mo-rev-foot{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ margin-top:16px;padding-top:14px;border-top:1px solid var(--border);
+ font-size:12.5px;color:var(--text-3);
+}
+.mo-hist-list{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.mo-hist-item{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ padding:8px 12px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--border);
+ font-size:12.5px;color:var(--text-2);
+}
+
+@media(max-width:1100px){
+ .mo-focus-row{grid-template-columns:minmax(150px,180px) 1fr 1fr}
+ .mo-focus-act{grid-column:1/-1;flex-direction:row;justify-content:flex-start}
+}
+@media(max-width:860px){
+ .mo-split-meta,.mo-rev-grid{grid-template-columns:1fr}
+ .mo-split-col+.mo-split-col{border-left:0;border-top:1px solid var(--border)}
+ .mo-focus-row{grid-template-columns:1fr;gap:6px}
+}
+@media(max-width:680px){
+ .mo-wrap{gap:20px!important}
+ .mo-wrap .card{padding:16px!important}
+ .mo-obj-card{padding:0!important}
+ .mo-split-col,.mo-focus-wrap{padding:14px 16px}
+ .mo-out-tbl th:nth-child(n+2),.mo-out-tbl td:nth-child(n+2){width:auto}
+}
