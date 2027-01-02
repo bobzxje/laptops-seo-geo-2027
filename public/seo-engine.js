@@ -862,7 +862,8 @@
    drops.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
     id:'eng:drop:'+drops.length,kind:'auto',priority:'P0',level:'urgent',tag:'Giảm hạng mạnh',
-    title:drops.length+' từ khóa giảm từ 3 bậc trở lên ('+(Math.round(dropSv/100)/10).toLocaleString('vi-VN')+'K Volume)',
+    title:drops.length+' từ khóa giảm ≥3 bậc',
+    shortMeta:(Math.round(dropSv/100)/10).toLocaleString('vi-VN')+'K Volume · So với kỳ '+periodResult.prev.day,
     problem:drops.length+' từ khóa giảm từ 3 bậc trở lên giữa kỳ '+periodResult.latest.day+' và '+periodResult.prev.day+'.',
     evidence:drops.slice(0,4).map(x=>x.kw+' (hạng '+x.oldV+' → '+x.curV+')').join(', '),
     kpiImpact:'Ảnh hưởng trực tiếp KPI Top 3 và Thị phần tìm kiếm Top 3.',
@@ -876,8 +877,9 @@
   if(periodResult.hasComparison&&periodResult.droppedTop3>0){
    const list=periodResult.droppedTop3List;
    alerts.push({
-    id:'eng:drop3:'+list.length,kind:'auto',priority:'P0',level:'urgent',tag:'Rớt khỏi Top 3',
-    title:list.length+' từ khóa rớt khỏi Top 3 so với kỳ trước',
+    id:'eng:drop3:'+list.length,kind:'auto',priority:'P0',level:'urgent',tag:'Rớt Top 3',
+    title:list.length+' từ khóa rớt khỏi Top 3',
+    shortMeta:'Kỳ đo '+periodResult.latest.day+' · Tác động KPI Top 3',
     problem:list.length+' từ khóa vừa rời khỏi Top 3 trong kỳ đo '+periodResult.latest.day+'.',
     evidence:list.slice(0,4).map(x=>x.kw+' (hạng '+x.oldV+' → '+x.curV+')').join(', '),
     kpiImpact:'Giảm trực tiếp số từ khóa đạt KPI Top 3 ('+kpiSys.qLabel+').',
@@ -892,14 +894,15 @@
    const conf=cannResult.byType.confirmed;
    conf.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:cann-conf:'+conf.length,kind:'auto',priority:'P0',level:'urgent',tag:'Đã xác định Cannibalization',
-    title:conf.length+' từ khóa đã xác định Cannibalization',
+    id:'eng:cann-conf:'+conf.length,kind:'auto',priority:'P0',level:'urgent',tag:'Cannibalization',
+    title:conf.length+' từ khóa xác định Cannibalization',
+    shortMeta:'Có bằng chứng cạnh tranh giữa nhiều URL',
     problem:'Ghi nhận cạnh tranh nội bộ có bằng chứng giữa nhiều URL trên cùng truy vấn.',
     evidence:conf.slice(0,3).map(x=>x.keyword+' ('+x.rankingPath+' và '+x.targetPath+')').join(', '),
     kpiImpact:'Phân tán tín hiệu xếp hạng của nhóm từ khóa KPI.',
     nextAction:'Hợp nhất Search Intent hoặc điều chỉnh Internal Link theo bằng chứng Google Search Console.',
     detail:conf.slice(0,3).map(x=>x.keyword).join(', '),
-    jump:'cannibal',cta:'Xem URL cần xử lý',affectedKeys:conf.map(x=>x.idx)
+    jump:'cannibal',cta:'Xem URL',affectedKeys:conf.map(x=>x.idx)
    });
   }
 
@@ -909,7 +912,8 @@
    fList.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
     id:'eng:wrongurl:'+fList.length,kind:'auto',priority:'P0',level:'urgent',tag:'Sai URL đích',
-    title:fList.length+' KPI sai URL đích ('+(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K Vol)',
+    title:fList.length+' từ khóa KPI sai URL đích',
+    shortMeta:(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K Volume · '+cannResult.totalCount+' trường hợp toàn bộ 250 từ khóa',
     problem:fList.length+' từ khóa KPI thúc đẩy đang lên Top khác URL đích (toàn bộ 250 từ khóa có '+cannResult.totalCount+' trường hợp URL hợp lệ; mới 1 kỳ đo nên chưa xác định Cannibalization).',
     evidence:fList.slice(0,4).map(x=>x.keyword+' ('+x.rankLabel+': '+x.rankingPath+' khác '+x.targetPath+')').join('; '),
     kpiImpact:'Ảnh hưởng trực tiếp 46 từ khóa KPI thúc đẩy và Thị phần Top 3 ('+cannResult.focusSv.toLocaleString('vi-VN')+' Volume/tháng).',
@@ -929,12 +933,13 @@
    alerts.push({
     id:'eng:missinglp:'+missingLp.length,kind:'auto',priority:'P0',level:'urgent',tag:'Thiếu URL đích',
     title:missingLp.length+' từ khóa thiếu URL đích',
+    shortMeta:blankCnt+' ô trống · '+invalidCnt+' sai định dạng',
     problem:missingLp.length+' từ khóa chưa có URL đích hợp lệ để theo dõi Ranking ('+blankCnt+' ô trống, '+invalidCnt+' ô ghi "n/a" hoặc kèm ghi chú chưa tạo trang).',
     evidence:missingLp.slice(0,4).map(x=>x.keyword+' ['+(x.targetUrl||'trống')+']').join(', '),
     kpiImpact:'Chưa theo dõi đúng URL đích, liên quan '+missSv.toLocaleString('vi-VN')+' Volume/tháng.',
     nextAction:'Rà soát 11 từ khóa: tạo trang đích hoặc cập nhật đúng URL đích trên Google Sheet Tracking KPI.',
     detail:blankCnt+' ô trống · '+invalidCnt+' sai định dạng ('+missingLp.slice(0,2).map(x=>x.keyword).join(', ')+')',
-    jump:'missing_lp',cta:'Kiểm tra URL',affectedKeys:missingLp.map(x=>x.idx)
+    jump:'missing_lp',cta:'Kiểm tra',affectedKeys:missingLp.map(x=>x.idx)
    });
   }
 
@@ -946,8 +951,9 @@
    const svDedup=sum(dedupBigMiss.map(x=>x.sv));
    dedupBigMiss.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI Vol lớn',
-    title:dedupBigMiss.length+' KPI ≥10K Vol ngoài Top 3 ('+(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K)',
+    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI Volume lớn',
+    title:dedupBigMiss.length+' từ khóa KPI ≥10K ngoài Top 3',
+    shortMeta:(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K Volume · Đúng URL đích'+(overlapBig?' · đã tách '+overlapBig+' sai URL':''),
     problem:dedupBigMiss.length+' từ khóa thương mại trọng tâm đang lên đúng URL đích nhưng chưa đạt Top 3'+(overlapBig?' (đã tách riêng '+overlapBig+' từ khóa trùng ở mục Sai URL đích)':'')+'.',
     evidence:dedupBigMiss.map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+x.r[5])+', '+x.sv.toLocaleString('vi-VN')+' Volume)').join(', '),
     kpiImpact:'Chiếm '+(Math.round(1000*svDedup/Math.max(1,kpiSys.raw.vAll))/10)+'% tổng Volume bộ 250 từ khóa — tác động lớn đến Thị phần Top 3.',
@@ -963,7 +969,8 @@
    const oosSv=sum(oos.map(x=>x.sv));
    alerts.push({
     id:'eng:stock:'+oos.length,kind:'auto',priority:'P1',level:'warn',tag:'Tồn kho',
-    title:oos.length+' từ khóa sản phẩm hết hàng ('+oosSv.toLocaleString('vi-VN')+' Vol)',
+    title:oos.length+' từ khóa sản phẩm hết hàng',
+    shortMeta:oosSv.toLocaleString('vi-VN')+' Volume · Ảnh hưởng chuyển đổi',
     problem:oos.length+' từ khóa sản phẩm ghi nhận tình trạng hết hàng, ảnh hưởng chuyển đổi và độ ổn định thứ hạng trang sản phẩm.',
     evidence:oos.slice(0,4).map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+(x.r[5]||'—'))+')').join(', '),
     kpiImpact:'Ảnh hưởng trực tiếp nhóm từ khóa sản phẩm Dell và ThinkPad.',
@@ -979,8 +986,9 @@
    const critCl=(contentData.clusters||[]).filter(c=>c.status==='critical');
    if(critCl.length){
     alerts.push({
-     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Thiếu Content',
+     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Content',
      title:critCl.length+' Topic Cluster cần bổ sung bài',
+     shortMeta:critCl.map(c=>c.short).join(', '),
      problem:critCl.length+' Topic Cluster chiến lược có độ phủ Content Blog còn thấp so với kế hoạch hỗ trợ URL đích.',
      evidence:critCl.map(c=>c.short+' ('+c.livePosts+'/'+c.targetPosts+' bài)').join(', '),
      kpiImpact:'Thiếu bài vệ tinh truyền Internal Link về các URL đích Chính hãng, Dell Pro 2026 và Precision.',
@@ -994,6 +1002,7 @@
     alerts.push({
      id:'eng:ilink:'+ilIssuesCount,kind:'auto',priority:'P1',level:'warn',tag:'Internal Link',
      title:cs.postsMissingHub+' bài thiếu link đích · '+cs.redirectLinks+' link 301',
+     shortMeta:'Quét 190 bài Blog · 0 lỗi 404',
      problem:'Một số bài Content Blog chưa trỏ Internal Link về Pillar Page của cụm và còn liên kết 301 trong thân bài.',
      evidence:'Quét 190 bài trên website: '+cs.postsMissingHub+' bài thiếu link về URL đích, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
      kpiImpact:'Giảm hiệu quả truyền sức mạnh nội bộ về các danh mục KPI.',
@@ -1034,14 +1043,15 @@
    alerts.push({
     id:'eng:tasks:'+overdue.length+':'+dueSoon.length,kind:'auto',
     priority:isOver?'P0':'P2',level:isOver?'urgent':'info',
-    tag:isOver?'Quá hạn Action Plan':'Sắp đến hạn (≤14 ngày)',
-    title:isOver?overdue.length+' hạng mục Action Plan đã quá hạn':dueSoon.length+' hạng mục Action Plan đến hạn trong 14 ngày tới',
+    tag:isOver?'Quá hạn':'Đến hạn ≤14 ngày',
+    title:isOver?overdue.length+' hạng mục Action Plan quá hạn':dueSoon.length+' hạng mục đến hạn trong 14 ngày',
+    shortMeta:'Tách biệt tiến độ công việc với KPI thứ hạng',
     problem:(isOver?overdue.length+' hạng mục trong Action Plan chưa hoàn thành quá Timeline. ':dueSoon.length+' hạng mục đầu Q1 sắp đến hạn nghiệm thu. ')+'Lưu ý: tiến độ hoàn thành công việc tách biệt với kết quả KPI thứ hạng.',
-    evidence:list.slice(0,3).map(r=>'#'+r[0]+' '+r[2].slice(0,44)+' (hạn '+r[5]+')').join(' · '),
+    evidence:list.slice(0,3).map(r=>'#'+r[0]+' '+r[2]+' (hạn '+r[5]+')').join(' · '),
     kpiImpact:'Ảnh hưởng tiến độ triển khai Q1/2027 (ThinkPad, Nhận diện chính hãng và đo nền GEO).',
     nextAction:'Rà soát PIC thực hiện đúng Timeline trong Plan SEO tháng 1 và Action Plan.',
-    detail:list.slice(0,2).map(r=>r[2].slice(0,42)+' ('+r[5]+')').join(' · '),
-    jump:'plan_soon',cta:isOver?'Xem hạng mục quá hạn':'Mở Action Plan',affectedKeys:[]
+    detail:list.slice(0,2).map(r=>r[2]+' ('+r[5]+')').join(' · '),
+    jump:'plan_soon',cta:isOver?'Xem quá hạn':'Mở Action Plan',affectedKeys:[]
    });
   }
 

@@ -31,10 +31,10 @@
   '':'Chưa có dữ liệu'
  };
  const AIO_SHORT={
-  'Cả hai':'Đủ 2',
-  'Trích':'Trích',
-  'Nhắc':'Nhắc',
-  'Chỉ AIO':'Chưa',
+  'Cả hai':'Cả hai',
+  'Trích':'Trích dẫn',
+  'Nhắc':'Nhắc tên',
+  'Chỉ AIO':'Chưa hiện',
   'Không AIO':'Không AIO',
   '':'Chưa đo'
  };
