@@ -8,12 +8,15 @@ Cloud Daily FastGEO Sync for LAPTOPS.VN (GitHub Actions, Zero-PC)
 2. Generates & downloads the unified multi-surface CSV from /reports for Brand LAPTOPS.VN
    (covers organic, google_ai_overview, google_ai_mode, chatgpt, gemini).
 3. Captures live Top-10 ranking URLs from /seo/keywords (Desktop, Vietnam).
-4. Updates Google Sheet Data:
+4. Captures live competitor SEO (250-keyword Top 3/Top 10 + AI Overviews SOV) and GEO SOV
+   from /api/v1/workspaces/{w}/brands/{b}/competitors (cohort=all & cohort=unbranded)
+   and writes public/competitors-fastgeo.json.
+5. Updates Google Sheet Data:
    - 'Tracking 250'!CN3:CP253 (latest scanDay, Organic ranks, Top-10 URLs, timestamp)
    - 'Tracking 250'!BW4:BW253 (or matching 2027 AIO month column BW..CH)
    - 'Tracking 250 Daily' (appends/updates today's column with COUNTIF Top 3 formula)
    - 'GEO 2027' (updates current half-month AI Mode & ChatGPT columns for all 30 prompts)
-5. Refreshes public/report.json from live Apps Script ?v=250 API.
+6. Refreshes public/report.json from live Apps Script ?v=250 API.
 """
 
 import base64
@@ -102,6 +105,7 @@ def download_fastgeo_data():
 
     csv_text = ""
     top10_urls = {}
+    comp_payloads = {}
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -174,12 +178,165 @@ def download_fastgeo_data():
         for kw_s, u_s in rows_data:
             top10_urls[norm_key(kw_s)] = u_s
 
+        # Fetch competitor SEO + AIO + GEO SOV JSON (cohort=all & cohort=unbranded) using active session
+        for cohort_name in ("all", "unbranded"):
+            try:
+                api_url = (
+                    f"https://fastgeo.vn/api/v1/workspaces/{WORKSPACE_ID}"
+                    f"/brands/{BRAND_ID}/competitors?days=30&cohort={cohort_name}"
+                )
+                resp = context.request.get(api_url, timeout=30000)
+                if resp.ok:
+                    comp_payloads[cohort_name] = resp.json()
+                else:
+                    print(f"WARN: FastGEO competitors API ({cohort_name}) HTTP {resp.status}", file=sys.stderr)
+            except Exception as comp_exc:
+                print(f"WARN: FastGEO competitors API ({cohort_name}) failed: {comp_exc}", file=sys.stderr)
+
         browser.close()
 
     if storage_path and os.path.exists(storage_path):
         os.remove(storage_path)
 
-    return csv_text, top10_urls
+    return csv_text, top10_urls, comp_payloads
+
+
+def save_competitors_snapshot(comp_payloads):
+    """Transform FastGEO /competitors payloads into public/competitors-fastgeo.json."""
+    raw_all = (comp_payloads or {}).get("all") or {}
+    d_all = raw_all.get("data") or {}
+    if not d_all.get("organic") or not d_all.get("entities"):
+        print("WARN: Skipping competitors-fastgeo.json update (incomplete FastGEO payload)", file=sys.stderr)
+        return
+
+    meta_all = raw_all.get("meta") or {}
+    sov_scope = (d_all.get("sov") or {}).get("scope") or {}
+    entity_lookup = {e["id"]: e for e in d_all.get("entities", []) if e.get("id")}
+
+    organic_rows = sorted(
+        [
+            {
+                "entityId": r.get("entity_id"),
+                "name": r.get("name"),
+                "domain": r.get("domain"),
+                "kind": r.get("kind"),
+                "top3": r.get("top3"),
+                "top3N": r.get("top3_n"),
+                "top10": r.get("top10"),
+                "top10N": r.get("top10_n"),
+                "eligible": r.get("eligible"),
+            }
+            for r in d_all.get("organic", [])
+        ],
+        key=lambda x: (-(x.get("top3") or 0), -(x.get("top10") or 0)),
+    )
+
+    aio_surf = next(
+        (s for s in d_all.get("by_surface", []) if s.get("surface") == "google_ai_overview"),
+        None,
+    )
+    aio_out = None
+    if aio_surf:
+        aio_ents = []
+        for item in aio_surf.get("entities", []):
+            ent = entity_lookup.get(item.get("entity_id"), {})
+            aio_ents.append(
+                {
+                    "entityId": item.get("entity_id"),
+                    "name": ent.get("name") or item.get("entity_id"),
+                    "domain": ent.get("domain") or "",
+                    "kind": ent.get("kind") or "tracked",
+                    "numerator": item.get("numerator"),
+                    "share": item.get("share"),
+                }
+            )
+        aio_ents.sort(key=lambda x: -(x.get("share") or 0))
+        aio_out = {
+            "surface": "google_ai_overview",
+            "kind": aio_surf.get("kind", "keyword"),
+            "denominator": aio_surf.get("denominator"),
+            "answers": aio_surf.get("answers"),
+            "labelledAnswers": aio_surf.get("labelled_answers"),
+            "entities": aio_ents,
+        }
+
+    def build_geo_cohort(raw_payload, cohort_name):
+        d = (raw_payload or {}).get("data") or {}
+        if not d.get("entities"):
+            return None
+        surf_map = {}
+        by_surf_meta = {}
+        for s in d.get("by_surface", []):
+            sname = s.get("surface")
+            if sname in ("chatgpt", "gemini", "google_ai_mode"):
+                by_surf_meta[sname] = {
+                    "denominator": s.get("denominator"),
+                    "answers": s.get("answers"),
+                    "labelledAnswers": s.get("labelled_answers"),
+                }
+                for se in s.get("entities", []):
+                    surf_map.setdefault(se.get("entity_id"), {})[sname] = {
+                        "numerator": se.get("numerator"),
+                        "share": se.get("share"),
+                    }
+        ents = []
+        for ent in d.get("entities", []):
+            eid = ent.get("id")
+            ents.append(
+                {
+                    "entityId": eid,
+                    "name": ent.get("name"),
+                    "domain": ent.get("domain"),
+                    "kind": ent.get("kind"),
+                    "mentions": ent.get("mentions"),
+                    "share": ent.get("share"),
+                    "coverage": ent.get("coverage"),
+                    "coverageN": ent.get("coverage_n"),
+                    "coverageDen": ent.get("coverage_den"),
+                    "avgPosition": ent.get("avg_position"),
+                    "prominence": ent.get("prominence"),
+                    "cited": ent.get("cited"),
+                    "platforms": surf_map.get(eid, {}),
+                }
+            )
+        ents.sort(key=lambda x: (-(x.get("share") or 0), -(x.get("cited") or 0)))
+        return {
+            "cohort": cohort_name,
+            "eligible": d.get("eligible"),
+            "expected": d.get("expected"),
+            "sovDenominator": (d.get("sov") or {}).get("denominator"),
+            "bySurface": by_surf_meta,
+            "entities": ents,
+        }
+
+    geo_out = {}
+    for cname in ("all", "unbranded"):
+        built = build_geo_cohort((comp_payloads or {}).get(cname), cname)
+        if built:
+            geo_out[cname] = built
+
+    out = {
+        "source": "FastGEO",
+        "workspaceId": WORKSPACE_ID,
+        "brandId": BRAND_ID,
+        "brandName": BRAND_NAME,
+        "asOf": meta_all.get("as_of") or (d_all.get("sov") or {}).get("as_of"),
+        "organicSlot": d_all.get("organic_slot"),
+        "windowDays": 30,
+        "windowFrom": sov_scope.get("from"),
+        "windowTo": sov_scope.get("to"),
+        "dataStatus": meta_all.get("data_status", "complete"),
+        "organic": organic_rows,
+        "aiOverview": aio_out,
+        "geo": geo_out,
+    }
+
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_path = os.path.join(repo_root, "public", "competitors-fastgeo.json")
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print(f"Saved FastGEO competitors snapshot -> {out_path} (organic={len(organic_rows)}, slot={out['organicSlot']})")
 
 
 def sync_csv_to_sheets(csv_text, top10_urls):
@@ -315,7 +472,8 @@ def sync_csv_to_sheets(csv_text, top10_urls):
 
 
 def main():
-    csv_text, top10_urls = download_fastgeo_data()
+    csv_text, top10_urls, comp_payloads = download_fastgeo_data()
+    save_competitors_snapshot(comp_payloads)
     sync_csv_to_sheets(csv_text, top10_urls)
 
 

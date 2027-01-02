@@ -2691,3 +2691,40 @@ h2,.exec-card-head h2{font-size:15px;font-weight:600;letter-spacing:-.012em;line
  .mo-focus-tbl td:nth-child(3){grid-column:2;grid-row:1;text-align:right!important}
  .mo-focus-tbl td:nth-child(2){grid-column:1/-1;grid-row:2;font-size:12.5px;color:var(--text-2)}
 }
+
+/* FastGEO Competitor Comparison Tables (#share & #ai) */
+.fg-no-vscroll{max-height:none!important;overflow-y:visible!important}
+.fg-comp-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.fg-comp-tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:9px 12px;white-space:nowrap}
+.fg-comp-tbl td{padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--border)}
+.fg-comp-tbl tbody tr:last-child td{border-bottom:0}
+.fg-comp-tbl td small{display:block;font-size:11.5px;color:var(--text-3);margin-top:2px;white-space:nowrap}
+.fg-brand-cell{display:flex;align-items:center;gap:10px;min-width:170px}
+.fg-brand-cell b{color:var(--text);font-weight:600}
+.fg-rank-num{
+ display:inline-flex;align-items:center;justify-content:center;
+ width:22px;height:22px;border-radius:6px;flex:none;
+ background:var(--bg);border:1px solid var(--border);
+ font-size:11.5px;font-weight:600;color:var(--text-3);
+}
+.fg-row-owned{background:rgba(37,99,235,.045)}
+.fg-row-owned .fg-rank-num{background:var(--sem-blue-bg);border-color:var(--sem-blue-bd);color:var(--sem-blue)}
+.fg-row-owned-geo{background:rgba(124,58,237,.045)}
+.fg-row-owned-geo .fg-rank-num{background:var(--sem-purple-bg);border-color:var(--sem-purple-bd);color:var(--sem-purple)}
+.fg-bar-cell{display:flex;align-items:center;gap:8px;min-width:130px}
+.fg-bar-cell b{min-width:44px;font-weight:600;color:var(--text);white-space:nowrap}
+.fg-bar-cell .bar{flex:1;min-width:64px;margin:0}
+.fg-diff-neg{font-size:12.5px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.fg-geo-tbl th:nth-child(n+3),.fg-geo-tbl td:nth-child(n+3){text-align:right;white-space:nowrap}
+.fg-cohort-tabs{display:inline-flex;flex-wrap:wrap}
+.fg-cohort-tabs button{font-size:12px;padding:5px 10px;min-height:28px}
+.fg-method-note{
+ margin-top:12px;padding:10px 12px;border-radius:var(--r-md);
+ background:var(--bg);border:1px solid var(--border);
+ font-size:12px;line-height:1.5;color:var(--text-2);
+}
+.fg-method-note b{color:var(--text)}
+@media(max-width:680px){
+ .fg-brand-cell{min-width:140px}
+ .fg-bar-cell{min-width:110px}
+}

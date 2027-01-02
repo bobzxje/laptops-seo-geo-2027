@@ -39,14 +39,14 @@ jobs:
           DATA_SHEET_ID: "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
         run: python automation/fastgeo_sync_cloud.py
 
-      - name: Commit refreshed report.json snapshot (if changed)
+      - name: Commit refreshed snapshots (if changed)
         run: |
           git config user.name "LAPTOPS Automation Bot"
           git config user.email "bot@laptops-seo-geo-2027.local"
-          if git diff --quiet public/report.json; then
-            echo "No changes in report.json"
+          if git diff --quiet public/report.json public/competitors-fastgeo.json; then
+            echo "No changes in report.json or competitors-fastgeo.json"
             exit 0
           fi
-          git add public/report.json
-          git commit -m "chore(auto): refresh report.json after FastGEO daily sync"
+          git add public/report.json public/competitors-fastgeo.json
+          git commit -m "chore(auto): refresh report.json and competitors-fastgeo.json after FastGEO daily sync"
           git push origin HEAD:main

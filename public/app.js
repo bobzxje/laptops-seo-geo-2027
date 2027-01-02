@@ -495,7 +495,7 @@ function siteComparison(all){
    }),pct(c/2.5)];
  }).filter(Boolean);
  return (rows.length?table(['Website','Đã đo','SOV Top 3','SOV Top 5','SOV Top 10','Độ phủ'],rows,'site-grid'):'')+
-  (pending.length?'<p class="pending-web">Chưa có số đo cho '+pending.map(e).join(', ')+'.</p>':'');
+  (pending.length?'<p class="pending-web">SOV theo Search Volume của '+pending.map(e).join(', ')+' cần thứ hạng chi tiết từng từ khóa (xem tỷ lệ phủ Top 3, Top 10 và SOV AI Overviews đo cùng ngày của 5 đối thủ ở bảng FastGEO phía trên).</p>':'');
 }
 function taskStats(rows){
  const kinds=['Chưa làm','Đang triển khai','Tạm dừng','Xong'];
@@ -580,6 +580,85 @@ function pdfSov1912(){
   return '<div class="sov-reference"><div class="sov-graph">'+chart+'</div>'+table(['Website','SOV Top 3','SOV Top 5','SOV Top 10','Chênh lệch Top 3'],rows,'site-grid')+'</div>';
 }
 
+let COMP_DATA=null,COMP_LOADING=false,geoCompCohort='all';
+async function ensureCompData(force=false){
+ if(COMP_LOADING||(COMP_DATA&&!force))return;
+ COMP_LOADING=true;
+ try{
+  const res=await fetch('competitors-fastgeo.json?v=20270102-1515'+(force?'&t='+Date.now():''),{cache:'no-store'});
+  if(!res.ok)throw Error('comp');
+  COMP_DATA=await res.json();
+ }catch{if(!COMP_DATA)COMP_DATA={error:true};}
+ finally{COMP_LOADING=false;if(page==='share'||page==='ai')draw();}
+}
+function fmtIsoVN(s){
+ if(!s||!/^\d{4}-\d{2}-\d{2}/.test(String(s)))return String(s||'—');
+ const [y,m,d]=String(s).slice(0,10).split('-');
+ return d+'/'+m+'/'+y;
+}
+function fastgeoSeoCompCard(){
+ if(!COMP_DATA){ensureCompData();return box('So sánh 6 thương hiệu (250 từ khóa)','Đang tải dữ liệu đối thủ từ FastGEO...','<p class="muted">Đang đồng bộ số liệu đối thủ...</p>','',{icon:'share',tone:'blue',accent:'seo-accent-card'});}
+ if(COMP_DATA.error||!COMP_DATA.organic?.length)return '';
+ const slot=fmtIsoVN(COMP_DATA.organicSlot);
+ const aioMap=new Map((COMP_DATA.aiOverview?.entities||[]).map(x=>[x.entityId||x.domain,x]));
+ const aioDen=COMP_DATA.aiOverview?.denominator||0;
+ const orgSorted=[...COMP_DATA.organic].sort((a,b)=>(b.top3-a.top3)||(b.top10-a.top10));
+ const owned=orgSorted.find(x=>x.kind==='owned')||orgSorted[0];
+ const top10Lead=Math.max(...orgSorted.map(x=>x.top10||0));
+ const rowsHtml=orgSorted.map((x,idx)=>{
+  const isOwn=x.kind==='owned';
+  const aio=aioMap.get(x.entityId||x.domain);
+  const aioShare=aio?aio.share:null;
+  const aioNum=aio?aio.numerator:null;
+  const diff3=+(x.top3-(owned?.top3||0)).toFixed(1);
+  const posCell=isOwn?badge('Dẫn đầu Top 3','green'):(diff3>0?badge('+'+fmt(diff3)+' điểm %','orange'):'<span class="fg-diff-neg">'+fmt(diff3)+' điểm %</span>');
+  const isT10Lead=!isOwn&&x.top10===top10Lead;
+  return '<tr class="'+(isOwn?'fg-row-owned':'')+'">'+
+   '<td><div class="fg-brand-cell"><span class="fg-rank-num">'+(idx+1)+'</span><div><b>'+e(x.name)+'</b><small>'+e(x.domain)+(isOwn?' (Trang của bạn)':'')+'</small></div></div></td>'+
+   '<td><div class="fg-bar-cell"><b>'+pct(x.top3)+'</b>'+bar(x.top3,isOwn?'#2563EB':'#94A3B8')+'</div><small>'+x.top3N+'/'+x.eligible+' từ khóa</small></td>'+
+   '<td><div class="fg-bar-cell"><b>'+pct(x.top10)+'</b>'+bar(x.top10,isOwn?'#16A34A':(isT10Lead?'#EA580C':'#94A3B8'))+'</div><small>'+x.top10N+'/'+x.eligible+' từ khóa'+(isT10Lead?' (cao nhất Top 10)':'')+'</small></td>'+
+   '<td>'+(aioShare!=null?'<div class="fg-bar-cell"><b>'+pct(aioShare)+'</b>'+bar(aioShare,isOwn?'#7C3AED':'#A78BFA')+'</div><small>'+aioNum+'/'+aioDen+' lượt nhắc</small>':missing)+'</td>'+
+   '<td>'+posCell+'</td>'+
+  '</tr>';
+ }).join('');
+ const tbl='<div class="scroll fg-no-vscroll"><table class="fg-comp-tbl"><thead><tr><th>Thương hiệu</th><th>Organic Top 3</th><th>Organic Top 10</th><th>SOV AI Overviews</th><th>Chênh lệch Top 3</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'+
+  '<div class="fg-method-note"><b>Phương pháp đo FastGEO ('+e(slot)+'):</b> Organic đo tỷ lệ từ khóa đạt Top trên bộ 250 từ khóa (không gán trọng số Search Volume). SOV AI Overviews đo trên '+fmt(aioDen)+' lượt nhắc có gắn nhãn trong '+COMP_DATA.windowDays+' ngày ('+e(fmtIsoVN(COMP_DATA.windowFrom))+' - '+e(fmtIsoVN(COMP_DATA.windowTo))+').</div>';
+ return box('So sánh 6 thương hiệu trên bộ 250 từ khóa','Dữ liệu đo cùng ngày '+e(slot)+' từ FastGEO (Google Organic và Google AI Overviews).',tbl,'<span class="badge blue">FastGEO '+e(slot)+'</span>',{icon:'share',tone:'blue',accent:'seo-accent-card'});
+}
+function fastgeoGeoCompCard(){
+ if(!COMP_DATA){ensureCompData();return box('SOV đối thủ trên AI Search (FastGEO)','Đang tải dữ liệu đối thủ GEO...','<p class="muted">Đang đồng bộ số liệu đối thủ...</p>','',{icon:'ai',tone:'purple',accent:'geo-accent-card'});}
+ if(COMP_DATA.error||!COMP_DATA.geo)return '';
+ const cohortObj=COMP_DATA.geo[geoCompCohort]||COMP_DATA.geo.all;
+ if(!cohortObj||!cohortObj.entities?.length)return '';
+ const slot=fmtIsoVN(COMP_DATA.organicSlot);
+ const ents=[...cohortObj.entities].sort((a,b)=>(b.share-a.share)||(b.cited-a.cited));
+ const surf=cohortObj.bySurface||{};
+ const fmtPlat=(p,sMeta)=>{
+  if(!p)return '<span class="muted">Chưa đo</span>';
+  const den=sMeta?.denominator||0;
+  return '<b>'+pct(p.share)+'</b><small>'+p.numerator+'/'+den+'</small>';
+ };
+ const rowsHtml=ents.map((x,idx)=>{
+  const isOwn=x.kind==='owned';
+  return '<tr class="'+(isOwn?'fg-row-owned-geo':'')+'">'+
+   '<td><div class="fg-brand-cell"><span class="fg-rank-num">'+(idx+1)+'</span><div><b>'+e(x.name)+'</b>'+(isOwn?' '+badge('Dẫn đầu','purple'):'')+'<small>'+e(x.domain)+'</small></div></div></td>'+
+   '<td><div class="fg-bar-cell"><b>'+pct(x.share)+'</b>'+bar(x.share,isOwn?'#7C3AED':'#A78BFA')+'</div><small>'+x.mentions+'/'+cohortObj.sovDenominator+' lượt nhắc</small></td>'+
+   '<td><b>'+pct(x.coverage)+'</b><small>'+x.coverageN+'/'+x.coverageDen+' câu trả lời</small></td>'+
+   '<td>'+fmtPlat(x.platforms?.chatgpt,surf.chatgpt)+'</td>'+
+   '<td>'+fmtPlat(x.platforms?.gemini,surf.gemini)+'</td>'+
+   '<td>'+fmtPlat(x.platforms?.google_ai_mode,surf.google_ai_mode)+'</td>'+
+   '<td><b>'+fmt(x.cited)+'</b><small>lần trích link</small></td>'+
+  '</tr>';
+ }).join('');
+ const tabs='<div class="tabs fg-cohort-tabs" role="tablist" aria-label="Phạm vi Prompt GEO">'+
+  '<button type="button" role="tab" aria-selected="'+(geoCompCohort==='all')+'" class="'+(geoCompCohort==='all'?'on':'')+'" data-geo-comp-cohort="all">Tất cả (30 Prompt)</button>'+
+  '<button type="button" role="tab" aria-selected="'+(geoCompCohort==='unbranded')+'" class="'+(geoCompCohort==='unbranded'?'on':'')+'" data-geo-comp-cohort="unbranded">Không tên Brand (29)</button>'+
+ '</div>';
+ const tbl='<div class="scroll fg-no-vscroll"><table class="fg-comp-tbl fg-geo-tbl"><thead><tr><th>Thương hiệu</th><th>SOV AI Search</th><th>Tỷ lệ nhắc</th><th>ChatGPT</th><th>Gemini</th><th>AI Mode</th><th>Trích dẫn</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'+
+  '<div class="fg-method-note"><b>Phương pháp đo FastGEO ('+e(slot)+'):</b> SOV = lượt nhắc thương hiệu / tổng lượt nhắc 6 thương hiệu theo dõi trong '+cohortObj.eligible+'/'+cohortObj.expected+' câu trả lời hợp lệ (mỗi thương hiệu tính tối đa 1 lần mỗi câu). Phạm vi '+COMP_DATA.windowDays+' ngày ('+e(fmtIsoVN(COMP_DATA.windowFrom))+' - '+e(fmtIsoVN(COMP_DATA.windowTo))+').</div>';
+ return box('SOV đối thủ trên AI Search (FastGEO)',cohortObj.eligible+'/'+cohortObj.expected+' câu trả lời hợp lệ trên ChatGPT, Gemini và Google AI Mode.',tbl,tabs,{icon:'ai',tone:'purple',accent:'geo-accent-card'});
+}
+
 function share(){
 const eng=getIntel(),sc=eng.sovComp,k=eng.kpi;
 let old=D.rank.filter(r=>r[3]!=='Mới 2027').map(r=>r[0]==='laptop doanh nghiệp'?r.map((v,i)=>i===4?0:v):r),all=D.rank;
@@ -590,7 +669,8 @@ const sovTiles=tiles([
  ['Tổng Volume theo dõi',fmtV(all),'250 từ khóa ('+sc.dataset250.missingSvCount+' chưa có Volume)','gray','chart']
 ]);
 const gateHtml='<div class="seo-formula-bar"><b>Phương pháp đo:</b> '+e(sc.methodDesc)+'</div>'+
- '<div class="seo-formula-bar" style="margin-top:8px"><b>Điều kiện đối chiếu (5 tiêu chí):</b> '+sc.benchmarkGate.criteria.map(c=>'<span class="badge '+(c.ok?'green':'orange')+'">'+(c.ok?'✓ ':'⚠ ')+e(c.name)+'</span>').join(' ')+(sc.benchmarkGate.warning?'<div style="margin-top:6px;color:var(--warn)">'+e(sc.benchmarkGate.warning)+'</div>':'')+'</div>';
+ '<div class="seo-formula-bar" style="margin-top:8px"><b>Điều kiện đối chiếu SOV theo Volume (5 tiêu chí):</b> '+sc.benchmarkGate.criteria.map(c=>'<span class="badge '+(c.ok?'green':'orange')+'">'+(c.ok?'✓ ':'⚠ ')+e(c.name)+'</span>').join(' ')+(sc.benchmarkGate.warning?'<div style="margin-top:6px;color:var(--warn)">'+e(sc.benchmarkGate.warning)+'</div>':'')+'</div>';
+const ref1912Det=!sc.benchmarkGate.canBenchmarkLive?'<details class="exec-det"><summary><span>Tham chiếu SOV theo Volume cũ (19/12/2026, bộ 205 từ khóa)</span><span class="kpi-foot-chev">Mở rộng ▾</span></summary><div class="exec-det-body"><p class="exec-card-sub" style="margin-bottom:12px">Bộ 205 từ khóa đo ngày 19/12/2026 — chỉ tham chiếu, không tính tăng trưởng trực tiếp với bộ 250 từ khóa.</p>'+pdfSov1912()+'</div></details>':'';
 const refDetails='<details class="exec-det"><summary><span>Phương pháp đo &amp; Chi tiết KPI SOV (250 &amp; 205 từ khóa)</span><span class="kpi-foot-chev">Mở rộng ▾</span></summary><div class="exec-det-body" style="display:flex;flex-direction:column;gap:20px">'+
  gateHtml+
  '<div><h3 style="margin-bottom:8px">KPI SOV bộ 250 từ khóa (cuối năm 2027)</h3>'+table(['Nhóm hạng','Hiện tại','KPI năm','Volume cần đạt'],tops.map((n,i)=>[e('Top '+n),svShare(all,n),pct(P.groups.at(-1)[2+i]),fmt(Math.ceil(vol(all)*P.groups.at(-1)[2+i]/100))]))+'</div>'+
@@ -598,10 +678,11 @@ const refDetails='<details class="exec-det"><summary><span>Phương pháp đo &a
  '<div><h3 style="margin-bottom:8px">KPI Top 3 báo cáo tuần (205 từ khóa)</h3>'+table(['Danh mục','SOV Top 3','Từ khóa chính','Điều kiện'],P.commit.map(([s,t,k,m])=>[e(s),pct(t),e(k),e(m)]))+'</div>'+
 '</div></details>';
 return '<div class="page-stack">'+
- title('Thị phần tìm kiếm (SOV)','Tách riêng bộ 250 từ khóa ('+e(D.when||'02/01/27')+') và tham chiếu 19/12/2026 (205 từ khóa).')+
+ title('Thị phần tìm kiếm (SOV)','Bộ 250 từ khóa ('+e(D.when||'02/01/27')+'), đối chiếu 6 thương hiệu từ FastGEO và tách riêng tham chiếu cũ 19/12/2026.')+
  sovTiles+
- box('Thị phần 250 từ khóa ('+e(D.when||'02/01/27')+')','Tổng '+fmtV(all)+' Volume ('+sc.dataset250.missingSvCount+' chưa có Volume).',siteComparison(all),link('clusters','Xem Cụm KPI'),{icon:'share',tone:'blue',accent:'seo-accent-card'})+
- (!sc.benchmarkGate.canBenchmarkLive?box('Tham chiếu đối thủ (19/12/2026)','Bộ 205 từ khóa — chỉ tham chiếu, không tính tăng trưởng trực tiếp với bộ 250 từ khóa.',pdfSov1912(),'<span class="seo-ref-badge warn">Tham chiếu</span>',{icon:'chart',tone:'orange'}):'')+
+ fastgeoSeoCompCard()+
+ box('Thị phần theo Search Volume (250 từ khóa, '+e(D.when||'02/01/27')+')','Tổng '+fmtV(all)+' Volume ('+sc.dataset250.missingSvCount+' chưa có Volume).',siteComparison(all),link('clusters','Xem Cụm KPI'),{icon:'chart',tone:'blue'})+
+ ref1912Det+
  refDetails+
 '</div>'}
 function ai(){
@@ -630,8 +711,9 @@ const geoRefDetails='<details class="exec-det"><summary><span>KPI GEO theo quý 
  '<div><div class="exec-card-head" style="margin-bottom:8px"><h3>Lịch sử độ phủ AIO (250 từ khóa)</h3>'+link('aioKeys','Xem từ khóa')+'</div>'+table(['Tháng','Đã đo','Có AIO','Độ phủ AIO','Nhắc tên','Trích dẫn','Chưa có'],months.map((m,j)=>{let v=D.aioByKey.map(r=>r[j]).filter(Boolean);const hasA=v.filter(s=>s!=='Không AIO').length,vis=v.filter(s=>['Nhắc','Trích','Cả hai'].includes(s)).length,men=v.filter(s=>['Nhắc','Cả hai'].includes(s)).length,cit=v.filter(cite).length,gap=v.filter(s=>s==='Chỉ AIO').length;return [m,v.length+'/250',v.length?hasA:missing,v.length?vis+' ('+pct(hasA?100*vis/hasA:0)+')':missing,v.length?men:missing,v.length?cit:missing,v.length?gap:missing]}))+'</div>'+
 '</div></details>';
 return '<div class="page-stack">'+
- title('GEO & Độ phủ AI','Tách riêng bộ 250 từ khóa AIO và bộ 20 Prompt GEO.','<div class="head-actions">'+sel('gp',[['','Đợt mới nhất'],...periods.map((p,i)=>[i,p])],geoPeriod)+'<button type="button" class="btn-add" data-open-add="prompt">+ Thêm Prompt</button></div>')+
+ title('GEO & Độ phủ AI','Tách riêng bộ 250 từ khóa AIO và bộ Prompt GEO.','<div class="head-actions">'+sel('gp',[['','Đợt mới nhất'],...periods.map((p,i)=>[i,p])],geoPeriod)+'<button type="button" class="btn-add" data-open-add="prompt">+ Thêm Prompt</button></div>')+
  aio250Panel+
+ fastgeoGeoCompCard()+
  box('GEO bộ 20 Prompt ('+periods[cur]+')','',table(['Chỉ số (20 Prompt KPI)','Đã đo','Trạng thái','Hiện tại','KPI Q'+q],P.geoGoals.map((r,i)=>{let b=i<3?arr(i):i===3?all:faq,t=i===3?60:20;const faqYes=faq.filter(v=>v==='Có').length;const stTxt=i===4?(faqYes+'/20 đã gắn'):(b.length===0?'Chưa đo':b.filter(i<3?answered:cite).length===0?'Không xuất hiện':'Có xuất hiện');const stCls=i===4?(faqYes>=20?'green':faqYes>0?'orange':'ash'):(b.length===0?'ash':b.filter(i<3?answered:cite).length===0?'orange':'purple');return [e(r[0]),b.length+'/'+t,badge(stTxt,stCls),count(b,i<3?answered:i===3?cite:v=>v==='Có',t),e(r[q])]})),'',{icon:'ai',tone:'purple'})+
  box('Danh sách '+allPromptRows.length+' Prompt GEO','',hiddenColBar+table(['Nhóm','Prompt & Từ khóa chính','FAQ',...activeChanIdx.map(j=>channels[j]),'URL đích'],pgGeo.slice,'prompt')+pgGeo.html,sel('gkind',uniq('Tất cả Prompt',['KPI','Theo dõi']),geoKind),{icon:'ai',tone:'purple'})+
  geoRefDetails+
@@ -3602,6 +3684,7 @@ if(b.id==='mmZoomOut'){mmZoom=Math.max(0.35,mmZoom/1.16);applyMmTransform();retu
 if(b.id==='mmFit'){fitMindmap(true);return}
 if(b.id==='mmRootBtn'){openRootOverview();return}
 if(b.id==='mmFullBtn'){mmFull=!mmFull;mmNeedFit=true;draw();return}
+if(d.geoCompCohort){geoCompCohort=d.geoCompCohort;draw();return}
 if(d.faqIdx!=null){const i=+d.faqIdx,cur=getFaq(i,D.prompts[i]?.[1]),next=cur==='Có'?'Chưa':'Có';L.faqMap=L.faqMap||{};L.faqMap[i]=next;syncWrite('toggleFaq',{promptNo:i+1,faq:next},'Đã cập nhật FAQ: '+next);return}
 if(d.faqCustom){const p=(L.prompts||[]).find(x=>x.id===d.faqCustom);if(p){p.faq=p.faq==='Có'?'Chưa':'Có';syncWrite('toggleFaq',{customId:p.id,faq:p.faq},'Đã cập nhật FAQ: '+p.faq);}return}
 if(d.delTask){L.tasks=(L.tasks||[]).filter(t=>t.id!==d.delTask);saveL();draw();showToast('Đã xóa công việc');return}
@@ -3726,7 +3809,7 @@ announceLoad('Đang đồng bộ dữ liệu báo cáo');
 try{
 if(!D){try{LAST_SOURCE='static';await get('report.json')}catch{}}
 stamp('Đang đồng bộ');LAST_SOURCE='live';await get(api);stamp('Đã đồng bộ');renderKpiFooter();
-renderTopAlerts();renderHealthPill();if(!MO_DATA&&!MO_LOADING)ensureMonthlyData();
+renderTopAlerts();renderHealthPill();if(!MO_DATA&&!MO_LOADING)ensureMonthlyData();if(!COMP_DATA&&!COMP_LOADING)ensureCompData();
 }catch{stamp('Bản lưu chưa đồng bộ');if(!D)view.innerHTML=errorState('Không thể tải dữ liệu báo cáo','Kiểm tra kết nối mạng hoặc thử tải lại trang.');}
 finally{loading=false;announceLoad('');if(rb){rb.disabled=false;rb.classList.remove('is-spinning');}}}
 refresh();
