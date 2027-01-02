@@ -241,7 +241,7 @@
   const q=isYear?3:quarter;
   const qLabel=isYear?'2027':'Q'+(q+1);
   const scanDt=parseVnDate(D.when);
-  const isBaselineOnly=!periodResult.hasComparison&&(!scanDt||scanDt.getFullYear()<2027);
+  const isBaselineOnly=!periodResult.hasComparison;
 
   const c3=hit(a,3).length,c5=hit(a,5).length,c10=hit(a,10).length,f3=hit(z,3).length;
   const vAll=vol(a),v3=vol(hit(a,3)),v5=vol(hit(a,5)),v10=vol(hit(a,10));

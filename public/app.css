@@ -1361,32 +1361,64 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
    8px spacing scale · 8–12px radii · Thin hairline borders · Inter tabular UI
    ============================================================================ */
 :root{
- --bg:#FAFAFA;
+ --bg:#F9FAFB;
  --surface:#FFFFFF;
- --surface-2:#F4F4F5;
+ --surface-2:#F3F4F6;
  --surface-hover:#F8FAFC;
- --border:#E4E4E7;
- --border-strong:#D4D4D8;
- --text:#09090B;
- --text-2:#52525B;
- --text-3:#71717A;
- --brand:#0F4C81;
- --brand-2:#1D63B8;
- --brand-soft:#EFF6FF;
- --brand-bd:#BFDBFE;
- --ok:#15803D;
- --ok-bg:#F0FDF4;
- --ok-bd:#BBF7D0;
- --warn:#B45309;
- --warn-bg:#FFFBEB;
- --warn-bd:#FDE68A;
- --risk:#B91C1C;
- --risk-bg:#FEF2F2;
- --risk-bd:#FECACA;
+ --border:#E5E7EB;
+ --border-strong:#D1D5DB;
+ --text:#0F172A;
+ --text-2:#475569;
+ --text-3:#64748B;
+ /* 6 Semantic SEO & GEO Domain Color Tokens (WCAG AA >= 4.5:1) */
+ --sem-blue:#1D4ED8;
+ --sem-blue-solid:#2563EB;
+ --sem-blue-bg:#EFF6FF;
+ --sem-blue-tint:#F8FBFF;
+ --sem-blue-bd:#BFDBFE;
+ --sem-green:#15803D;
+ --sem-green-solid:#16A34A;
+ --sem-green-bg:#ECFDF5;
+ --sem-green-tint:#F7FDF9;
+ --sem-green-bd:#BBF7D0;
+ --sem-orange:#C2410C;
+ --sem-orange-solid:#EA580C;
+ --sem-orange-bg:#FFF7ED;
+ --sem-orange-tint:#FFFBF5;
+ --sem-orange-bd:#FED7AA;
+ --sem-red:#B91C1C;
+ --sem-red-solid:#DC2626;
+ --sem-red-bg:#FEF2F2;
+ --sem-red-tint:#FFF8F8;
+ --sem-red-bd:#FECACA;
+ --sem-purple:#6D28D9;
+ --sem-purple-solid:#7C3AED;
+ --sem-purple-bg:#F5F3FF;
+ --sem-purple-tint:#FAF8FF;
+ --sem-purple-bd:#DDD6FE;
+ --sem-gray:#475569;
+ --sem-gray-solid:#64748B;
+ --sem-gray-bg:#F1F5F9;
+ --sem-gray-tint:#F8FAFC;
+ --sem-gray-bd:#E2E8F0;
+ /* Legacy aliases mapped to semantic tokens */
+ --brand:#1D4ED8;
+ --brand-2:#2563EB;
+ --brand-soft:var(--sem-blue-bg);
+ --brand-bd:var(--sem-blue-bd);
+ --ok:var(--sem-green);
+ --ok-bg:var(--sem-green-bg);
+ --ok-bd:var(--sem-green-bd);
+ --warn:var(--sem-orange);
+ --warn-bg:var(--sem-orange-bg);
+ --warn-bd:var(--sem-orange-bd);
+ --risk:var(--sem-red);
+ --risk-bg:var(--sem-red-bg);
+ --risk-bd:var(--sem-red-bd);
  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;
  --r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:12px;
- --sh-xs:0 1px 2px rgba(9,9,11,.04);
- --sh-pop:0 8px 24px rgba(9,9,11,.10),0 1px 3px rgba(9,9,11,.06);
+ --sh-xs:0 1px 2px rgba(15,23,42,.04);
+ --sh-pop:0 8px 24px rgba(15,23,42,.10),0 1px 3px rgba(15,23,42,.06);
 }
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -2085,4 +2117,267 @@ input[type="search"]:focus{border-color:var(--brand-2);box-shadow:0 0 0 2px rgba
 }
 @media(max-width:540px){
  .exec-kpi-grid{grid-template-columns:1fr}
+}
+
+/* ============================================================================
+   SEMANTIC ENTERPRISE SEO DESIGN LAYER (v3)
+   6 Domain Colors · Soft Pastels · Clear Typography Hierarchy · Zero Gradients
+   Blue=Ranking/KPI · Green=Achieved/Done · Orange=Opportunity/P1
+   Red=Error/P0 · Purple=GEO/AI Search · Gray=Unmeasured/Pending
+   ============================================================================ */
+
+/* 1. Domain Tone Variables */
+.tone-blue{--t-fg:var(--sem-blue);--t-solid:var(--sem-blue-solid);--t-bg:var(--sem-blue-bg);--t-tint:var(--sem-blue-tint);--t-bd:var(--sem-blue-bd)}
+.tone-green{--t-fg:var(--sem-green);--t-solid:var(--sem-green-solid);--t-bg:var(--sem-green-bg);--t-tint:var(--sem-green-tint);--t-bd:var(--sem-green-bd)}
+.tone-orange{--t-fg:var(--sem-orange);--t-solid:var(--sem-orange-solid);--t-bg:var(--sem-orange-bg);--t-tint:var(--sem-orange-tint);--t-bd:var(--sem-orange-bd)}
+.tone-red{--t-fg:var(--sem-red);--t-solid:var(--sem-red-solid);--t-bg:var(--sem-red-bg);--t-tint:var(--sem-red-tint);--t-bd:var(--sem-red-bd)}
+.tone-purple{--t-fg:var(--sem-purple);--t-solid:var(--sem-purple-solid);--t-bg:var(--sem-purple-bg);--t-tint:var(--sem-purple-tint);--t-bd:var(--sem-purple-bd)}
+.tone-gray{--t-fg:var(--sem-gray);--t-solid:var(--sem-gray-solid);--t-bg:var(--sem-gray-bg);--t-tint:var(--sem-gray-tint);--t-bd:var(--sem-gray-bd)}
+
+/* 2. Remove ALL Decorative Gradients (Flat Modern Enterprise Aesthetics) */
+.mm-node.root-node,.mm-node.root-node:hover{background:#1E3A8A;box-shadow:0 4px 14px rgba(30,58,138,.18)}
+.mm-node.root-node.comp-root,.mm-node.root-node.comp-root:hover{background:#5B21B6;box-shadow:0 4px 14px rgba(91,33,182,.18)}
+.mm-node.root-node.cc-root,.mm-node.root-node.cc-root:hover{background:#0F766E;box-shadow:0 4px 14px rgba(15,118,110,.18)}
+.mp-split-core{background:#1D4ED8!important}
+.cc-cbar-row.is-me .cc-cbar-track i{background:var(--sem-blue-solid)!important}
+.kpi-refresh-btn,.kpi-refresh-btn:hover{background:var(--sem-blue)!important;box-shadow:none!important}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes skel-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+ .skeleton[aria-busy="true"] :is(h2,p){background-image:none;animation:skel-pulse 1.5s ease-in-out infinite}
+}
+
+/* 3. Stronger Typography Hierarchy */
+h1,.heading h1,.seo-title-row h1{font-size:22px;font-weight:700;letter-spacing:-.025em;line-height:1.25;color:var(--text)}
+h2,.exec-card-head h2{font-size:15px;font-weight:600;letter-spacing:-.012em;line-height:1.35;color:var(--text)}
+.heading p,.seo-sub,.card p{color:var(--text-3);font-size:13px;font-weight:400}
+.exec-kpi-val{font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1.1;color:var(--text)}
+.exec-kpi-val small{font-size:13px;font-weight:500;color:var(--text-3)}
+.exec-kpi-lbl{font-size:12.5px;font-weight:600;color:var(--text-2);gap:7px}
+.exec-kpi-foot{font-size:12px;color:var(--text-3)}
+
+/* 4. Semantic KPI Cards, Tiles & Icon Chips (Soft Pastel Accents) */
+.kpi-ico{
+ width:22px;height:22px;min-width:22px;border-radius:6px;
+ display:inline-flex;align-items:center;justify-content:center;
+ background:var(--t-bg,var(--sem-blue-bg));
+ color:var(--t-fg,var(--sem-blue));
+ border:1px solid var(--t-bd,var(--sem-blue-bd));
+ flex:none;
+}
+.kpi-ico svg{width:13px;height:13px;display:block}
+.exec-kpi{padding:18px 18px}
+.exec-kpi-top{flex-wrap:wrap;gap:6px}
+.exec-kpi-lbl{gap:6px}
+.exec-delta{padding:2px 7px;font-size:11px;font-weight:600}
+.cc-wrap .lvl-root>.mm-node-wrap{align-self:flex-start;margin-top:20px}
+.cc-wrap .mm-children{gap:10px}
+.st-bar input[type="search"]{flex:0 1 165px;min-width:135px}
+.sec-ico{
+ width:22px;height:22px;min-width:22px;border-radius:6px;
+ display:inline-flex;align-items:center;justify-content:center;
+ background:var(--t-bg,var(--sem-blue-bg));
+ color:var(--t-fg,var(--sem-blue));
+ border:1px solid var(--t-bd,var(--sem-blue-bd));
+ flex:none;
+}
+.sec-ico svg{width:13px;height:13px;display:block}
+
+:is(.exec-kpi,.mp-kpi,.tkpi,.tile):is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray){
+ background:var(--t-tint);
+ border-color:var(--t-bd);
+ border-top:3px solid var(--t-solid);
+}
+.exec-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .exec-kpi-val{color:var(--text)}
+.exec-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .exec-kpi-drill{color:var(--t-fg)}
+.exec-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .progress{background:var(--t-bg)}
+.exec-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .progress i{background:var(--t-solid)!important}
+
+.mp-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) strong,
+.tkpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) strong,
+.tile:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) strong{color:var(--text)}
+.mp-kpi-head,.tile-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mp-kpi .progress,.tkpi .progress{background:var(--t-bg,var(--surface-2))}
+.mp-kpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .progress i,
+.tkpi:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray) .progress i{background:var(--t-solid)!important}
+
+/* Tiles grid: clean individual bordered pastel cards instead of merged bar */
+.tiles{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:0!important;border-radius:0!important;overflow:visible!important;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px!important;
+ margin-bottom:20px!important;
+}
+.tiles .tile{
+ background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);
+ padding:18px 20px;box-shadow:var(--sh-xs);display:flex;flex-direction:column;gap:4px;
+}
+.tiles .tile+.tile{border-left:1px solid var(--border)}
+.tiles .tile:is(.tone-blue,.tone-green,.tone-orange,.tone-red,.tone-purple,.tone-gray){
+ background:var(--t-tint);border-color:var(--t-bd);border-top:3px solid var(--t-solid);
+}
+.tiles .tile strong{font-size:24px;font-weight:700;letter-spacing:-.025em;margin:4px 0 2px;line-height:1.18}
+.tiles .tile strong.not-yet{font-size:15px;font-weight:600;color:var(--sem-gray);line-height:1.6}
+
+/* 5. Unified Semantic Badges, Pills & Tags */
+.badge{
+ border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;
+ border:1px solid transparent;line-height:1.35;white-space:nowrap;
+ background:var(--sem-green-bg);color:var(--sem-green);border-color:var(--sem-green-bd);
+}
+.badge.blue,.badge.target{background:var(--sem-blue-bg);color:var(--sem-blue);border-color:var(--sem-blue-bd)}
+.badge.green,.badge.ok{background:var(--sem-green-bg);color:var(--sem-green);border-color:var(--sem-green-bd)}
+.badge.orange,.badge.amber{background:var(--sem-orange-bg);color:var(--sem-orange);border-color:var(--sem-orange-bd)}
+.badge.red{background:var(--sem-red-bg);color:var(--sem-red);border-color:var(--sem-red-bd)}
+.badge.purple,.badge.violet{background:var(--sem-purple-bg);color:var(--sem-purple);border-color:var(--sem-purple-bd)}
+.badge.ash,.badge.gray{background:var(--sem-gray-bg);color:var(--sem-gray);border-color:var(--sem-gray-bd)}
+
+.exec-delta{border:1px solid transparent;padding:2px 8px;font-size:11.5px;font-weight:600}
+.exec-delta.blue{background:var(--sem-blue-bg);color:var(--sem-blue);border-color:var(--sem-blue-bd)}
+.exec-delta.ok,.exec-delta.green{background:var(--sem-green-bg);color:var(--sem-green);border-color:var(--sem-green-bd)}
+.exec-delta.warn,.exec-delta.orange{background:var(--sem-orange-bg);color:var(--sem-orange);border-color:var(--sem-orange-bd)}
+.exec-delta.risk,.exec-delta.red{background:var(--sem-red-bg);color:var(--sem-red);border-color:var(--sem-red-bd)}
+.exec-delta.purple{background:var(--sem-purple-bg);color:var(--sem-purple);border-color:var(--sem-purple-bd)}
+.exec-delta.flat,.exec-delta.gray{background:var(--sem-gray-bg);color:var(--sem-gray);border-color:var(--sem-gray-bd)}
+
+.seo-prio-tag{border:1px solid transparent;font-weight:600}
+.seo-prio-tag.risk{background:var(--sem-red-bg);color:var(--sem-red);border-color:var(--sem-red-bd)}
+.seo-prio-tag.warn{background:var(--sem-orange-bg);color:var(--sem-orange);border-color:var(--sem-orange-bd)}
+.seo-prio-tag.blue{background:var(--sem-blue-bg);color:var(--sem-blue);border-color:var(--sem-blue-bd)}
+.seo-prio-tag.purple{background:var(--sem-purple-bg);color:var(--sem-purple);border-color:var(--sem-purple-bd)}
+.seo-prio-tag.ok{background:var(--sem-green-bg);color:var(--sem-green);border-color:var(--sem-green-bd)}
+.seo-prio-tag.flat{background:var(--sem-gray-bg);color:var(--sem-gray);border-color:var(--sem-gray-bd)}
+
+/* Kanban priority pills aligned to 6 semantic colors */
+.mo-cpill.p0{background:var(--sem-red-bg);border-color:var(--sem-red-bd);color:var(--sem-red)}
+.mo-cpill.p1{background:var(--sem-orange-bg);border-color:var(--sem-orange-bd);color:var(--sem-orange)}
+.mo-cpill.p2{background:var(--sem-blue-bg);border-color:var(--sem-blue-bd);color:var(--sem-blue)}
+.mo-cpill.done{background:var(--sem-green-bg);border-color:var(--sem-green-bd);color:var(--sem-green)}
+.mo-stage-pill{
+ display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;
+ font-size:10.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+ background:var(--t-bg,var(--sem-gray-bg));color:var(--t-fg,var(--sem-gray));
+ border:1px solid var(--t-bd,var(--sem-gray-bd));
+}
+.mo-card-btn{gap:8px;padding:13px 14px}
+.mo-ctitle{font-size:13.5px;font-weight:600;color:var(--text);line-height:1.4}
+
+/* Action Plan Status Strip aligned to semantic colors */
+.task-stats{border-radius:var(--r-xl);overflow:hidden}
+.task-stats .stat-0 i{background:var(--sem-gray-solid)}
+.task-stats .stat-1 i{background:var(--sem-blue-solid)}
+.task-stats .stat-2 i{background:var(--sem-orange-solid)}
+.task-stats .stat-3 i{background:var(--sem-green-solid)}
+.task-stats .stat-0[aria-pressed=true]{background:var(--sem-gray-bg);color:var(--sem-gray);box-shadow:inset 0 -2px var(--sem-gray-solid)}
+.task-stats .stat-1[aria-pressed=true]{background:var(--sem-blue-bg);color:var(--sem-blue);box-shadow:inset 0 -2px var(--sem-blue-solid)}
+.task-stats .stat-2[aria-pressed=true]{background:var(--sem-orange-bg);color:var(--sem-orange);box-shadow:inset 0 -2px var(--sem-orange-solid)}
+.task-stats .stat-3[aria-pressed=true]{background:var(--sem-green-bg);color:var(--sem-green);box-shadow:inset 0 -2px var(--sem-green-solid)}
+
+/* 6. Semantic Sidebar Group Accents (Subtle Pastel, Zero Clutter) */
+.sb-ghead{gap:6px}
+.sb-gdot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--g-solid,var(--sem-gray-solid))}
+.app-shell:not(.sb-open) .sb-gdot{display:none}
+.sb-group.g-blue{--g-solid:var(--sem-blue-solid);--g-fg:var(--sem-blue);--g-bg:var(--sem-blue-bg)}
+.sb-group.g-purple{--g-solid:var(--sem-purple-solid);--g-fg:var(--sem-purple);--g-bg:var(--sem-purple-bg)}
+.sb-group.g-green{--g-solid:var(--sem-green-solid);--g-fg:var(--sem-green);--g-bg:var(--sem-green-bg)}
+.sb-group.g-gray{--g-solid:var(--sem-gray-solid);--g-fg:var(--sem-gray);--g-bg:var(--sem-gray-bg)}
+#nav.sb-nav .sb-group a.active{
+ background:var(--g-bg,var(--sem-blue-bg))!important;
+ color:var(--g-fg,var(--sem-blue))!important;
+ box-shadow:inset 2.5px 0 0 var(--g-solid,var(--sem-blue-solid))!important;
+}
+
+/* 7. Clean Semantic Card Headers & Domain Strips */
+.card-title-row{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.geo-accent-card{border-top:3px solid var(--sem-purple-solid)!important}
+.seo-accent-card{border-top:3px solid var(--sem-blue-solid)!important}
+.done-accent-card{border-top:3px solid var(--sem-green-solid)!important}
+.risk-accent-card{border-top:3px solid var(--sem-red-solid)!important}
+.opp-accent-card{border-top:3px solid var(--sem-orange-solid)!important}
+
+/* Clickable KPI Filter Cards (.st-kpi) with soft semantic pastel tints */
+.st-kpi{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--sem-blue-solid)}
+.st-kpi.ok{border-top-color:var(--sem-green-solid);background:var(--sem-green-tint)}
+.st-kpi.warn{border-top-color:var(--sem-orange-solid);background:var(--sem-orange-tint)}
+.st-kpi.miss{border-top-color:var(--sem-red-solid);background:var(--sem-red-tint)}
+.st-kpi.info{border-top-color:var(--sem-purple-solid);background:var(--sem-purple-tint)}
+.st-kpi.gray{border-top-color:var(--sem-gray-solid);background:var(--sem-gray-tint)}
+.st-dot.all{background:var(--sem-blue-solid)}
+.st-dot.ok{background:var(--sem-green-solid)}
+.st-dot.warn{background:var(--sem-orange-solid)}
+.st-dot.empty{background:var(--sem-red-solid)}
+.st-dot.info{background:var(--sem-purple-solid)}
+.st-dot.miss{background:var(--sem-gray-solid)}
+
+/* 8. Unified Table Pagination Bar (.pg-bar) */
+.pg-bar{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:12px 2px 2px;margin-top:8px;border-top:1px solid var(--border);
+ font-size:12.5px;color:var(--text-3);
+}
+.pg-info{font-weight:500;color:var(--text-2)}
+.pg-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-btn{
+ min-width:30px;min-height:30px;padding:3px 9px;border-radius:var(--r-sm);
+ border:1px solid var(--border);background:var(--surface);color:var(--text-2);
+ font-size:12px;font-weight:600;justify-content:center;
+}
+.pg-btn.on{background:var(--sem-blue-bg);border-color:var(--sem-blue-bd);color:var(--sem-blue)}
+.pg-btn:disabled{opacity:.42;cursor:not-allowed}
+.pg-size{min-height:30px!important;padding:3px 8px!important;font-size:12px!important}
+.pg-ellipsis{padding:0 4px;color:var(--text-3);user-select:none}
+
+/* 9. Collapsible Phase Rows on Roadmap 4 Giai đoạn */
+.mp-rm4-phase-btn{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ border:0;background:transparent;padding:2px 0;min-height:0;
+ font-size:12.5px;font-weight:700;color:var(--text);text-align:left;cursor:pointer;white-space:normal;
+}
+.mp-rm4-phase-btn:hover{background:transparent;color:var(--sem-blue)}
+.mp-rm4-phase-l{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.mp-rm4-phase-chev{display:inline-block;font-size:11px;color:var(--text-3);width:14px;text-align:center}
+.mp-rm4-phase.p-1 td{background:var(--sem-blue-tint)!important;border-left:3px solid var(--sem-blue-solid)}
+.mp-rm4-phase.p-2 td{background:var(--sem-green-tint)!important;border-left:3px solid var(--sem-green-solid)}
+.mp-rm4-phase.p-3 td{background:var(--sem-purple-tint)!important;border-left:3px solid var(--sem-purple-solid)}
+.mp-rm4-phase.p-4 td{background:var(--sem-orange-tint)!important;border-left:3px solid var(--sem-orange-solid)}
+
+/* 10. Hidden Empty Columns Hint Bar */
+.col-hidden-bar{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ padding:7px 12px;margin-bottom:10px;border-radius:var(--r-md);
+ background:var(--sem-gray-bg);border:1px solid var(--sem-gray-bd);
+ font-size:12px;color:var(--sem-gray);
+}
+.col-hidden-bar button{min-height:26px;padding:2px 9px;font-size:11.5px}
+
+/* 11. Accessible <details> Disclosure Animation (Modern Web Guidance: accordion) */
+.exec-det>summary,.ap-disclose>summary{transition:background-color .14s ease}
+@media(prefers-reduced-motion:no-preference){
+ .exec-det::details-content,.ap-disclose::details-content{
+  interpolate-size:allow-keywords;overflow:clip;contain:layout;
+  transition:block-size .22s ease,content-visibility .22s allow-discrete;
+ }
+ .exec-det:not([open])::details-content,.ap-disclose:not([open])::details-content{block-size:0}
+}
+
+/* 12. Responsive Breakpoints at 1280px, 1440px, 1920px & Mobile */
+@media(max-width:1300px){
+ .app-body>.limit{width:min(1320px,calc(100% - 32px))}
+ .exec-kpi{padding:18px 18px}
+ .exec-kpi-val{font-size:27px}
+ .tiles{gap:14px!important}
+}
+@media(max-width:1100px){
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .tiles{grid-template-columns:1fr}
+ .pg-bar{justify-content:center}
+}
+
+/* 13. Forced Colors / High Contrast Accessibility (Modern Web Guidance: color) */
+@media(forced-colors:active){
+ .kpi-ico,.sec-ico,.badge,.exec-delta,.seo-prio-tag,.mo-cpill,.pg-btn{border:1px solid CanvasText!important}
+ .progress{border:1px solid CanvasText!important}
+ .progress i{background:Highlight!important;forced-color-adjust:none}
+ #nav.sb-nav .sb-group a.active{outline:2px solid Highlight!important}
 }
