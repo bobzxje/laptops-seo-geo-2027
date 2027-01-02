@@ -56,42 +56,42 @@
 
  // Map internal Cannibalization / URL mismatch classifications -> FAST Marketing display labels
  const CANN_TYPE_LABEL={
-  'Wrong Ranking URL':'Từ khóa lên sai URL',
+  'Wrong Ranking URL':'Sai URL đích',
   'Suspected Cannibalization':'Nghi ngờ Cannibalization',
   'Confirmed Cannibalization':'Đã xác định Cannibalization',
   'URL Alternation':'Biến động URL lên Top',
-  'Search Intent Mismatch':'Nội dung chưa phù hợp Search Intent'
+  'Search Intent Mismatch':'Lệch Search Intent'
  };
 
  // Standardized SEO/GEO tooltips written in FAST Marketing SEO Manager tone
  const GLOSSARY={
   sov:[
    'Thị phần tìm kiếm (SOV theo Volume)',
-   'Tính bằng tổng Volume của các từ khóa đạt Top chia cho tổng Volume toàn bộ danh sách theo dõi. Chỉ số này phản ánh độ phủ theo lượng tìm kiếm, không phải thị phần Organic Traffic hay doanh thu thực tế.'
+   'Tổng Volume từ khóa đạt Top chia tổng Volume toàn bộ danh sách theo dõi. Phản ánh độ phủ theo lượng tìm kiếm, không phải Organic Traffic hay doanh thu thực tế.'
   ],
   kpi46:[
-   'Từ khóa KPI thúc đẩy (46 từ khóa)',
-   '46 từ khóa thương mại trọng tâm của ThinkPad và Dell có Volume lớn, nhu cầu mua cao, được cam kết thúc đẩy vào Top 3 trong năm 2027.'
+   'KPI thúc đẩy (46 từ khóa)',
+   '46 từ khóa thương mại trọng tâm của ThinkPad và Dell có Volume lớn, cam kết thúc đẩy vào Top 3 năm 2027.'
   ],
   aio:[
-   'Tỷ lệ xuất hiện trên AI Overviews (250 từ khóa)',
-   'Theo dõi trên bộ 250 từ khóa Google Search gồm: tỷ lệ có AI Overviews, tỷ lệ xuất hiện, AI nhắc tên thương hiệu, AI trích dẫn website và nhóm chưa có mặt. Tách riêng với bộ 20 Prompt GEO.'
+   'Độ phủ AIO (250 từ khóa)',
+   'Tỷ lệ LAPTOPS.VN xuất hiện trong Google AI Overviews trên bộ 250 từ khóa (gồm nhắc tên, trích dẫn website và nhóm chưa có mặt). Tách riêng bộ 20 Prompt GEO.'
   ],
   geo:[
-   'Tỷ lệ xuất hiện theo bộ Prompt GEO',
-   'Đo tần suất LAPTOPS.VN được nhắc tên hoặc trích dẫn website trên Google AI Overviews, AI Mode và ChatGPT cho 20 Prompt KPI. Không so sánh trực tiếp với kết quả AI Overviews trên bộ 250 từ khóa.'
+   'Độ phủ bộ 20 Prompt GEO',
+   'Tần suất LAPTOPS.VN được nhắc tên hoặc trích dẫn trên AI Overviews, AI Mode và ChatGPT cho 20 Prompt KPI. Không so sánh trực tiếp với bộ 250 từ khóa.'
   ],
   cannibal:[
-   'Từ khóa lên sai URL & Cannibalization',
-   'Không mặc định mọi từ khóa lên khác URL đích đều là Cannibalization. Hệ thống phân loại theo bằng chứng thực tế: Từ khóa lên sai URL, Nghi ngờ Cannibalization, Đã xác định Cannibalization, Biến động URL lên Top và Nội dung chưa phù hợp Search Intent.'
+   'Sai URL đích & Cannibalization',
+   'Không mặc định mọi từ khóa lên khác URL đích là Cannibalization. Hệ thống phân 5 nhóm theo bằng chứng: Sai URL đích, Nghi ngờ/Xác nhận Cannibalization, Biến động URL và Lệch Search Intent.'
   ],
   quickwin:[
    'Điểm ưu tiên SEO (Thang 100 điểm)',
-   'Chấm điểm mức độ ưu tiên xử lý theo 6 tiêu chí: Search Volume (20đ), Khả năng cải thiện thứ hạng (20đ), Mức độ quan trọng KPI (25đ), Search Intent (15đ), Tình trạng URL đích (10đ) và Mức độ khả thi triển khai (10đ). Từ khóa thiếu dữ liệu thành phần sẽ được gắn dấu cảnh báo, không tự điền giá trị giả.'
+   'Chấm theo 6 tiêu chí: Search Volume (20đ), Cơ hội cải thiện hạng (20đ), Mức độ KPI (25đ), Search Intent (15đ), URL đích (10đ) và Khả thi triển khai (10đ). Thiếu dữ liệu sẽ gắn dấu cảnh báo.'
   ],
   doneTask:[
-   'Tiến độ triển khai (% hoàn thành công việc)',
-   'Phản ánh tỷ lệ hạng mục Action Plan đã hoàn thành. Hoàn thành công việc không đồng nghĩa với đạt KPI thứ hạng — hiệu quả SEO cần đối chiếu tại kỳ đo Ranking sau triển khai.'
+   'Tiến độ triển khai (% hoàn thành)',
+   'Tỷ lệ hạng mục Action Plan đã hoàn thành. Hoàn thành công việc không đồng nghĩa đạt KPI thứ hạng — cần đối chiếu tại kỳ đo Ranking sau triển khai.'
   ]
  };
 

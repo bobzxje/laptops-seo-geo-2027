@@ -198,10 +198,11 @@ function multiDimClusterBars(eng){
  return '<div class="exec-hbar-list compact">'+list.map(c=>{
   const col=c.priority==='P0'?'#DC2626':c.priority==='P1'?'#D97706':'#15803D';
   const pillCls=c.priority==='P0'?'risk':c.priority==='P1'?'warn':'ok';
-  const sovTxt=Number.isFinite(c.sovActual)?fmt(c.sovActual)+'%'+(Number.isFinite(c.sovTarget)?' / '+fmt(c.sovTarget)+'%':''):'—';
-  const metaParts=['Top 3: '+c.top3Count+'/'+c.totalKeys,'SOV '+sovTxt,c.aioVisPct!=null?'AIO '+fmt(c.aioVisPct)+'%':'',c.techIssues?c.techIssues+' lưu ý':''].filter(Boolean).join(' · ');
+  const sovTxt=Number.isFinite(c.sovActual)?fmt(c.sovActual)+'%'+(Number.isFinite(c.sovTarget)?'/'+fmt(c.sovTarget)+'%':''):'—';
+  const metaParts=['T3: '+c.top3Count+'/'+c.totalKeys,'SOV '+sovTxt,c.aioVisPct!=null?'AIO '+fmt(c.aioVisPct)+'%':''].filter(Boolean).join(' · ');
+  const fullTip=c.name+' — Top 3: '+c.top3Count+'/'+c.totalKeys+' · SOV '+sovTxt+(c.aioVisPct!=null?' · Độ phủ AIO '+fmt(c.aioVisPct)+'%':'')+(c.techIssues?' · '+c.techIssues+' lưu ý kỹ thuật/URL':'');
   const barW=Number.isFinite(c.sovActual)?Math.min(100,c.sovActual):Math.min(100,c.priorityScore);
-  return '<button type="button" class="exec-hbar-row" data-ov-clmodal="'+escapeText(c.id)+'"><div class="exec-hbar-top"><b>'+e(c.short)+' <small class="muted">('+e(metaParts)+')</small></b><span class="exec-hbar-nums"><span class="seo-gap-tag '+pillCls+'">'+c.priority+' · '+c.priorityScore+'đ</span></span></div><div class="exec-hbar-track"><i class="exec-hbar-fill" style="width:'+barW.toFixed(1)+'%;background:'+col+'"></i>'+(Number.isFinite(c.sovTarget)&&c.sovTarget>0?'<span class="exec-hbar-target" style="left:'+Math.min(99,c.sovTarget)+'%" title="KPI cam kết SOV của cụm: '+fmt(c.sovTarget)+'%"></span>':'')+'</div></button>';
+  return '<button type="button" class="exec-hbar-row" data-ov-clmodal="'+escapeText(c.id)+'" title="'+escapeText(fullTip)+'"><div class="exec-hbar-top"><b>'+e(c.short)+' <small class="muted">('+e(metaParts)+')</small></b><span class="exec-hbar-nums"><span class="seo-gap-tag '+pillCls+'">'+c.priority+' · '+c.priorityScore+'đ</span></span></div><div class="exec-hbar-track"><i class="exec-hbar-fill" style="width:'+barW.toFixed(1)+'%;background:'+col+'"></i>'+(Number.isFinite(c.sovTarget)&&c.sovTarget>0?'<span class="exec-hbar-target" style="left:'+Math.min(99,c.sovTarget)+'%" title="KPI SOV cụm: '+fmt(c.sovTarget)+'%"></span>':'')+'</div></button>';
  }).join('')+'</div>';
 }
 function brandSovBarChart(a){
@@ -243,16 +244,16 @@ function trajectoryLineChart(a,eng){
  const line=(arr,col,dash='')=>'<polyline fill="none" stroke="'+col+'" stroke-width="2" '+(dash?'stroke-dasharray="'+dash+'" ':'')+'points="'+arr.map((v,i)=>x(i)+','+y(v).toFixed(1)).join(' ')+'"/>';
  const dots=(arr,col,lbl)=>arr.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v).toFixed(1)+'" r="'+(i===0||i===q+1?4.2:3)+'" fill="'+(i===0?col:'#fff')+'" stroke="'+col+'" stroke-width="2"><title>'+e(labels[i]+' · '+lbl+': '+fmt(v)+'% ('+Math.round(v*2.5)+' từ khóa)')+'</title></circle>').join('');
  const pNote=eng.periods.hasComparison
-  ?'So sánh '+e(eng.periods.latest.day)+' so với '+e(eng.periods.prev.day)+': Tăng '+eng.periods.upCount+' · Giảm '+eng.periods.downCount+' · Mới vào Top 3: '+eng.periods.newTop3+' · Rớt khỏi Top 3: '+eng.periods.droppedTop3+'.'
-  :'Kết quả ban đầu '+e(D.when||'31/12/26')+' (mới có 1 kỳ đo) · Chưa có kỳ trước để đối chiếu — không hiển thị biến động 0%.';
+  ?e(eng.periods.latest.day)+' so với '+e(eng.periods.prev.day)+': Tăng '+eng.periods.upCount+' · Giảm '+eng.periods.downCount+' · +'+eng.periods.newTop3+' Top 3.'
+  :'Ban đầu '+e(D.when||'31/12/26')+' (1 kỳ đo) · Chưa có kỳ trước để đối chiếu.';
  return '<div class="legend" style="margin-bottom:5px;gap:12px"><span><i class="dot" style="background:#0F4C81"></i>Top 3 (/250)</span><span><i class="dot" style="background:#15803D"></i>Top 10 (/250)</span><span style="margin-left:auto;color:#71717A">Chấm đặc = Ban đầu '+e(D.when||'')+'</span></div>'+
-  '<svg class="chart" viewBox="0 0 530 144" role="img" aria-label="Lộ trình tăng trưởng Top 3 và Top 10 từ kết quả ban đầu tới Q4 2027">'+
+  '<svg class="chart" viewBox="0 0 530 144" role="img" aria-label="Lộ trình KPI Top 3 và Top 10 năm 2027">'+
   [0,25,50,75,100].map(t=>'<path d="M36 '+y(t).toFixed(1)+'H514" stroke="#E4E4E7" stroke-width="1"/><text x="2" y="'+(y(t)+3.5).toFixed(1)+'" fill="#71717A" font-size="10">'+t+'%</text>').join('')+
   '<rect x="'+(x(q+1)-18)+'" y="12" width="36" height="116" rx="5" fill="#EFF6FF" opacity=".8"/>'+
   line(pts10,'#15803D','4 3')+line(pts3,'#0F4C81','4 3')+
   dots(pts10,'#15803D','Top 10')+dots(pts3,'#0F4C81','Top 3')+
   labels.map((lb,i)=>'<text x="'+x(i)+'" y="139" text-anchor="middle" font-size="10.5" font-weight="'+(i===0||i===q+1?'600':'500')+'" fill="'+(i===q+1?'#0F4C81':'#52525B')+'">'+e(lb)+'</text>').join('')+'</svg>'+
-  '<div class="seo-comp-foot"><span>'+pNote+'</span><a class="exec-kpi-drill" href="#tracking-overview">Xem tổng quan kỳ →</a></div>';
+  '<div class="seo-comp-foot"><span>'+pNote+'</span><a class="exec-kpi-drill" href="#tracking-overview">Tổng quan kỳ →</a></div>';
 }
 function competitiveIntelChart(eng){
  const sc=eng.sovComp;
@@ -262,14 +263,14 @@ function competitiveIntelChart(eng){
   :sc.reference205.rows;
  const maxV=Math.max(60,...rows.map(r=>r.t3||0));
  const refTag=live
-  ?'<span class="seo-ref-badge ok">Đối chiếu trực tiếp · Bộ 250 từ khóa ('+e(D.when||'')+')</span>'
-  :'<span class="seo-ref-badge warn">Dữ liệu tham chiếu · 19/12/2026 · Bộ 205 từ khóa</span>';
+  ?'<span class="seo-ref-badge ok">Đối chiếu trực tiếp · 250 từ khóa ('+e(D.when||'')+')</span>'
+  :'<span class="seo-ref-badge warn">Tham chiếu · 19/12/2026 · 205 từ khóa</span>';
  const footNote=live
-  ?'Cùng bộ 250 từ khóa, kỳ '+e(D.when||'')+', Desktop, Google Việt Nam (SOV theo Volume).'
-  :'Chỉ dùng tham chiếu — không so sánh trực tiếp với bộ 250 từ khóa ngày 31/12/26.';
+  ?'Cùng bộ 250 từ khóa, kỳ '+e(D.when||'')+', Desktop VN (SOV theo Volume).'
+  :'Chỉ tham chiếu — không so sánh trực tiếp với bộ 250 từ khóa.';
  return '<div style="margin:2px 0 6px">'+refTag+'</div><div class="seo-comp-list">'+rows.map(r=>{
   const w=(100*(r.t3||0)/maxV).toFixed(1);
-  return '<div class="seo-comp-row'+(r.ours?' is-ours':'')+'"><span class="seo-comp-name">'+e(r.name)+'</span><div class="seo-comp-track"><i style="width:'+w+'%"></i></div><span class="seo-comp-val"><b>'+fmt(r.t3)+'%</b><small>Top 10: '+fmt(r.t10)+'%</small></span></div>';
+  return '<div class="seo-comp-row'+(r.ours?' is-ours':'')+'"><span class="seo-comp-name" title="'+escapeText(r.name)+'">'+e(r.name)+'</span><div class="seo-comp-track"><i style="width:'+w+'%"></i></div><span class="seo-comp-val"><b>'+fmt(r.t3)+'%</b><small>Top 10: '+fmt(r.t10)+'%</small></span></div>';
  }).join('')+'</div><div class="seo-comp-foot"><span>'+footNote+'</span><a class="exec-kpi-drill" href="#structure-competitors">Xem đối thủ →</a></div>';
 }
 function openClusterIntelModal(cid){
@@ -291,9 +292,9 @@ function openClusterIntelModal(cid){
 function renderDeepIntelPanel(eng){
  const opp=eng.opportunities,cann=eng.cannibal,cls=eng.clusters.clusters,qc=eng.qc,act=eng.actions;
  const tabsHtml='<div class="seo-seg-tabs" role="tablist" aria-label="Báo cáo phân tích SEO chuyên sâu" style="margin-bottom:10px">'+[
-  [0,'Điểm ưu tiên SEO ('+opp.byTier.P0.length+' P0 · '+opp.byTier.P1.length+' P1)'],
-  [1,'Lên sai URL & Cannibalization ('+cann.totalCount+')'],
-  [2,'Topic Cluster (12 chỉ số) & Action Plan'],
+  [0,'Điểm ưu tiên ('+opp.byTier.P0.length+' P0 · '+opp.byTier.P1.length+' P1)'],
+  [1,'Sai URL đích & Cannibal ('+cann.totalCount+')'],
+  [2,'Hiệu suất cụm KPI & Action Plan'],
   [3,'Kiểm tra dữ liệu ('+qc.warnCount+' lưu ý)']
  ].map(([i,lb])=>'<button type="button" role="tab" id="ovDetTab'+i+'" aria-selected="'+(ovDetTab===i)+'" tabindex="'+(ovDetTab===i?'0':'-1')+'" data-ov-dtab="'+i+'">'+e(lb)+'</button>').join('')+'</div>';
 
@@ -304,44 +305,44 @@ function renderDeepIntelPanel(eng){
    ['top4_5','Top 4–5 ('+opp.segments.top4_5.length+')'],
    ['top6_10','Top 6–10 ('+opp.segments.top6_10.length+')'],
    ['top11_30','Top 11–30 ('+opp.segments.top11_30.length+')'],
-   ['highSvKpi','KPI Volume lớn ('+opp.segments.highSvKpi.length+')'],
-   ['missingLp','Chưa có URL đích ('+opp.segments.missingLp.length+')'],
-   ['wrongUrl','Lên sai URL ('+opp.segments.wrongUrl.length+')'],
-   ['top3NoAio','Top 3 chưa có AIO ('+opp.segments.top3NoAio.length+')']
+   ['highSvKpi','KPI Vol lớn ('+opp.segments.highSvKpi.length+')'],
+   ['missingLp','Thiếu URL đích ('+opp.segments.missingLp.length+')'],
+   ['wrongUrl','Sai URL đích ('+opp.segments.wrongUrl.length+')'],
+   ['top3NoAio','Top 3 chưa AIO ('+opp.segments.top3NoAio.length+')']
   ];
   const srcList=ovOppSeg==='all'?opp.actionable:(opp.segments[ovOppSeg]||[]);
   const segBar='<div class="seo-seg-filter">'+segDefs.map(([k,lb])=>'<button type="button" class="'+(ovOppSeg===k?'on':'')+'" data-ov-oseg="'+k+'">'+e(lb)+'</button>').join('')+'</div>';
-  const formulaBar='<div class="seo-formula-bar"><b>Cách tính điểm ưu tiên (100 điểm):</b> '+opp.model.weights.map(w=>e(w.label)+' <b>'+w.max+'đ</b>').join(' · ')+' · <i>Từ khóa thiếu dữ liệu thành phần sẽ gắn dấu (*) — không tự điền giá trị giả ('+opp.incompleteCount+' từ khóa chưa đủ dữ liệu).</i></div>';
-  const tbl=table(['Mức','Điểm','Từ khóa','Thứ hạng','Volume/tháng','Điểm thành phần (Vol·Hạng·KPI·Intent·URL·Khả thi)','Lý do xếp hạng ưu tiên'],srcList.slice(0,15).map(x=>{
+  const formulaBar='<div class="seo-formula-bar"><b>Thang 100 điểm:</b> '+opp.model.weights.map(w=>e(w.label)+' <b>'+w.max+'đ</b>').join(' · ')+' · <i>'+opp.incompleteCount+' từ khóa thiếu dữ liệu gắn (*).</i></div>';
+  const tbl=table(['Mức','Điểm','Từ khóa','Hạng','Volume','Thành phần (Vol·Hạng·KPI·Int·URL·KT)','Lý do ưu tiên'],srcList.slice(0,15).map(x=>{
    const tCls=x.tier==='P0'?'red':x.tier==='P1'?'amber':x.tier==='P2'?'target':'ash';
    const bd=[x.breakdown.sv,x.breakdown.rank,x.breakdown.kpi,x.breakdown.intent,x.breakdown.lp,x.breakdown.feasibility].map(v=>v==null?'?':v).join('·');
-   const scLbl='<b>'+x.score+'</b>/'+(x.incomplete?x.maxAvailable+'*':'100')+(x.incomplete?' <span class="badge amber" title="'+escapeText(x.missingFields.join('; '))+'">Thiếu dữ liệu</span>':'');
-   return [badge(x.tier,tCls),scLbl,'<button type="button" class="link" data-mp-track="'+escapeText(x.keyword)+'">'+e(x.keyword)+'</button>',e(x.rankLabel),x.hasSv?fmt(x.sv):'<span class="muted">Chưa có Volume</span>','<code>'+bd+'</code>',e(x.reasons.slice(0,2).join(' · '))];
+   const scLbl='<b>'+x.score+'</b>/'+(x.incomplete?x.maxAvailable+'*':'100')+(x.incomplete?' <span class="badge amber" title="'+escapeText(x.missingFields.join('; '))+'">Thiếu DL</span>':'');
+   return [badge(x.tier,tCls),scLbl,'<button type="button" class="link" data-mp-track="'+escapeText(x.keyword)+'" title="'+escapeText(x.keyword)+'">'+e(x.keyword)+'</button>',e(x.rankLabel),x.hasSv?fmt(x.sv):'<span class="muted">Thiếu Vol</span>','<code>'+bd+'</code>',e(x.reasons.slice(0,2).join(' · '))];
   }),'compact');
   body=formulaBar+segBar+tbl;
  }else if(ovDetTab===1){
-  const summaryBar='<div class="seo-formula-bar"><b>Phân loại theo bằng chứng ('+cann.totalCount+' từ khóa có URL đích hợp lệ):</b> Từ khóa lên sai URL: <b>'+cann.byType.wrongUrl.length+'</b> · Nghi ngờ Cannibalization: <b>'+cann.byType.suspected.length+'</b> · Đã xác định Cannibalization: <b>'+cann.confirmedCount+'</b> · Biến động URL lên Top: <b>'+cann.alternationCount+'</b> · Nội dung chưa phù hợp Search Intent: <b>'+cann.byType.intentMismatch.length+'</b>'+(cann.excludedInvalid.length?' · <i>Đã tách riêng '+cann.excludedInvalid.length+' từ khóa URL đích trống/lỗi sang nhóm Chưa có URL đích.</i>':'')+'</div>';
+  const summaryBar='<div class="seo-formula-bar"><b>'+cann.totalCount+' từ khóa có URL hợp lệ:</b> Sai URL đích: <b>'+cann.byType.wrongUrl.length+'</b> · Nghi ngờ Cannibalization: <b>'+cann.byType.suspected.length+'</b> · Đã xác định: <b>'+cann.confirmedCount+'</b> · Đảo URL: <b>'+cann.alternationCount+'</b> · Lệch Search Intent: <b>'+cann.byType.intentMismatch.length+'</b>'+(cann.excludedInvalid.length?' · <i>Tách '+cann.excludedInvalid.length+' từ khóa sang Thiếu URL đích.</i>':'')+'</div>';
   const stOpts=['Chưa xử lý','Đang kiểm tra','Đã xử lý'];
-  const tbl=table(['Từ khóa','Phân loại','Hạng · Volume','URL lên Top và URL đích','Ảnh hưởng KPI','Bằng chứng và hướng xử lý','PIC · Trạng thái'],cann.items.map(x=>{
+  const tbl=table(['Từ khóa','Phân loại','Hạng · Vol','URL lên Top → URL đích','KPI','Bằng chứng & Hướng xử lý','PIC · Trạng thái'],cann.items.map(x=>{
    const cCls=x.type==='Confirmed Cannibalization'?'red':x.type==='Suspected Cannibalization'?'amber':'target';
    const selSt='<select class="status-pick sm" aria-label="Trạng thái xử lý URL" data-cann-status="'+escapeText(keyOf(x.keyword))+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===x.status?' selected':'')+'>'+o+'</option>').join('')+'</select>';
    const secTxt=x.secondaryLabel||(x.secondaryTag?fmCann(x.secondaryTag):'');
-   return ['<button type="button" class="link" data-mp-track="'+escapeText(x.keyword)+'">'+e(x.keyword)+'</button>',badge(x.typeLabel,cCls)+(secTxt?'<div style="margin-top:3px">'+badge(secTxt,'ash')+'</div>':''),e(x.rankLabel)+'<small>'+fmt(x.sv)+' Volume</small>','<div><code class="loss">'+e(x.rankingPath)+'</code></div><div style="margin-top:2px"><code>→ '+e(x.targetPath)+'</code></div>',e(x.kpiImpact),'<div><b>Bằng chứng:</b> '+e(x.evidence)+'</div><div style="margin-top:3px"><b>Đề xuất:</b> '+e(x.recommendedAction)+'</div>',e(x.owner)+'<div style="margin-top:4px">'+selSt+'</div>'];
+   return ['<button type="button" class="link" data-mp-track="'+escapeText(x.keyword)+'" title="'+escapeText(x.keyword)+'">'+e(x.keyword)+'</button>',badge(x.typeLabel,cCls)+(secTxt?'<div style="margin-top:3px">'+badge(secTxt,'ash')+'</div>':''),e(x.rankLabel)+'<small>'+fmt(x.sv)+' Vol</small>','<div><code class="loss" title="'+escapeText(x.rankingUrl)+'">'+e(x.rankingPath)+'</code></div><div style="margin-top:2px"><code title="'+escapeText(x.targetUrl)+'">→ '+e(x.targetPath)+'</code></div>',e(x.kpiImpact),'<div><b>Bằng chứng:</b> '+e(x.evidence)+'</div><div style="margin-top:3px"><b>Đề xuất:</b> '+e(x.recommendedAction)+'</div>',e(x.owner)+'<div style="margin-top:4px">'+selSt+'</div>'];
   }),'compact');
   body=summaryBar+tbl;
  }else if(ovDetTab===2){
-  const clTbl=table(['Ưu tiên','Topic Cluster','Top 3 / Top 10','SOV và Mục tiêu','URL đích / Content / Link','AI Overviews','Lỗi KT','Lý do & Hành động ưu tiên'],cls.map(c=>{
+  const clTbl=table(['Ưu tiên','Cụm KPI','Top 3 / 10','SOV / Đích','URL / Bài / Link','Độ phủ AIO','Lỗi','Ưu tiên xử lý'],cls.map(c=>{
    const pCls=c.priority==='P0'?'red':c.priority==='P1'?'amber':'';
-   return [badge(c.priority+' · '+c.priorityScore+'đ',pCls),'<button type="button" class="link" data-ov-clmodal="'+escapeText(c.id)+'">'+e(c.short)+'</button><small>'+fmt(c.searchVolume)+' Volume</small>',c.top3Count+'/'+c.totalKeys+' ('+pct(c.top3Pct)+')<small>Top 10: '+pct(c.top10Pct)+'</small>',pct(c.sovActual)+'<small>Mục tiêu: '+(c.sovTarget!=null?pct(c.sovTarget):'—')+'</small>','URL '+(c.lpCoveragePct!=null?pct(c.lpCoveragePct):'—')+'<small>Bài: '+(c.livePosts!=null?c.livePosts+'/'+c.targetPosts:'—')+' · Link: '+(c.ilCoveragePct!=null?pct(c.ilCoveragePct):'—')+'</small>',c.aioVisPct!=null?pct(c.aioVisPct)+'<small>'+c.aioVis+'/'+c.aioHas+'</small>':'—',c.techIssues,e(c.reasons[0])+'<small>→ '+e(c.actions[0])+'</small>'];
+   return [badge(c.priority+' · '+c.priorityScore+'đ',pCls),'<button type="button" class="link" data-ov-clmodal="'+escapeText(c.id)+'">'+e(c.short)+'</button><small>'+fmt(c.searchVolume)+' Vol</small>',c.top3Count+'/'+c.totalKeys+' ('+pct(c.top3Pct)+')<small>T10: '+pct(c.top10Pct)+'</small>',pct(c.sovActual)+'<small>Đích: '+(c.sovTarget!=null?pct(c.sovTarget):'—')+'</small>','URL '+(c.lpCoveragePct!=null?pct(c.lpCoveragePct):'—')+'<small>Bài: '+(c.livePosts!=null?c.livePosts+'/'+c.targetPosts:'—')+' · Link: '+(c.ilCoveragePct!=null?pct(c.ilCoveragePct):'—')+'</small>',c.aioVisPct!=null?pct(c.aioVisPct)+'<small>'+c.aioVis+'/'+c.aioHas+'</small>':'—',c.techIssues,e(c.reasons[0])+'<small>→ '+e(c.actions[0])+'</small>'];
   }),'compact');
-  const sepNote='<div class="seo-formula-bar" style="margin-top:10px"><b>Liên kết Action Plan và KPI SEO:</b> Tiến độ công việc đã hoàn thành: <b>'+act.done+'/'+act.total+' ('+act.doneTaskPct+'%)</b> ≠ % đạt KPI Top 3 '+e(eng.kpi.qLabel)+': <b>'+eng.kpi.top3.achievementPct+'%</b>. <i>'+e(act.separationNote)+'</i></div>';
-  const actTbl=table(['Mã','Ưu tiên','Hạng mục & Topic Cluster','KPI tác động & Vấn đề SEO','Timeline · PIC','Kỳ đo đánh giá sau triển khai'],act.items.slice(0,8).map(t=>[e(t.id),badge(t.priority,t.priority==='P0'?'red':'amber'),e(t.title)+'<small>Cụm: '+e(t.clusterName)+'</small>',e(t.kpiTarget)+'<small>'+e(t.seoIssue)+'</small>',e(t.due)+'<small>'+e(t.owner)+'</small>',e(t.evalPeriod)]),'compact');
+  const sepNote='<div class="seo-formula-bar" style="margin-top:10px"><b>Action Plan và KPI:</b> Hoàn thành: <b>'+act.done+'/'+act.total+' ('+act.doneTaskPct+'%)</b> ≠ Đạt KPI Top 3 '+e(eng.kpi.qLabel)+': <b>'+eng.kpi.top3.achievementPct+'%</b>. <i>'+e(act.separationNote)+'</i></div>';
+  const actTbl=table(['Mã','Mức','Hạng mục & Cụm','KPI tác động','Timeline · PIC','Kỳ đánh giá'],act.items.slice(0,8).map(t=>[e(t.id),badge(t.priority,t.priority==='P0'?'red':'amber'),e(t.title)+'<small>Cụm: '+e(t.clusterName)+'</small>',e(t.kpiTarget)+'<small>'+e(t.seoIssue)+'</small>',e(t.due)+'<small>'+e(t.owner)+'</small>',e(t.evalPeriod)]),'compact');
   body=clTbl+sepNote+actTbl;
  }else{
-  const qcBanner='<div class="seo-formula-bar"><b>Kiểm tra chất lượng dữ liệu (10 hạng mục tự động):</b> '+qc.okCount+' Đạt · '+qc.warnCount+' Lưu ý dữ liệu · '+qc.errorCount+' Lỗi nghiêm trọng. <i>Toàn bộ dashboard sử dụng chung một bộ công thức tính KPI.</i></div>';
-  const qcTbl=table(['Trạng thái','Hạng mục kiểm tra','Kết quả kiểm tra','Chi tiết / Ghi chú'],qc.checks.map(c=>{
+  const qcBanner='<div class="seo-formula-bar"><b>Kiểm tra dữ liệu (10 hạng mục):</b> '+qc.okCount+' Đạt · '+qc.warnCount+' Lưu ý · '+qc.errorCount+' Lỗi. <i>Toàn bộ dashboard dùng chung 1 nguồn công thức KPI.</i></div>';
+  const qcTbl=table(['Trạng thái','Hạng mục','Kết quả','Ghi chú'],qc.checks.map(c=>{
    const bCls=c.status==='ok'?'':c.status==='error'?'red':c.status==='warn'?'amber':'ash';
-   const lbl=c.status==='ok'?'Đạt':c.status==='error'?'Lỗi':c.status==='warn'?'Cần lưu ý':'Thông tin';
+   const lbl=c.status==='ok'?'Đạt':c.status==='error'?'Lỗi':c.status==='warn'?'Lưu ý':'Thông tin';
    return [badge(lbl,bCls),'<b>'+e(c.name)+'</b>',e(c.summary),e(c.detail)];
   }),'compact');
   body=qcBanner+qcTbl;
@@ -365,19 +366,19 @@ function overview(){
 
  // Band 1: Ultra-compact Executive SEO Summary Header (quantitative, zero generic fluff)
  const headerStrip='<div class="seo-head">'+
-  '<div class="seo-head-l"><div class="seo-title-row"><h1>Tổng quan dự án SEO &amp; GEO · '+e(qLbl)+'/2027</h1><span class="health-pill '+health.tone+'"><span class="h-dot"></span>'+e(health.label)+'</span></div>'+
-  '<div class="seo-verdict"><span>'+e(k3.paceLabel)+': <b>'+fmt(k3.achievementPct)+'% KPI '+e(qLbl)+'</b> (còn '+k3.gap+')</span><i>·</i><span>Ưu tiên P0–P1: <b>'+p0p1Cnt+' từ khóa</b> ('+fmtK(p0p1Sv)+' Vol)</span><i>·</i><span>Cụm #1: <b>'+e(topCl?topCl.short+' ('+topCl.priority+')':'—')+'</b></span></div></div>'+
+  '<div class="seo-head-l"><div class="seo-title-row"><h1>Tổng quan SEO &amp; GEO · '+e(qLbl)+'/2027</h1><span class="health-pill '+health.tone+'"><span class="h-dot"></span>'+e(health.label)+'</span></div>'+
+  '<div class="seo-verdict"><span>'+e(k3.paceLabel)+': <b>'+fmt(k3.achievementPct)+'% KPI '+e(qLbl)+'</b> (còn '+k3.gap+')</span><i>·</i><span><b>'+p0p1Cnt+' từ khóa P0–P1</b> ('+fmtK(p0p1Sv)+' Vol)</span><i>·</i><span>Cụm #1: <b>'+e(topCl?topCl.short+' ('+topCl.priority+')':'—')+'</b></span></div></div>'+
   '<div class="exec-head-meta"><button type="button" class="exec-date-pill" id="openQcInline" title="Mở bảng kiểm tra chất lượng dữ liệu (10 hạng mục)">Dữ liệu: <b>'+(qc.errorCount?qc.errorCount+' lỗi':qc.warnCount+' lưu ý')+'</b></button><span class="exec-date-pill">Kỳ đo: <b>'+e(D.when?fullDate(D.when):'—')+'</b> ('+meas+'/250)</span><a class="btn-add" href="#tracking">Xem Ranking →</a></div>'+
  '</div>';
 
  // Band 2: 4 Standardized SEO & GEO KPI Cards (Strict Baseline/Actual/Rate/Achievement/Gap separation)
- const k3DeltaTxt=eng.periods.hasComparison?(k3.delta>=0?'Tăng '+k3.delta:'Giảm '+Math.abs(k3.delta))+' so với kỳ trước':fmt(k3.achievementPct)+'% đạt KPI '+qLbl;
+ const k3DeltaTxt=eng.periods.hasComparison?(k3.delta>=0?'Tăng '+k3.delta:'Giảm '+Math.abs(k3.delta))+' kỳ trước':fmt(k3.achievementPct)+'% KPI '+qLbl;
  const k3DeltaCls=k3.paceStatus==='achieved'||k3.paceStatus==='on_track'?'ok':k3.paceStatus==='baseline'?'flat':k3.paceStatus==='watch'?'warn':'risk';
  const kpiCards='<div class="exec-kpi-grid">'+
-  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">Từ khóa Top 3 (250)</span><span class="exec-kpi-domain seo">SEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+k3.actual+'<small>/ 250 ('+fmt(k3.ratePct)+'%)</small></div><span class="exec-delta '+k3DeltaCls+'">'+e(k3DeltaTxt)+'</span></div>'+sparklineSvg(sparkT3,'#0F4C81')+bar(k3.achievementPct,k3.gap===0?'#15803D':'#0F4C81')+'<div class="exec-kpi-foot"><span>KPI '+e(qLbl)+': <b>'+k3.target+'</b> · Còn <b>'+k3.gap+'</b></span><button type="button" class="exec-kpi-drill" data-ov-tier="top3">Xem chi tiết →</button></div></article>'+
-  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">KPI thúc đẩy Top 3 '+termTip('kpi46')+'</span><span class="exec-kpi-domain seo">SEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+kf.actual+'<small>/ 46</small></div><span class="exec-delta '+(kf.gap===0?'ok':eng.kpi.isBaselineOnly?'flat':'warn')+'">'+fmt(kf.achievementPct)+'% đạt KPI</span></div>'+bar(kf.achievementPct,'#15803D')+'<div class="exec-kpi-foot"><span>Còn <b>'+kf.gap+'</b> · Top 4–10: <b>'+(opp.segments.top4_5.length+opp.segments.top6_10.length)+'</b></span><a class="exec-kpi-drill" href="#kpi46">Xem 46 từ khóa →</a></div></article>'+
+  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">Từ khóa Top 3</span><span class="exec-kpi-domain seo">SEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+k3.actual+'<small>/ 250 ('+fmt(k3.ratePct)+'%)</small></div><span class="exec-delta '+k3DeltaCls+'">'+e(k3DeltaTxt)+'</span></div>'+sparklineSvg(sparkT3,'#0F4C81')+bar(k3.achievementPct,k3.gap===0?'#15803D':'#0F4C81')+'<div class="exec-kpi-foot"><span>KPI '+e(qLbl)+': <b>'+k3.target+'</b> · Còn <b>'+k3.gap+'</b></span><button type="button" class="exec-kpi-drill" data-ov-tier="top3">Xem chi tiết →</button></div></article>'+
+  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">KPI thúc đẩy '+termTip('kpi46')+'</span><span class="exec-kpi-domain seo">SEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+kf.actual+'<small>/ 46</small></div><span class="exec-delta '+(kf.gap===0?'ok':eng.kpi.isBaselineOnly?'flat':'warn')+'">'+fmt(kf.achievementPct)+'% KPI</span></div>'+bar(kf.achievementPct,'#15803D')+'<div class="exec-kpi-foot"><span>Còn <b>'+kf.gap+'</b> · Top 4–10: <b>'+(opp.segments.top4_5.length+opp.segments.top6_10.length)+'</b></span><a class="exec-kpi-drill" href="#kpi46">Xem 46 từ khóa →</a></div></article>'+
   '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">Thị phần Top 3 (SOV) '+termTip('sov')+'</span><span class="exec-kpi-domain seo">SEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+fmt(ks.actual)+'%</div><span class="exec-delta '+(ks.gap<=0?'ok':'warn')+'">'+(ks.gap<=0?'Đạt 60%':'Còn '+fmt(ks.gap)+' điểm %')+'</span></div>'+bar(ks.achievementPct,'#0F4C81')+'<div class="exec-kpi-foot"><span>Theo Vol · T10: <b>'+fmt(ks10.actual)+'%</b></span><a class="exec-kpi-drill" href="#share">Xem thị phần →</a></div></article>'+
-  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">Xuất hiện AI Overviews '+termTip('aio')+'</span><span class="exec-kpi-domain geo">GEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+(aio.hasAio?fmt(aio.visibleInAioRate)+'%':'—')+'</div><span class="exec-delta flat">'+(aio.hasHistory?(aio.delta>=0?'+':'')+fmt(aio.delta)+' điểm %':'Ban đầu '+e(aio.monthLabel))+'</span></div>'+bar(aio.visibleInAioRate||0,'#6D28D9')+'<div class="exec-kpi-foot"><span>'+aio.visible+'/'+aio.hasAio+' · GEO 20p: <b>'+(geoP.hasData?'Đã đo':'Chưa đo')+'</b></span><a class="exec-kpi-drill" href="#aioKeys">Xem AIO →</a></div></article>'+
+  '<article class="exec-kpi"><div class="exec-kpi-top"><span class="exec-kpi-lbl">Độ phủ AIO '+termTip('aio')+'</span><span class="exec-kpi-domain geo">GEO</span></div><div class="exec-kpi-main"><div class="exec-kpi-val">'+(aio.hasAio?fmt(aio.visibleInAioRate)+'%':'—')+'</div><span class="exec-delta flat">'+(aio.hasHistory?(aio.delta>=0?'+':'')+fmt(aio.delta)+' điểm %':'Ban đầu '+e(aio.monthLabel))+'</span></div>'+bar(aio.visibleInAioRate||0,'#6D28D9')+'<div class="exec-kpi-foot"><span>'+aio.visible+'/'+aio.hasAio+' · GEO 20p: <b>'+(geoP.hasData?'Đã đo':'Chưa đo')+'</b></span><a class="exec-kpi-drill" href="#aioKeys">Xem AIO →</a></div></article>'+
  '</div>';
 
  // Band 3: ABOVE THE FOLD — Deduplicated Alert Engine + Weighted 100-Pt Opportunity Scoring
@@ -389,49 +390,51 @@ function overview(){
   return '<div class="seo-row '+lv+'"><div class="seo-row-main"><div class="seo-row-top"><span class="badge '+bCls+'">'+e(al.priority+' · '+al.tag)+'</span><b>'+e(al.title)+'</b></div><small>'+e(al.detail||al.evidence||'')+'</small></div>'+actBtn+'</div>';
  }).join('');
 
- const top3OppStr=opp.actionable.slice(0,3).map(x=>x.keyword+' ('+x.score+'đ, '+x.rankLabel+')').join(', ');
+ const top2OppStr=opp.actionable.slice(0,2).map(x=>x.keyword+' ('+x.score+'đ, '+x.rankLabel+')').join(', ');
+ const t410Cnt=opp.segments.top4_5.length+opp.segments.top6_10.length;
+ const t410Sv=sum([...opp.segments.top4_5,...opp.segments.top6_10].map(x=>x.sv));
  const oppRows=[
-  {lv:'ok',tag:'Điểm ưu tiên',title:opp.byTier.P0.length+' từ khóa P0 · '+opp.byTier.P1.length+' từ khóa P1 ('+fmtK(p0p1Sv)+' Volume)',sub:'Nổi bật: '+top3OppStr+(opp.incompleteCount?' · '+opp.incompleteCount+' từ khóa thiếu dữ liệu':''),act:'Xem bảng điểm →',openDet:0},
-  {lv:'info',tag:'Tiềm năng lên Top',title:opp.segments.top4_5.length+' từ khóa Top 4–5 · '+opp.segments.top6_10.length+' từ khóa Top 6–10 · '+opp.segments.top11_30.length+' Top 11–30',sub:'Tổng Volume thúc đẩy: '+fmtK(sum([...opp.segments.top4_5,...opp.segments.top6_10].map(x=>x.sv)))+' (Top 4–10) · '+fmtK(sum(opp.segments.top11_30.map(x=>x.sv)))+' (Top 11–30)',act:'Xem Top 4–10 →',jump:'quickwins'},
-  {lv:'geo',tag:'AI Overviews',title:'Chưa xuất hiện trong AI Overviews của '+aio.aioGapCount+' từ khóa ('+aio.top3WithoutAioCount+' từ khóa đã Top 3)',sub:'Kết quả ban đầu '+aio.monthLabel+' (chưa có kỳ trước để đối chiếu) · '+aio.kpiWithoutAioCount+' từ khóa thuộc nhóm KPI thúc đẩy',act:'Xem AI Overviews →',aio:'Chỉ AIO'},
-  {lv:'warn',tag:'Topic Cluster #1',title:topCl?topCl.short+' ('+topCl.priority+' · '+topCl.priorityScore+'đ) · Action Plan: '+eng.actions.done+'/'+eng.actions.total+' hoàn thành':'Topic Cluster cần ưu tiên',sub:topCl?topCl.reasons.slice(0,2).join(' · '):'',act:'Xem Topic Cluster →',clModal:topCl?topCl.id:''}
+  {lv:'ok',tag:'Điểm ưu tiên',title:opp.byTier.P0.length+' P0 · '+opp.byTier.P1.length+' P1 ('+fmtK(p0p1Sv)+' Vol)',sub:'Nổi bật: '+top2OppStr+(opp.incompleteCount?' · '+opp.incompleteCount+' thiếu DL':''),act:'Bảng điểm →',openDet:0},
+  {lv:'info',tag:'Từ khóa tiềm năng',title:t410Cnt+' từ khóa Top 4–10 ('+fmtK(t410Sv)+' Vol)',sub:opp.segments.top4_5.length+' Top 4–5 · '+opp.segments.top6_10.length+' Top 6–10 · '+opp.segments.top11_30.length+' Top 11–30',act:'Xem Top 4–10 →',jump:'quickwins'},
+  {lv:'geo',tag:'Độ phủ AIO',title:aio.aioGapCount+' từ khóa chưa có AIO ('+aio.top3WithoutAioCount+' Top 3)',sub:'Ban đầu '+aio.monthLabel+' · '+aio.kpiWithoutAioCount+' từ khóa thuộc nhóm KPI thúc đẩy',act:'Xem AIO →',aio:'Chỉ AIO'},
+  {lv:'warn',tag:'Cụm #1',title:topCl?topCl.short+' ('+topCl.priority+' · '+topCl.priorityScore+'đ)':'Topic Cluster ưu tiên',sub:topCl?topCl.reasons[0]+' · Action Plan: '+eng.actions.done+'/'+eng.actions.total+' hoàn thành':'',act:'Xem cụm →',clModal:topCl?topCl.id:''}
  ];
  const oppDeck=oppRows.map(it=>'<div class="seo-row '+it.lv+'"><div class="seo-row-main"><div class="seo-row-top"><span class="badge '+(it.lv==='ok'?'':it.lv==='warn'?'amber':it.lv==='geo'?'geo':'target')+'">'+e(it.tag)+'</span><b>'+e(it.title)+'</b></div><small>'+e(it.sub)+'</small></div>'+(it.openDet!=null?'<button type="button" class="btn-ghost seo-row-btn" data-ov-opendet="'+it.openDet+'">'+e(it.act)+'</button>':it.clModal?'<button type="button" class="btn-ghost seo-row-btn" data-ov-clmodal="'+escapeText(it.clModal)+'">'+e(it.act)+'</button>':it.aio?'<button type="button" class="btn-ghost seo-row-btn" data-aio-jump="'+escapeText(it.aio)+'">'+e(it.act)+'</button>':'<button type="button" class="btn-ghost seo-row-btn" data-njump="'+escapeText(it.jump)+'">'+e(it.act)+'</button>')+'</div>').join('');
 
  const cmdDeck='<div class="exec-grid-eq seo-cmd-grid">'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Hạng mục cần xử lý ưu tiên ('+alerts.length+') '+termTip('cannibal')+'</h2><button type="button" class="exec-kpi-drill" id="openNotifInline">Xem chi tiết →</button></div><div class="seo-row-list">'+(riskDeck||emptyState('Chưa có cảnh báo cần xử lý','Các chỉ số URL đích, tồn kho và kỹ thuật hiện đang ổn định.'))+'</div></section>'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Cơ hội thúc đẩy thứ hạng '+termTip('quickwin')+'</h2><button type="button" class="exec-kpi-drill" data-ov-opendet="0">Xem công thức →</button></div><div class="seo-row-list">'+oppDeck+'</div></section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Cảnh báo SEO ('+alerts.length+') '+termTip('cannibal')+'</h2><button type="button" class="exec-kpi-drill" id="openNotifInline">Xem chi tiết →</button></div><div class="seo-row-list">'+(riskDeck||emptyState('Không có cảnh báo','Các chỉ số URL đích, tồn kho và kỹ thuật ổn định.'))+'</div></section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Cơ hội tăng trưởng '+termTip('quickwin')+'</h2><button type="button" class="exec-kpi-drill" data-ov-opendet="0">Xem công thức →</button></div><div class="seo-row-list">'+oppDeck+'</div></section>'+
  '</div>';
 
  // Band 4: Multi-Dimensional Topic Cluster Intelligence + Rank Distribution & Separated AIO/GEO Visibility
- const clusTabs='<div class="seo-seg-tabs" role="tablist" aria-label="Góc nhìn phân tích Topic Cluster">'+[
-  [0,'Ưu tiên Topic Cluster (12)'],
-  [1,'Thị phần thương hiệu (5)'],
-  [2,'Nội dung & Link (13)']
+ const clusTabs='<div class="seo-seg-tabs" role="tablist" aria-label="Góc nhìn hiệu suất cụm KPI">'+[
+  [0,'Ưu tiên (12)'],
+  [1,'Thương hiệu (5)'],
+  [2,'Content & Link (13)']
  ].map(([i,lb])=>'<button type="button" role="tab" id="ovClTab'+i+'" aria-selected="'+(ovClusTab===i)+'" tabindex="'+(ovClusTab===i?'0':'-1')+'" data-ov-ctab="'+i+'">'+e(lb)+'</button>').join('')+'</div>';
  const clusBody=ovClusTab===0?multiDimClusterBars(eng):ovClusTab===1?brandSovBarChart(a):contentCoverageBars(eng);
- const clusHint=ovClusTab===0?'Chấm ưu tiên theo chênh lệch KPI, Volume, URL đích, Internal Link, AI Overviews và lỗi kỹ thuật (không đánh giá chỉ theo số bài đối thủ). Bấm cụm để xem đủ 12 chỉ số.':ovClusTab===1?'Thị phần tính theo Volume (tổng Volume Top 3 / tổng Volume nhóm — không phải Organic Traffic). Vạch đứng là KPI cam kết năm 2027.':'Đánh giá độ phủ Content Blog, tình trạng URL đích và Internal Link về Pillar Page của từng Topic Cluster.';
+ const clusHint=ovClusTab===0?'Xếp hạng theo khoảng cách KPI, Volume, URL đích, Internal Link và độ phủ AIO. Bấm cụm xem đủ 12 chỉ số.':ovClusTab===1?'Thị phần SOV tính theo Volume (không phải Organic Traffic). Vạch đứng là KPI năm 2027.':'Độ phủ Content Blog, URL đích và Internal Link về Pillar Page của từng cụm.';
 
  const aioCompact=aio.total?
-  '<div class="seo-aio-mini"><div class="seo-aio-mini-head"><b>AI Overviews — 250 từ khóa ('+e(aio.monthLabel)+' · Có AIO '+fmt(aio.aioPresenceRate)+'%) '+termTip('geo')+'</b><a class="exec-kpi-drill" href="#ai">Bộ 20 Prompt GEO: '+(geoP.hasData?'Đã đo':'Chưa đo')+' →</a></div>'+
+  '<div class="seo-aio-mini"><div class="seo-aio-mini-head"><b>Độ phủ AIO · 250 từ khóa ('+e(aio.monthLabel)+' · '+fmt(aio.aioPresenceRate)+'% có AIO) '+termTip('geo')+'</b><a class="exec-kpi-drill" href="#ai">GEO 20p: '+(geoP.hasData?'Đã đo':'Chưa đo')+' →</a></div>'+
   '<div class="exec-aio-stack" aria-hidden="true">'+[['#15803D',aio.both],['#0F4C81',aio.citeOnly],['#6D28D9',aio.mentionOnly],['#D97706',aio.aioGapCount],['#E4E4E7',aio.noAio]].map(([col,n])=>n?'<span style="width:'+(100*n/aio.total).toFixed(2)+'%;background:'+col+'"></span>':'').join('')+'</div>'+
   '<div class="seo-aio-pills">'+[[fmAioShort('Cả hai'),'Nhắc tên và trích dẫn website',fmt(aio.bothRate)+'%',aio.both,'#15803D','Cả hai'],[fmAioShort('Trích'),'Tỷ lệ AI trích dẫn website',fmt(aio.citationRate)+'%',aio.cited,'#0F4C81','Trích'],[fmAioShort('Nhắc'),'Tỷ lệ AI nhắc tên thương hiệu',fmt(aio.brandMentionRate)+'%',aio.mentioned,'#6D28D9','Nhắc'],[fmAioShort('Chỉ AIO'),'Từ khóa chưa có mặt trong AI Overviews',fmt(aio.aioGapRate)+'%',aio.aioGapCount,'#D97706','Chỉ AIO']].map(([lb,fullLb,rt,n,col,flt])=>'<button type="button" class="seo-aio-pill" data-aio-jump="'+escapeText(flt)+'" title="'+e(fullLb+': '+n+'/'+aio.hasAio+' từ khóa có AI Overviews')+'"><i style="background:'+col+'"></i><span>'+e(lb)+'</span><b>'+rt+'</b></button>').join('')+'</div></div>':'';
 
  const analyticsRow='<div class="exec-grid-2">'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Phân tích Topic Cluster &amp; Mức độ ưu tiên '+termTip('sov')+'</h2>'+clusTabs+'</div><p class="exec-card-sub">'+e(clusHint)+'</p><div role="tabpanel" aria-labelledby="ovClTab'+ovClusTab+'">'+clusBody+'</div></section>'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Phân bố thứ hạng &amp; AI Overviews</h2><a class="exec-kpi-drill" href="#tracking">Xem Ranking →</a></div><p class="exec-card-sub">Bấm từng nhóm thứ hạng hoặc trạng thái AI Overviews (bộ 250 từ khóa tách riêng bộ 20 Prompt GEO).</p>'+rankDonutChart(a)+aioCompact+'</section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Hiệu suất cụm KPI '+termTip('sov')+'</h2>'+clusTabs+'</div><p class="exec-card-sub">'+e(clusHint)+'</p><div role="tabpanel" aria-labelledby="ovClTab'+ovClusTab+'">'+clusBody+'</div></section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Phân bố thứ hạng &amp; AIO</h2><a class="exec-kpi-drill" href="#tracking">Xem Ranking →</a></div><p class="exec-card-sub">Bấm nhóm thứ hạng hoặc trạng thái AIO để xem danh sách từ khóa.</p>'+rankDonutChart(a)+aioCompact+'</section>'+
  '</div>';
 
  // Band 5: Organic Trajectory & Period Movements + Competitive Intelligence (Benchmark Gate)
- const trajTabs=eng.periods.hasComparison?'<div class="seo-seg-tabs" role="tablist" aria-label="Biểu đồ lộ trình tăng trưởng"><button type="button" role="tab" aria-selected="'+(ovTrajTab===0)+'" tabindex="'+(ovTrajTab===0?'0':'-1')+'" data-ov-ttab="0">Lộ trình Q1–Q4</button><button type="button" role="tab" aria-selected="'+(ovTrajTab===1)+'" tabindex="'+(ovTrajTab===1?'0':'-1')+'" data-ov-ttab="1">Kết quả các kỳ</button></div>':'<a class="exec-kpi-drill" href="#masterplan">Xem Roadmap SEO →</a>';
+ const trajTabs=eng.periods.hasComparison?'<div class="seo-seg-tabs" role="tablist" aria-label="Biểu đồ lộ trình KPI"><button type="button" role="tab" aria-selected="'+(ovTrajTab===0)+'" tabindex="'+(ovTrajTab===0?'0':'-1')+'" data-ov-ttab="0">Q1–Q4</button><button type="button" role="tab" aria-selected="'+(ovTrajTab===1)+'" tabindex="'+(ovTrajTab===1?'0':'-1')+'" data-ov-ttab="1">Theo kỳ</button></div>':'<a class="exec-kpi-drill" href="#masterplan">Roadmap SEO →</a>';
  const trajBody=eng.periods.hasComparison&&ovTrajTab===1?trend():trajectoryLineChart(a,eng);
  const trajCompRow='<div class="exec-grid-eq">'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Lộ trình tăng trưởng từ khóa 2027 ('+e(qLbl)+': '+fmt(k3.achievementPct)+'% · còn '+k3.gap+')</h2>'+trajTabs+'</div>'+trajBody+'</section>'+
-  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Phân tích đối thủ — Thị phần tìm kiếm</h2><a class="exec-kpi-drill" href="#share">Xem thị phần →</a></div>'+competitiveIntelChart(eng)+'</section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Lộ trình KPI ('+e(qLbl)+': '+fmt(k3.achievementPct)+'% · còn '+k3.gap+')</h2>'+trajTabs+'</div>'+trajBody+'</section>'+
+  '<section class="card seo-tight-card"><div class="exec-card-head"><h2>Phân tích đối thủ</h2><a class="exec-kpi-drill" href="#share">Xem thị phần →</a></div>'+competitiveIntelChart(eng)+'</section>'+
  '</div>';
 
  // Band 6: Progressive Disclosure — 4-Tab Deep SEO Intelligence & Data Integrity Drawer
- const qDetail='<details id="ovDeepDet" class="exec-det"'+(ovDetOpen?' open':'')+'><summary><span>Báo cáo chuyên sâu: Điểm ưu tiên SEO (100đ) · '+cann.totalCount+' từ khóa lên sai URL · Phân tích 12 Topic Cluster &amp; Action Plan · Kiểm tra dữ liệu ('+qc.total+' hạng mục)</span><span class="kpi-foot-chev">'+(ovDetOpen?'Thu gọn ▴':'Mở rộng ▾')+'</span></summary><div class="exec-det-body">'+renderDeepIntelPanel(eng)+'</div></details>';
+ const qDetail='<details id="ovDeepDet" class="exec-det"'+(ovDetOpen?' open':'')+'><summary><span>Phân tích chuyên sâu: Điểm ưu tiên · '+cann.totalCount+' Sai URL đích · 12 Cụm KPI · '+qc.total+' Kiểm tra dữ liệu</span><span class="kpi-foot-chev">'+(ovDetOpen?'Thu gọn ▴':'Mở rộng ▾')+'</span></summary><div class="exec-det-body">'+renderDeepIntelPanel(eng)+'</div></details>';
 
  return '<div class="exec-wrap seo-exec">'+
   headerStrip+
@@ -477,8 +480,8 @@ let f46Cnt=[fDay,fGroup,fState,fOrder].filter(Boolean).length;
 let f46PopBody='<div class="ap-pop-sec"><label>Kỳ đo'+sel('fday',[['','Kỳ gần nhất'],...allDays().map(d=>[d,labelDay(d)])],fDay)+'</label><label>Cụm KPI'+sel('fg',uniq('Tất cả Cụm KPI',rows.filter(x=>!fBrand||x.group.startsWith(fBrand)).map(x=>x.group)),fGroup)+'</label><label>Trạng thái'+sel('fs',uniq('Mọi trạng thái',['Đạt','Chưa đạt','Chưa đo']),fState)+'</label><label>Sắp xếp'+sel('fo',[['','Thứ tự gốc'],['vol','Volume cao nhất'],['pos','Thứ hạng tốt nhất'],['drop','Giảm nhiều nhất']],fOrder)+'</label></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="clear46">Đặt lại</button></div>';
 return '<div class="focusHero"><div><div class="eyeline">KPI thúc đẩy · '+e(labelDay(day))+'</div><h2>'+(n?won+'/46 từ khóa đạt Top 3':'Chưa đo thứ hạng')+'</h2>'+bar(n?100*won/46:0)+'<span>'+(n?pct(100*won/46)+' đạt KPI cam kết Top 3':'Kết quả sẽ hiển thị khi có kỳ đo trong Tracking KPI')+'</span></div>'+
 [['KPI cam kết',n+'/46'],['Cần thúc đẩy',n?n-won:missing],['Tổng Volume',fmtV(a)]].map(([t,v])=>'<div><span>'+t+'</span><strong>'+v+'</strong></div>').join('')+'</div>'+
-box('Danh sách 46 từ khóa KPI thúc đẩy',older?'So sánh với kỳ '+labelDay(older)+'. Số dương (+) là tăng hạng.':'Chọn một từ khóa để xem lịch sử Ranking.', '<div class="ap-bar">'+searchBox('fq',fQuery,'Tìm từ khóa hoặc URL...')+'<div class="mp-pill-group" role="group" aria-label="Thương hiệu">'+[['','Tất cả'],['ThinkPad','ThinkPad'],['Dell','Dell']].map(([v,lb])=>'<button type="button" data-fbrand-pick="'+v+'" class="'+(fBrand===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+apPop('f46Pop','Bộ lọc',f46PopBody,f46Cnt)+(f46Cnt||fBrand||fQuery?'<button type="button" class="ap-clear" id="clear46Inline">Xóa lọc</button>':'')+'</div><div id="list46"></div><dialog id="oneKey"></dialog>','<button type="button" class="btn-ghost sm" id="csv46">Xuất CSV</button>')+
-box('Tổng hợp % đạt KPI theo Cụm KPI','Tính trên 46 từ khóa KPI thúc đẩy trong kỳ.',table(['Cụm KPI','KPI cam kết','Volume','Đã đo','Đạt Top 3','% đạt KPI'],[...new Set(rows.map(x=>x.group))].map(g=>{let a=rows.filter(x=>x.group===g),m=a.filter(x=>measured(x.v)).length,w=a.filter(x=>goal(3,x.v)).length;return [e(g),a.length,fmtV(a.map(x=>x.r)),m,m?w:missing,m?pct(100*w/a.length)+bar(100*w/a.length):missing]})))}
+box('46 từ khóa KPI thúc đẩy',older?'So sánh kỳ '+labelDay(older)+'. Số dương (+) là tăng hạng.':'Chọn từ khóa để xem lịch sử Ranking.', '<div class="ap-bar">'+searchBox('fq',fQuery,'Tìm từ khóa hoặc URL...')+'<div class="mp-pill-group" role="group" aria-label="Thương hiệu">'+[['','Tất cả'],['ThinkPad','ThinkPad'],['Dell','Dell']].map(([v,lb])=>'<button type="button" data-fbrand-pick="'+v+'" class="'+(fBrand===v?'on':'')+'">'+lb+'</button>').join('')+'</div>'+apPop('f46Pop','Bộ lọc',f46PopBody,f46Cnt)+(f46Cnt||fBrand||fQuery?'<button type="button" class="ap-clear" id="clear46Inline">Xóa lọc</button>':'')+'</div><div id="list46"></div><dialog id="oneKey"></dialog>','<button type="button" class="btn-ghost sm" id="csv46">Xuất CSV</button>')+
+box('% đạt KPI theo Cụm KPI','Thống kê trên 46 từ khóa KPI thúc đẩy.',table(['Cụm KPI','KPI cam kết','Volume','Đã đo','Đạt Top 3','% đạt KPI'],[...new Set(rows.map(x=>x.group))].map(g=>{let a=rows.filter(x=>x.group===g),m=a.filter(x=>measured(x.v)).length,w=a.filter(x=>goal(3,x.v)).length;return [e(g),a.length,fmtV(a.map(x=>x.r)),m,m?w:missing,m?pct(100*w/a.length)+bar(100*w/a.length):missing]})))}
 function priorities(){return prioritiesBody();}
 let exportRows=[];
 function list46(){
@@ -541,32 +544,32 @@ const eng=getIntel(),sc=eng.sovComp;
 let old=D.rank.filter(r=>r[3]!=='Mới 2027').map(r=>r[0]==='laptop doanh nghiệp'?r.map((v,i)=>i===4?0:v):r),all=D.rank;
 const gateHtml='<div class="seo-formula-bar"><b>Phương pháp đo:</b> '+e(sc.methodDesc)+'</div>'+
  '<div class="seo-formula-bar" style="margin-top:6px"><b>Điều kiện đối chiếu đối thủ (5 tiêu chí):</b> '+sc.benchmarkGate.criteria.map(c=>'<span class="badge '+(c.ok?'':'amber')+'">'+(c.ok?'✓ ':'⚠ ')+e(c.name)+'</span>').join(' ')+(sc.benchmarkGate.warning?'<div style="margin-top:6px;color:var(--warn)">'+e(sc.benchmarkGate.warning)+'</div>':'')+'</div>';
-return title('Thị phần tìm kiếm (SOV theo Volume)','Phân tách rõ bộ 250 từ khóa ('+e(D.when||'31/12/26')+') và dữ liệu tham chiếu đối thủ ngày 19/12/2026 (205 từ khóa).')+
-box('Phương pháp đo SOV & Điều kiện đối chiếu đối thủ','',gateHtml)+
-box('Thị phần tìm kiếm theo website — Bộ 250 từ khóa ('+e(D.when||'31/12/26')+')','Tổng Volume '+fmtV(all)+' lượt/tháng (chưa có Volume ở '+sc.dataset250.missingSvCount+' từ khóa).',siteComparison(all),link('clusters','Xem theo Cụm KPI'))+
-(!sc.benchmarkGate.canBenchmarkLive?box('Dữ liệu tham chiếu đối thủ · 19/12/2026 (Bộ 205 từ khóa)','Trạng thái: Dữ liệu tham chiếu (trang 9 Kế hoạch SEO 2027). Khác danh sách từ khóa (205 so với 250) và khác kỳ đo (19/12 so với 31/12) — không tính chênh lệch tăng trưởng trực tiếp với bộ 250 từ khóa.',pdfSov1912(),'<span class="seo-ref-badge warn">Dữ liệu tham chiếu</span>'):'')+
-box('Thị phần của 250 từ khóa (SOV theo Volume)','KPI cam kết cuối năm 2027, gồm 45 từ khóa bổ sung.',table(['Nhóm thứ hạng','Kết quả hiện tại','KPI cam kết năm','Volume cần đạt'],tops.map((n,i)=>[e('Top '+n),svShare(all,n),pct(P.groups.at(-1)[2+i]),fmt(Math.ceil(vol(all)*P.groups.at(-1)[2+i]/100))])))+
-box('Thị phần của 205 từ khóa trong báo cáo tuần','Volume gốc 297.390 lượt/tháng. Báo cáo gốc chưa tính 8.100 lượt của “laptop doanh nghiệp”.',table(['Chỉ số','Kết quả hiện tại',...quarterNames],tops.map((n,i)=>[e('Top '+n),svShare(old,n),...P.weekly[i].map(e)])))+
-box('KPI cam kết Top 3 theo mẫu báo cáo tuần','Các mục tiêu này áp dụng cho tập từ khóa riêng của báo cáo tuần.',table(['Danh mục','SOV Top 3','Từ khóa chính','Điều kiện'],P.commit.map(([s,t,k,m])=>[e(s),pct(t),e(k),e(m)])))}
+return title('Thị phần tìm kiếm (SOV)','Tách riêng bộ 250 từ khóa ('+e(D.when||'31/12/26')+') và tham chiếu đối thủ 19/12/2026 (205 từ khóa).')+
+box('Phương pháp đo & Đối chiếu','',gateHtml)+
+box('Thị phần bộ 250 từ khóa ('+e(D.when||'31/12/26')+')','Tổng Volume '+fmtV(all)+' ('+sc.dataset250.missingSvCount+' từ khóa chưa có Volume).',siteComparison(all),link('clusters','Xem Cụm KPI'))+
+(!sc.benchmarkGate.canBenchmarkLive?box('Tham chiếu đối thủ (19/12/2026)','Chỉ tham chiếu (205 từ khóa, khác kỳ đo) — không tính tăng trưởng trực tiếp với bộ 250 từ khóa.',pdfSov1912(),'<span class="seo-ref-badge warn">Tham chiếu</span>'):'')+
+box('KPI SOV bộ 250 từ khóa','Cam kết cuối năm 2027, gồm 45 từ khóa bổ sung.',table(['Nhóm hạng','Hiện tại','KPI năm','Volume cần đạt'],tops.map((n,i)=>[e('Top '+n),svShare(all,n),pct(P.groups.at(-1)[2+i]),fmt(Math.ceil(vol(all)*P.groups.at(-1)[2+i]/100))])))+
+box('Thị phần 205 từ khóa (tuần)','Volume gốc 297.390/tháng (chưa gồm “laptop doanh nghiệp”).',table(['Chỉ số','Hiện tại',...quarterNames],tops.map((n,i)=>[e('Top '+n),svShare(old,n),...P.weekly[i].map(e)])))+
+box('KPI Top 3 báo cáo tuần','Áp dụng riêng cho bộ 205 từ khóa báo cáo tuần.',table(['Danh mục','SOV Top 3','Từ khóa chính','Điều kiện'],P.commit.map(([s,t,k,m])=>[e(s),pct(t),e(k),e(m)])))}
 function ai(){
 const eng=getIntel(),aioK=eng.geoAio.aioKeywords,geoP=eng.geoAio.geoPrompts;
 let periods=Array.from({length:24},(_,i)=>'Tháng '+(1+Math.floor(i/2))+' đợt '+(1+i%2)),cur=geoPeriod===''?Math.max(0,periods.findLastIndex((_,i)=>D.prompts.slice(0,20).some(a=>a.slice(2+i*3,5+i*3).some(Boolean)))):+geoPeriod;
 let off=2+3*cur,channels=['AI Overviews','AI Mode','ChatGPT'],a=D.prompts.slice(0,20),arr=i=>a.map(r=>r[off+i]).filter(Boolean),answered=v=>v&&v!=='Không',cite=v=>['Trích','Cả hai'].includes(v),count=(ls,f,total)=>ls.length?ls.filter(f).length+' / '+total:'Chưa có dữ liệu',faq=a.map((r,i)=>getFaq(i,r[1])).filter(Boolean),all=[0,1,2].flatMap(arr),q=1+Math.floor(cur/6);
-const baseRows=P.prompts.flatMap((r,i)=>{let b=D.prompts[i],fv=getFaq(i,b[1]);return geoKind&&geoKind!==r[1]?[]:[[e(r[1]),sample(r[2],r[4])+'<details><summary>Search Intent và nội dung</summary>'+e(r[3])+'<p>'+e(r[11])+'</p>'+e(r[12])+'</details>','<button type="button" class="faq-btn '+(fv==='Có'?'on':'')+'" data-faq-idx="'+i+'" title="Bấm để đổi trạng thái FAQ">'+e(fv||'Chưa')+'</button>',...[0,1,2].map(j=>b[off+j]?badge(fmAio(b[off+j]),b[off+j]==='Không'?'ash':''):'<span class="muted">Chưa có dữ liệu</span>'),linkURL(r[10])]]});
-const customRows=(L.prompts||[]).flatMap(p=>{if(geoKind&&geoKind!==p.kind)return [];return [[badge(p.kind,'target')+' <span class="tag new">Mới</span>',sample(p.prompt,p.kw)+' <button type="button" class="del-mini" data-del-prompt="'+escapeText(p.id)+'" title="Xóa Prompt vừa thêm">×</button>','<button type="button" class="faq-btn '+(p.faq==='Có'?'on':'')+'" data-faq-custom="'+escapeText(p.id)+'">'+e(p.faq||'Chưa')+'</button>','<span class="muted">Chưa có dữ liệu</span>','<span class="muted">Chưa có dữ liệu</span>','<span class="muted">Chưa có dữ liệu</span>',linkURL(p.url)]]});
-const aio250Panel=box('Hệ thống 1 · Tỷ lệ xuất hiện trên AI Overviews (Bộ 250 từ khóa · '+e(aioK.monthLabel)+')',aioK.scopeNote,
+const baseRows=P.prompts.flatMap((r,i)=>{let b=D.prompts[i],fv=getFaq(i,b[1]);return geoKind&&geoKind!==r[1]?[]:[[e(r[1]),sample(r[2],r[4])+'<details><summary>Search Intent & nội dung</summary>'+e(r[3])+'<p>'+e(r[11])+'</p>'+e(r[12])+'</details>','<button type="button" class="faq-btn '+(fv==='Có'?'on':'')+'" data-faq-idx="'+i+'" title="Đổi trạng thái FAQ">'+e(fv||'Chưa')+'</button>',...[0,1,2].map(j=>b[off+j]?badge(fmAio(b[off+j]),b[off+j]==='Không'?'ash':''):'<span class="muted">Chưa đo</span>'),linkURL(r[10])]]});
+const customRows=(L.prompts||[]).flatMap(p=>{if(geoKind&&geoKind!==p.kind)return [];return [[badge(p.kind,'target')+' <span class="tag new">Mới</span>',sample(p.prompt,p.kw)+' <button type="button" class="del-mini" data-del-prompt="'+escapeText(p.id)+'" title="Xóa Prompt vừa thêm">×</button>','<button type="button" class="faq-btn '+(p.faq==='Có'?'on':'')+'" data-faq-custom="'+escapeText(p.id)+'">'+e(p.faq||'Chưa')+'</button>','<span class="muted">Chưa đo</span>','<span class="muted">Chưa đo</span>','<span class="muted">Chưa đo</span>',linkURL(p.url)]]});
+const aio250Panel=box('Độ phủ AIO (250 từ khóa · '+e(aioK.monthLabel)+')',aioK.scopeNote,
  tiles([
-  ['Từ khóa có AI Overviews',pct(aioK.aioPresenceRate),aioK.hasAio+'/'+aioK.measured+' từ khóa'],
-  ['Tỷ lệ xuất hiện AI Overviews',pct(aioK.visibleInAioRate),aioK.visible+'/'+aioK.hasAio+' từ khóa có AIO'],
-  ['AI nhắc tên / AI trích dẫn',pct(aioK.brandMentionRate)+' / '+pct(aioK.citationRate),'Nhắc và trích: '+pct(aioK.bothRate)+' ('+aioK.both+')'],
-  ['Chưa xuất hiện AI Overviews',pct(aioK.aioGapRate),aioK.aioGapCount+' từ khóa · '+aioK.top3WithoutAioCount+' đã Top 3']
- ]),link('aioKeys','Xem từng từ khóa'));
-return title('GEO & Tỷ lệ xuất hiện trên AI','Tách riêng hoàn toàn: (1) Tỷ lệ xuất hiện trên AI Overviews (bộ 250 từ khóa) và (2) Tỷ lệ xuất hiện theo bộ 20 Prompt GEO.','<div class="head-actions">'+sel('gp',[['','Đợt mới nhất'],...periods.map((p,i)=>[i,p])],geoPeriod)+'<button type="button" class="btn-add" data-open-add="prompt">+ Thêm Prompt GEO</button></div>')+
+  ['Có AI Overviews',pct(aioK.aioPresenceRate),aioK.hasAio+'/'+aioK.measured+' từ khóa'],
+  ['Độ phủ AIO',pct(aioK.visibleInAioRate),aioK.visible+'/'+aioK.hasAio+' có AIO'],
+  ['Nhắc tên / Trích dẫn',pct(aioK.brandMentionRate)+' / '+pct(aioK.citationRate),'Cả hai: '+pct(aioK.bothRate)+' ('+aioK.both+')'],
+  ['Chưa có AIO',pct(aioK.aioGapRate),aioK.aioGapCount+' từ khóa · '+aioK.top3WithoutAioCount+' Top 3']
+ ]),link('aioKeys','Xem từ khóa'));
+return title('GEO & Độ phủ AI','Tách riêng: (1) Độ phủ AIO trên 250 từ khóa và (2) Bộ 20 Prompt GEO.','<div class="head-actions">'+sel('gp',[['','Đợt mới nhất'],...periods.map((p,i)=>[i,p])],geoPeriod)+'<button type="button" class="btn-add" data-open-add="prompt">+ Thêm Prompt</button></div>')+
 aio250Panel+
-box('Hệ thống 2 · Tỷ lệ xuất hiện theo bộ Prompt GEO — '+periods[cur]+' năm 2027','Trạng thái: '+e(geoP.periodLabel)+'. Phân biệt rõ: Chưa có dữ liệu · Đã đo nhưng không xuất hiện · Có xuất hiện (AI nhắc tên / AI trích dẫn).',table(['Chỉ số (Bộ 20 Prompt KPI)','Đã đo','Trạng thái','Kết quả hiện tại','KPI cam kết quý '+q],P.geoGoals.map((r,i)=>{let b=i<3?arr(i):i===3?all:faq,t=i===3?60:20;const stTxt=i===4?(faq.filter(v=>v==='Có').length+' / 20 đã gắn'):(b.length===0?'Chưa có dữ liệu':b.filter(i<3?answered:cite).length===0?'Đã đo · Không xuất hiện':'Có xuất hiện');return [e(r[0]),b.length+'/'+t,badge(stTxt,b.length===0&&i<4?'ash':''),count(b,i<3?answered:i===3?cite:v=>v==='Có',t),e(r[q])]})))+
-box('KPI GEO cam kết theo quý (áp dụng riêng cho bộ 20 Prompt)','',qTable(P.geoGoals))+
-box('Danh sách 30 Prompt GEO','Bấm trực tiếp vào nút FAQ để đánh dấu đã gắn mục Hỏi – Đáp trên URL đích.',table(['Nhóm','Prompt và từ khóa chính','FAQ',...channels,'URL đích'],[...customRows,...baseRows],'prompt'),sel('gkind',uniq('Tất cả Prompt',['KPI','Theo dõi']),geoKind))+
-box('Lịch sử xuất hiện AI Overviews theo tháng (250 từ khóa)','Chỉ so sánh tăng/giảm khi có từ 2 tháng đo đủ dữ liệu trở lên.',table(['Tháng','Đã đo','Có AI Overviews','Xuất hiện','AI nhắc tên','AI trích dẫn','Chưa xuất hiện'],months.map((m,j)=>{let v=D.aioByKey.map(r=>r[j]).filter(Boolean);const hasA=v.filter(s=>s!=='Không AIO').length,vis=v.filter(s=>['Nhắc','Trích','Cả hai'].includes(s)).length,men=v.filter(s=>['Nhắc','Cả hai'].includes(s)).length,cit=v.filter(cite).length,gap=v.filter(s=>s==='Chỉ AIO').length;return [m,v.length+'/250',v.length?hasA:missing,v.length?vis+' ('+pct(hasA?100*vis/hasA:0)+')':missing,v.length?men:missing,v.length?cit:missing,v.length?gap:missing]})),link('aioKeys','Xem từng từ khóa'))}
+box('GEO bộ 20 Prompt ('+periods[cur]+')','Trạng thái: '+e(geoP.periodLabel)+'. Phân biệt rõ: Chưa đo · Không xuất hiện · Có xuất hiện.',table(['Chỉ số (20 Prompt KPI)','Đã đo','Trạng thái','Hiện tại','KPI Q'+q],P.geoGoals.map((r,i)=>{let b=i<3?arr(i):i===3?all:faq,t=i===3?60:20;const stTxt=i===4?(faq.filter(v=>v==='Có').length+'/20 đã gắn'):(b.length===0?'Chưa đo':b.filter(i<3?answered:cite).length===0?'Không xuất hiện':'Có xuất hiện');return [e(r[0]),b.length+'/'+t,badge(stTxt,b.length===0&&i<4?'ash':''),count(b,i<3?answered:i===3?cite:v=>v==='Có',t),e(r[q])]})))+
+box('KPI GEO theo quý (20 Prompt)','',qTable(P.geoGoals))+
+box('Danh sách 30 Prompt GEO','Bấm cột FAQ để cập nhật trạng thái gắn Hỏi – Đáp trên URL đích.',table(['Nhóm','Prompt & Từ khóa chính','FAQ',...channels,'URL đích'],[...customRows,...baseRows],'prompt'),sel('gkind',uniq('Tất cả Prompt',['KPI','Theo dõi']),geoKind))+
+box('Lịch sử độ phủ AIO (250 từ khóa)','Chỉ tính biến động khi có từ 2 tháng đo đủ mẫu.',table(['Tháng','Đã đo','Có AIO','Độ phủ AIO','Nhắc tên','Trích dẫn','Chưa có'],months.map((m,j)=>{let v=D.aioByKey.map(r=>r[j]).filter(Boolean);const hasA=v.filter(s=>s!=='Không AIO').length,vis=v.filter(s=>['Nhắc','Trích','Cả hai'].includes(s)).length,men=v.filter(s=>['Nhắc','Cả hai'].includes(s)).length,cit=v.filter(cite).length,gap=v.filter(s=>s==='Chỉ AIO').length;return [m,v.length+'/250',v.length?hasA:missing,v.length?vis+' ('+pct(hasA?100*vis/hasA:0)+')':missing,v.length?men:missing,v.length?cit:missing,v.length?gap:missing]})),link('aioKeys','Xem từ khóa'))}
 function planView(){
 const eng=getIntel(),actLink=eng.actions;
 const allTasks=mergedTasks();
@@ -574,34 +577,34 @@ const nowMsPlan=Date.now();
 const isSoonTask=r=>{if(r[6]==='Xong'||!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r[5]||'')))return false;const [dd,mm,yy]=String(r[5]).split('/').map(Number);return (new Date(yy,mm-1,dd).getTime()-nowMsPlan)/86400000<=14;};
 let rows=allTasks.filter(r=>(!planAlertOnly||isSoonTask(r))&&(!deadline||+String(r[5]||'').slice(3,5)===+deadline)&&(!state||r[6]===state)&&(!owner||r[3]===owner)&&(!taskGroup||r[1]===taskGroup)),done=rows.filter(r=>r[6]==='Xong').length;
 const unknown=rows.filter(r=>r[6]==='Chưa cập nhật').length;
-const label=D.stepsSource==='unavailable'?'Tạm thời chưa đồng bộ được trạng thái từ Google Sheets.':D.stepsSource==='Action Plan'?'Trạng thái lấy từ tab Action Plan.':'Trạng thái lấy từ tab Tiến độ 2027.';
+const label=D.stepsSource==='unavailable'?'Chưa đồng bộ được trạng thái từ Google Sheets.':D.stepsSource==='Action Plan'?'Trạng thái từ tab Action Plan.':'Trạng thái từ tab Tiến độ 2027.';
 const stOpts=['Chưa làm','Đang triển khai','Tạm dừng','Xong'];
 const statusPick=(r)=>{const cur=r[6]||'Chưa làm',cls=cur==='Xong'?'ok':cur==='Tạm dừng'?'red':['Đang làm','Đang triển khai'].includes(cur)?'amber':'ash';return '<select class="status-pick '+cls+'" aria-label="Đổi trạng thái hạng mục" data-task-status="'+escapeText(r[0])+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+e(fmTaskSt(o))+'</option>').join('')+'</select>';};
 const planFltCnt=[deadline,taskGroup,owner,state].filter(Boolean).length;
-const planPopBody='<div class="ap-pop-sec"><label>Tháng hạn'+sel('deadline',[['','Tất cả tháng'],...months.map((m,i)=>[i+1,m])],deadline)+'</label><label>Nhóm hạng mục'+sel('taskGroup',uniq('Mọi nhóm',allTasks.map(r=>r[1])),taskGroup)+'</label><label>PIC'+sel('owner',uniq('Tất cả PIC',allTasks.map(r=>r[3])),owner)+'</label><label>Trạng thái'+sel('state',[['','Tất cả trạng thái'],...[...new Set(allTasks.map(r=>r[6]).filter(Boolean))].map(v=>[v,fmTaskSt(v)])],state)+'</label></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="resetWork">Đặt lại</button></div>';
-const sepStrip='<div class="seo-formula-bar" style="margin-bottom:12px"><b>Tách biệt tiến độ công việc và kết quả KPI SEO:</b> Hoàn thành công việc: <b>'+actLink.done+'/'+actLink.total+' ('+actLink.doneTaskPct+'%)</b> · Đạt KPI Top 3 ('+eng.kpi.qLabel+'): <b>'+fmt(eng.kpi.top3.achievementPct)+'%</b> ('+eng.kpi.top3.actual+'/'+eng.kpi.top3.target+' từ khóa). <i>'+e(actLink.separationNote)+'</i></div>';
-return title('Action Plan — Tiến độ triển khai SEO & GEO',D.stepsSource==='unavailable'?label:'','<div class="head-actions"><a class="btn-ghost sm" href="#masterplan-gantt">Xem Roadmap 52 tuần →</a><button type="button" class="btn-add" data-open-add="task">+ Thêm hạng mục</button></div>')+sepStrip+(planAlertOnly?'<div class="alert-filter-bar"><span>Đang lọc từ cảnh báo: <b>'+rows.length+' hạng mục đến hạn trong 14 ngày tới</b></span><button type="button" id="clearPlanAlert">Xem tất cả</button></div>':'')+taskStats(allTasks)+
-'<div class="ap-bar" style="margin-bottom:12px">'+apPop('planPop','Bộ lọc',planPopBody,planFltCnt)+(planFltCnt?'<button type="button" class="ap-clear" id="resetWorkInline">Xóa lọc</button>':'')+'<span class="ap-meta">'+rows.length+' / '+allTasks.length+' hạng mục</span></div>'+
-box('Danh sách Action Plan theo hạn (Liên kết Từ khóa → Cụm → KPI → Kỳ đánh giá)',unknown?unknown+' hạng mục chưa có trạng thái':rows.length?done+' / '+rows.length+' hạng mục hoàn thành · Chọn trực tiếp tại cột Trạng thái để cập nhật':'Không có hạng mục phù hợp',(unknown||!rows.length?'':bar(done/rows.length*100))+table(['Mã','Timeline','Hạng mục & Liên kết SEO','KPI tác động & Đánh giá','PIC','Trạng thái'],rows.sort((a,b)=>dateKey(String(a[5]||'')).localeCompare(dateKey(String(b[5]||'')))).map(r=>{
+const planPopBody='<div class="ap-pop-sec"><label>Tháng hạn'+sel('deadline',[['','Tất cả tháng'],...months.map((m,i)=>[i+1,m])],deadline)+'</label><label>Nhóm'+sel('taskGroup',uniq('Mọi nhóm',allTasks.map(r=>r[1])),taskGroup)+'</label><label>PIC'+sel('owner',uniq('Tất cả PIC',allTasks.map(r=>r[3])),owner)+'</label><label>Trạng thái'+sel('state',[['','Tất cả trạng thái'],...[...new Set(allTasks.map(r=>r[6]).filter(Boolean))].map(v=>[v,fmTaskSt(v)])],state)+'</label></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="resetWork">Đặt lại</button></div>';
+const sepStrip='<div class="seo-formula-bar" style="margin-bottom:12px"><b>Tiến độ triển khai ≠ KPI:</b> Hoàn thành: <b>'+actLink.done+'/'+actLink.total+' ('+actLink.doneTaskPct+'%)</b> · Đạt KPI Top 3 ('+eng.kpi.qLabel+'): <b>'+fmt(eng.kpi.top3.achievementPct)+'%</b> ('+eng.kpi.top3.actual+'/'+eng.kpi.top3.target+'). <i>'+e(actLink.separationNote)+'</i></div>';
+return title('Action Plan SEO & GEO',D.stepsSource==='unavailable'?label:'','<div class="head-actions"><a class="btn-ghost sm" href="#masterplan-gantt">Roadmap 52 tuần →</a><button type="button" class="btn-add" data-open-add="task">+ Thêm việc</button></div>')+sepStrip+(planAlertOnly?'<div class="alert-filter-bar"><span>Đang lọc cảnh báo: <b>'+rows.length+' hạng mục đến hạn ≤14 ngày</b></span><button type="button" id="clearPlanAlert">Xem tất cả</button></div>':'')+taskStats(allTasks)+
+'<div class="ap-bar" style="margin-bottom:12px">'+apPop('planPop','Bộ lọc',planPopBody,planFltCnt)+(planFltCnt?'<button type="button" class="ap-clear" id="resetWorkInline">Xóa lọc</button>':'')+'<span class="ap-meta">'+rows.length+'/'+allTasks.length+' hạng mục</span></div>'+
+box('Danh sách Action Plan',unknown?unknown+' hạng mục chưa có trạng thái':rows.length?done+'/'+rows.length+' hoàn thành · Chọn cột Trạng thái để cập nhật':'Không có hạng mục phù hợp',(unknown||!rows.length?'':bar(done/rows.length*100))+table(['Mã','Timeline','Hạng mục & Cụm KPI','KPI tác động & Đánh giá','PIC','Trạng thái'],rows.sort((a,b)=>dateKey(String(a[5]||'')).localeCompare(dateKey(String(b[5]||'')))).map(r=>{
  const meta=actLink.byId.get(String(r[0]));
  const desc=sample(r[2],(meta?meta.priority+' · Cụm '+meta.clusterName+' · ':'')+r[1])+(meta&&meta.relatedUrls.length?'<small>URL: '+meta.relatedUrls.map(e).join(', ')+'</small>':'')+(r[8]?' <button type="button" class="del-mini" data-del-task="'+escapeText(r[0])+'" title="Xóa hạng mục vừa thêm">×</button>':'');
  const kpiCol=(meta?'<b>'+e(meta.kpiTarget)+'</b><small>Nghiệm thu: '+e(r[7])+' · '+e(meta.evalPeriod)+'</small>':e(r[7]));
  return [r[8]?'<span class="tag new">'+e(r[0])+'</span>':e(r[0]),e(r[5]),desc,kpiCol,e(r[3]),statusPick(r)];
 }),'plan'))+
-box('Kế hoạch triển khai theo quý','',table(['Hạng mục',...quarterNames],P.road.map(r=>r.map(e)),'road'))+
-box('Lịch mùa vụ SEO','',table(['Mốc mùa vụ','Thời điểm','Nội dung chuẩn bị'],P.seasons.map(r=>r.map(e))))+
-box('2 từ khóa thương hiệu chính hãng cần đầu tư','Theo dõi bổ sung ngoài bộ 250 từ khóa.',table(['Từ khóa','Volume/tháng','URL đích','KPI cam kết'],P.brand.map(r=>[e(r[0]),fmt(r[1]),linkURL(r[2]),e(r[3])])))}
+box('Kế hoạch theo quý','',table(['Hạng mục',...quarterNames],P.road.map(r=>r.map(e)),'road'))+
+box('Lịch mùa vụ SEO','',table(['Mốc mùa vụ','Thời điểm','Chuẩn bị'],P.seasons.map(r=>r.map(e))))+
+box('2 từ khóa chính hãng','Theo dõi bổ sung ngoài bộ 250 từ khóa.',table(['Từ khóa','Volume','URL đích','KPI'],P.brand.map(r=>[e(r[0]),fmt(r[1]),linkURL(r[2]),e(r[3])])))}
 function year(){
 let m=P.money;
-return title('Mục tiêu KPI và ngân sách 2027','',qTabs())+
-tiles([['Tổng ngân sách',fmt(P.budget[4]),'Cả năm'],['Chi phí trực tiếp',fmt(m[12][15]),'12 hạng mục'],['Dự phòng',fmt(m[13][15]),'10% chi phí trực tiếp'],['Quý '+(quarter+1),fmt(P.budget[quarter]),'Đã gồm dự phòng']])+
-box('KPI cam kết SEO theo quý','Số từ khóa tính trên bộ 250 từ khóa. Thị phần SOV theo quý dùng bộ 205 từ khóa của báo cáo tuần.',qTable([...P.counts.map((r,i)=>['Từ khóa Top '+tops[i],...r]),...P.weekly.map((r,i)=>['SOV Top '+tops[i],...r]),['Ngân sách',...P.budget.slice(0,4).map(fmt)]]),link('share','Xem thị phần'))+
-box('KPI GEO theo bộ 20 Prompt','',qTable(P.geoGoals))+
-box('Dự toán ngân sách theo hạng mục','Chi phí từng tháng bằng đơn giá nhân với sản lượng trong kế hoạch. Cột cả năm tổng hợp đủ bốn quý.',table(['Hạng mục','Đơn giá','SL năm',...months.slice(quarter*3,quarter*3+3),'Cả năm'],m.map((r,i)=>[e(r[0]),i<12?fmt(r[1]):missing,e(r[14]),...[2,3,4].map(j=>fmt(r[j+3*quarter]*(i<12?r[1]:1))),'<b>'+fmt(r[15])+'</b>']),'cost'))}
+return title('Mục tiêu KPI & Ngân sách','',qTabs())+
+tiles([['Tổng ngân sách',fmt(P.budget[4]),'Cả năm'],['Chi phí trực tiếp',fmt(m[12][15]),'12 hạng mục'],['Dự phòng',fmt(m[13][15]),'10% trực tiếp'],['Quý '+(quarter+1),fmt(P.budget[quarter]),'Gồm dự phòng']])+
+box('KPI SEO theo quý','Số từ khóa trên bộ 250 từ khóa; SOV quý theo bộ 205 từ khóa tuần.',qTable([...P.counts.map((r,i)=>['Từ khóa Top '+tops[i],...r]),...P.weekly.map((r,i)=>['SOV Top '+tops[i],...r]),['Ngân sách',...P.budget.slice(0,4).map(fmt)]]),link('share','Xem thị phần'))+
+box('KPI GEO (20 Prompt)','',qTable(P.geoGoals))+
+box('Dự toán theo hạng mục','Chi phí tháng = đơn giá × sản lượng kế hoạch.',table(['Hạng mục','Đơn giá','SL năm',...months.slice(quarter*3,quarter*3+3),'Cả năm'],m.map((r,i)=>[e(r[0]),i<12?fmt(r[1]):missing,e(r[14]),...[2,3,4].map(j=>fmt(r[j+3*quarter]*(i<12?r[1]:1))),'<b>'+fmt(r[15])+'</b>']),'cost'))}
 function report(){
 let x=focusMonth+2,val=(i,c=x)=>{const ov=L.reportOverrides?.[(c-2)+':'+i];return ov!=null&&ov!==''?ov:(D.geo[i][c]||missing);}, pairs={3:[0,2],6:[5,4],14:[12,13],20:[19,18],24:[22,23],29:[27,28]},t=focusMonth-focusMonth%3;
 let group=(a,b,h,sub)=>box(h,sub,table(['Chỉ số','Cách ghi nhận',...months.slice(t,t+3)],D.geo.slice(a,b).map((r,i)=>[e(r[0]),e(r[1]),...[t+2,t+3,t+4].map(c=>{let p=pairs[a+i];if(val(a+i,c)===missing)return '';return (c===x?'<b class="good">':'')+sample(val(a+i,c),p&&p.every(k=>val(k,c)!==missing)?p.map(k=>val(k,c)).join(' / '):'')+(c===x?'</b>':'')})]),'compact'));
-return title('Tìm kiếm và kinh doanh','Dữ liệu tham chiếu Google Search Console, GA4 và chuyển đổi theo tháng.','<div class="head-actions">'+sel('month',mOpts,focusMonth)+'<button type="button" class="btn-add" data-open-add="report">+ Nhập số tháng '+(focusMonth+1)+'</button></div>')+tiles([['Organic Sessions',val(7),'Google Analytics 4'],['Leads',val(18),'Zalo, hotline, trả góp'],['Đơn hàng',val(19),'Đơn đã ghi nhận'],['Doanh thu ước tính',val(21),'VND']])+group(0,7,'Google Search Console','AI Search là một phần của Web. Không cộng hai dòng này với nhau.')+group(7,15,'GA4 và Traffic từ AI','Đo theo phiên truy cập.')+group(15,22,'Chuyển đổi','Tỷ lệ chuyển đổi tính trên số leads đã loại trùng.')+group(22,36,'Kỹ thuật, tồn kho và thương hiệu',val(47)===missing?'Kiểm tra định kỳ theo tháng.':'Ngày kiểm tra kho '+val(47))}
+return title('Tìm kiếm & Kinh doanh','Tham chiếu GSC, GA4 và chuyển đổi theo tháng.','<div class="head-actions">'+sel('month',mOpts,focusMonth)+'<button type="button" class="btn-add" data-open-add="report">+ Nhập T'+(focusMonth+1)+'</button></div>')+tiles([['Organic Sessions',val(7),'GA4'],['Leads',val(18),'Zalo, hotline, trả góp'],['Đơn hàng',val(19),'Đơn ghi nhận'],['Doanh thu ước tính',val(21),'VND']])+group(0,7,'Google Search Console','AI Search là một phần của Web, không cộng gộp.')+group(7,15,'GA4 & Traffic từ AI','Đo theo phiên truy cập.')+group(15,22,'Chuyển đổi','Tính trên số leads đã loại trùng.')+group(22,36,'Kỹ thuật, tồn kho & thương hiệu',val(47)===missing?'Kiểm tra theo tháng.':'Ngày đo kho '+val(47))}
 let tq='',tc='',tf='',td='',ts='source',tKpiOnly=false,tAlertFilter='',tView=0,tType='',tOvMode='q',tOvType='all',tClusMode='sub',planAlertOnly=false,aiMonth=0,aiQ='',aiFilter='',byType='',cachedRows=[],cachedDays=[],tMode=0;
 const TRACK_BRAND_NAMES={'Dell (cả hãng)':'Laptop Dell','ThinkPad (cả dòng)':'Laptop ThinkPad','HP (cả hãng)':'Laptop HP','Laptop theo nhu cầu':'Laptop Nhu cầu','Hàng chính hãng mới':'Laptop Chính hãng'};
 const trackBrandShort=c=>TRACK_BRAND_NAMES[c]||c||'Khác';
@@ -764,7 +767,7 @@ function renderTrackOverview(h){
   const bodyHtml=mRows.map(([lb,cur,idx])=>'<tr><td><b>'+e(lb)+'</b></td><td class="now-c"><b>'+pct(cur)+'</b></td>'+TRACK_MONTH_KPI.map((m,i)=>'<td'+(i===0?' class="q-cur"':'')+'>'+m[idx]+'%</td>').join('')+'<td>'+pctPill(cur,TRACK_MONTH_KPI[0][idx])+'</td></tr>').join('');
   kpiHtml='<div class="tr-ov-wrap" tabindex="0" role="region" aria-label="Bảng chỉ số KPI theo 12 tháng"><table class="tr-ov-tbl"><thead>'+headHtml+'</thead><tbody>'+bodyHtml+'</tbody></table></div>';
  }
- const kpiBox=box('Chỉ số KPI theo '+(tOvMode==='q'?'Quý':'12 Tháng')+' (KPI cam kết · Kết quả · % đạt KPI)',tOvMode==='q'?'Đối chiếu trực tiếp KPI cam kết Q1–Q4 trên bộ 250 từ khóa (kỳ '+e(labelDay(cols[0][0]))+').':'Lưu ý: Mốc 12 tháng là chỉ tiêu nội bộ theo tháng (T03=52%, T12=70%), không thay thế KPI cam kết Quý chính thức (Q1=45,2%, Q4=68,0%).',kpiHtml,
+ const kpiBox=box('KPI theo '+(tOvMode==='q'?'Quý':'12 Tháng'),tOvMode==='q'?'Đối chiếu KPI Q1–Q4 trên 250 từ khóa (kỳ '+e(labelDay(cols[0][0]))+').':'Mốc 12 tháng là chỉ tiêu nội bộ (T03=52%, T12=70%), không thay thế KPI Quý (Q1=45,2%, Q4=68%).',kpiHtml,
   '<div class="mp-pill-group" role="group" aria-label="Chọn chu kỳ chỉ số"><button type="button" data-tov-mode="q" class="'+(tOvMode==='q'?'on':'')+'">Theo Quý (Q1–Q4)</button><button type="button" data-tov-mode="m" class="'+(tOvMode==='m'?'on':'')+'">Theo 12 Tháng</button></div>');
 
  // Block 2: Tổng quan KPI theo Thương hiệu — Phân tách Cate & Products (exact gid=627460985 layout!)
@@ -808,7 +811,7 @@ function renderTrackOverview(h){
   });
  });
  const segHead='<tr><th class="tr-br-h">Thương hiệu / Loại trang</th><th>Top</th>'+cols.map(([d],j)=>'<th'+(j===0?' class="now-h"':'')+'>'+e(labelDay(d))+'</th>').join('')+'<th>Biến động</th><th>Thao tác</th></tr>';
- const segBox=box('Tổng quan KPI theo Thương hiệu — Phân tách Cate & Products','Theo bố cục báo cáo Tổng quan KPI của FAST Marketing (Top 3 / Top 5 / Top 10 tách riêng nhóm Cate và Products). Bấm tên nhóm để lọc nhanh danh sách từ khóa.',
+ const segBox=box('Tổng quan KPI: Cate & Products','Phân tách Top 3 / 5 / 10 theo nhóm Cate và Products. Bấm tên nhóm để lọc danh sách từ khóa.',
   '<div class="tr-ov-wrap" tabindex="0" role="region" aria-label="Tổng quan KPI theo thương hiệu và loại trang"><table class="tr-ov-tbl seg-tbl"><thead>'+segHead+'</thead><tbody>'+segRows+'</tbody></table></div>',
   '<div class="mp-pill-group" role="group" aria-label="Lọc nhóm loại trang">'+[['all','Tất cả'],['Cate','Nhóm Cate'],['Products','Nhóm Products']].map(([v,lb])=>'<button type="button" data-tov-type="'+v+'" class="'+(tOvType===v?'on':'')+'">'+lb+'</button>').join('')+'</div>');
 
@@ -819,7 +822,7 @@ function renderTrackOverview(h){
   const labelCell=name.startsWith('Tổng')?'<b>'+e(name)+'</b>':isMainClus?'<button type="button" class="link" data-tov-jump="'+escapeText(name)+'" data-tov-tp="">'+e(trackBrandShort(name))+'</button>':'<button type="button" class="link" data-cluster="'+escapeText(name)+'">'+e(name)+'</button>';
   return [labelCell,a.length,fmtV(a),doneCount(a)+'/'+a.length,...tops.map((n,i)=>sample(svShare(a,n),'KPI '+pct([t,u,v][i]))),badge(main,'target')];
  }),'clusters');
- const clusBox=box('Thị phần tìm kiếm (SOV) theo Cụm KPI','Bấm vào tên từng cụm để lọc trực tiếp danh sách từ khóa trong bảng Tracking KPI.',clusTbl,
+ const clusBox=box('Thị phần SOV theo Cụm KPI','Bấm tên cụm để lọc trực tiếp trong Tracking 250.',clusTbl,
   '<div class="mp-pill-group" role="group" aria-label="Chọn cấp Cụm KPI"><button type="button" data-tclus-mode="sub" class="'+(tClusMode==='sub'?'on':'')+'">Cụm chi tiết (20)</button><button type="button" data-tclus-mode="main" class="'+(tClusMode==='main'?'on':'')+'">Danh mục chính (6)</button></div>');
 
  return kpiBox+segBox+clusBox;
@@ -840,7 +843,7 @@ if(tView===2){
  return a+tabBar+'<div role="tabpanel" aria-labelledby="trTab2">'+renderTrackOverview(h)+'</div>';
 }
 const trFltCnt=[td,tc,tType,tf,ts!=='source'?ts:'',tMode?String(tMode):''].filter(Boolean).length;
-const fltPopBody='<div class="ap-pop-sec"><label>Kỳ đo'+sel('tday',[['','Kỳ tự động'],...h.days.map(d=>[d,labelDay(d)])],td)+'</label><label>Danh mục / Cụm KPI'+trackScopeSelect(h.rows)+'</label><label>Loại trang'+sel('ttype',[['','Tất cả loại trang'],['Cate','Danh mục (Cate)'],['Products','Sản phẩm (Products)'],['Blog','Content Blog']],tType)+'</label><label>Thứ hạng'+sel('tf',[['','Mọi thứ hạng'],['top3','Top 3'],['top4_5','Hạng 4–5 (Tiềm năng Top 3)'],['top6_10','Hạng 6–10 (Cần thúc đẩy)'],['quickwins','Hạng 4–10 (Tiềm năng lên Top)'],['top5','Top 5'],['top10','Top 10'],['near','Hạng 11–20'],['low','Hạng 21–30'],['out','Ngoài Top 30'],['up','Tăng hạng'],['down','Giảm hạng'],['empty','Chưa đo']],tf)+'</label><label>Sắp xếp'+sel('ts',[['source','Thứ tự gốc'],['position','Thứ hạng tốt nhất'],['volume','Volume cao nhất'],['drop','Giảm nhiều nhất']],ts)+'</label><div class="ap-pop-grp"><span>Chu kỳ bảng</span>'+tabs('mode',['Tất cả','12 tháng','52 tuần'],tMode)+'</div></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="resetTrack">Đặt lại</button></div>';
+const fltPopBody='<div class="ap-pop-sec"><label>Kỳ đo'+sel('tday',[['','Kỳ tự động'],...h.days.map(d=>[d,labelDay(d)])],td)+'</label><label>Danh mục / Cụm KPI'+trackScopeSelect(h.rows)+'</label><label>Loại trang'+sel('ttype',[['','Tất cả loại trang'],['Cate','Danh mục (Cate)'],['Products','Sản phẩm (Products)'],['Blog','Content Blog']],tType)+'</label><label>Thứ hạng'+sel('tf',[['','Mọi thứ hạng'],['top3','Top 3'],['top4_5','Hạng 4–5 (Sát Top 3)'],['top6_10','Hạng 6–10 (Cần thúc đẩy)'],['quickwins','Hạng 4–10 (Từ khóa tiềm năng)'],['top5','Top 5'],['top10','Top 10'],['near','Hạng 11–20'],['low','Hạng 21–30'],['out','Ngoài Top 30'],['up','Tăng hạng'],['down','Giảm hạng'],['empty','Chưa đo']],tf)+'</label><label>Sắp xếp'+sel('ts',[['source','Thứ tự gốc'],['position','Thứ hạng tốt nhất'],['volume','Volume cao nhất'],['drop','Giảm nhiều nhất']],ts)+'</label><div class="ap-pop-grp"><span>Chu kỳ bảng</span>'+tabs('mode',['Tất cả','12 tháng','52 tuần'],tMode)+'</div></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="resetTrack">Đặt lại</button></div>';
 const dispPopBody='<div class="ap-pop-sec"><label class="ap-chk"><input id="trackSummary" type="checkbox"><span>Tổng hợp KPI phía trên</span></label><label class="ap-chk"><input id="trackMeta" type="checkbox"><span>Cột phụ (Loại trang, URL đích, Danh mục, Kho)</span></label><label class="ap-chk"><input id="trackFuture" type="checkbox"><span>Đủ lịch 2027 (gồm kỳ chưa đo)</span></label></div><div class="ap-pop-foot ap-pop-acts"><button type="button" class="btn-ghost sm" id="trackFull" aria-controls="tmatrix">Toàn màn hình</button><button type="button" class="btn-ghost sm" id="export27">Xuất CSV</button></div>';
 return a+tabBar+'<div role="tabpanel" aria-labelledby="trTab0"><div id="tsummary"></div><section class="card tracker" aria-label="Bảng Tracking KPI 250 từ khóa"><div class="ap-bar trackbar"><input type="search" placeholder="Tìm từ khóa hoặc URL..." aria-label="Tra cứu từ khóa" id="tq" value="'+escapeText(tq)+'"><div class="mp-pill-group" role="group" aria-label="Phạm vi từ khóa"><button type="button" data-tkpi="0" class="'+(!tKpiOnly?'on':'')+'">250 từ khóa</button><button id="tKpiBtn" type="button" data-tkpi="1" aria-pressed="'+tKpiOnly+'" class="'+(tKpiOnly?'on':'')+'">KPI thúc đẩy (46)</button></div>'+apPop('trFilterPop','Bộ lọc',fltPopBody,trFltCnt)+apPop('trDispPop','Hiển thị',dispPopBody,0)+(trFltCnt||tKpiOnly||tq?'<button type="button" class="ap-clear" id="resetTrackInline">Xóa lọc</button>':'')+'<button type="button" class="btn-ghost sm" id="trackExitFull" hidden>Thu nhỏ</button><span id="tcount" class="ap-meta" aria-live="polite"></span></div><div id="tmatrix"></div></section></div>'}
 function trackPill(x,diff,isLatest){
@@ -867,7 +870,7 @@ const showAll=trackFuture||tMode>0||!hasDataIdx.length;
 const cols=showAll?allCols:hasDataIdx;
 let prev=cols.findIndex(([d,j])=>j>0&&dateKey(d)<dateKey(cols[0][0])&&h.rows.some(k=>measured(k.values[j])));let ok=prev>0&&[0,prev].every(j=>h.rows.filter(k=>measured(k.values[j])).length>=.8*n);
 const engTrk=getIntel();
-const alertLabels={cannibal:'Từ khóa KPI đang lên sai URL đích / Nghi ngờ Cannibalization',missing_lp:'Từ khóa chưa có URL đích hoặc URL sai định dạng',stock_issue:'Từ khóa sản phẩm đang hết hàng',big_kpi_miss:'Từ khóa KPI thúc đẩy có Volume ≥ 10.000/tháng chưa đạt Top 3',drop3:'Từ khóa giảm từ 3 bậc trở lên so với kỳ trước',quickwins:'Từ khóa tiềm năng lên Top (Top 4–10)',page23:'Từ khóa Top 11–30 có tiềm năng cải thiện thứ hạng',opp_p01:'Từ khóa ưu tiên P0–P1 (Điểm ưu tiên SEO ≥ 60/100)'};
+const alertLabels={cannibal:'KPI sai URL đích / Nghi ngờ Cannibalization',missing_lp:'Từ khóa thiếu URL đích hoặc sai định dạng',stock_issue:'Từ khóa sản phẩm hết hàng',big_kpi_miss:'KPI ≥10K Volume ngoài Top 3',drop3:'Từ khóa giảm từ 3 bậc trở lên',quickwins:'Từ khóa tiềm năng (Top 4–10)',page23:'Từ khóa Top 11–30',opp_p01:'Từ khóa ưu tiên P0–P1 (≥60đ)'};
 let rows=h.rows.map(item=>{let v=cols.map(([,i])=>item.values[i]),diff=ok&&num(v[0])>0&&num(v[prev])>0?num(v[prev])-num(v[0]):NaN;return {...item,v,diff}}).filter(({id,r,v,cat,diff})=>{
 let x=num(v[0]);
 const matchScope=!tc||(tc.startsWith('c:')?r[1]===tc.slice(2):cat===tc);
@@ -911,7 +914,7 @@ const body=rows.map(({id,r,cat,diff,v})=>{
  const newTag=r[3]==='Mới 2027'?'<span class="tag new">Mới 27</span>':'';
  const sc=D.scan[id-1]?.[0];
  const cannHint=tAlertFilter==='cannibal'&&sc?'<div class="cann-warn">URL lên Top hiện tại: '+href27(sc,urlPath(sc)||sc)+'</div>':'';
- return '<tr><td>'+id+'</td><td><div class="kw-cell"><button class="link" data-detail="'+id+'">'+e(r[0])+'</button>'+targetTag+newTag+'</div><small>'+(r[4]?'Volume '+fmt(num(r[4])):'Chưa có Volume')+' · '+e(r[1])+'</small>'+cannHint+'</td><td class="meta-col"><span class="'+typeCls+'">'+e(pType)+'</span></td><td class="meta-col">'+(linkURL(r[9])===missing?'<span class="muted">—</span>':linkURL(r[9]))+'</td><td class="meta-col"><span class="cat-label">'+e(trackBrandShort(cat))+'</span></td>'+(showStock?'<td class="meta-col stock-col">'+stockBadge(r[8])+'</td>':'')+v.map((x,j)=>'<td class="'+(j===0?'latest-col':'')+'">'+trackPill(x,diff,j===0)+'</td>').join('')+(showEval?'<td class="eval-col">'+trackEval(v[0],r[11])+'</td>':'')+'</tr>';
+ return '<tr><td>'+id+'</td><td><div class="kw-cell"><button class="link" data-detail="'+id+'" title="'+escapeText(r[0])+'">'+e(r[0])+'</button>'+targetTag+newTag+'</div><small>'+(r[4]?'Volume '+fmt(num(r[4])):'Chưa có Volume')+' · '+e(r[1])+'</small>'+cannHint+'</td><td class="meta-col"><span class="'+typeCls+'">'+e(pType)+'</span></td><td class="meta-col">'+(linkURL(r[9])===missing?'<span class="muted">—</span>':linkURL(r[9]))+'</td><td class="meta-col"><span class="cat-label">'+e(trackBrandShort(cat))+'</span></td>'+(showStock?'<td class="meta-col stock-col">'+stockBadge(r[8])+'</td>':'')+v.map((x,j)=>'<td class="'+(j===0?'latest-col':'')+'">'+trackPill(x,diff,j===0)+'</td>').join('')+(showEval?'<td class="eval-col">'+trackEval(v[0],r[11])+'</td>':'')+'</tr>';
 }).join('')+(tAlertFilter?[]:(L.keywords||[])).filter(k=>{const mScope=!tc||(tc.startsWith('c:')?k.cluster===tc.slice(2):k.cat===tc);const mKpi=!tKpiOnly||k.target==='Top 3';return mScope&&mKpi&&norm([k.kw,k.cluster,k.url,k.cat,k.stock].join(' ')).includes(norm(tq));}).map(k=>'<tr><td><span class="tag new">Bổ sung</span></td><td><div class="kw-cell"><b>'+e(k.kw)+'</b>'+(k.target?'<span class="tag target">'+e(k.target)+'</span>':'')+' <button type="button" class="del-mini" data-del-kw="'+escapeText(k.id)+'" title="Xóa từ khóa bổ sung">×</button></div><small>'+(k.vol?'Volume '+fmt(num(k.vol)):'Chưa có Volume')+'</small></td><td class="meta-col"><span class="tag new">Bổ sung</span></td><td class="meta-col">'+(linkURL(k.url)===missing?'<span class="muted">—</span>':linkURL(k.url))+'</td><td class="meta-col"><span class="cat-label">'+e(trackBrandShort(k.cat||k.cluster))+'</span></td>'+(showStock?'<td class="meta-col stock-col">'+stockBadge(k.stock)+'</td>':'')+cachedDays.map((_,j)=>'<td class="'+(j===0?'latest-col':'')+'"><span class="rpill none">—</span></td>').join('')+(showEval?'<td class="eval-col"><span class="eval-pill mute">Mới thêm</span></td>':'')+'</tr>').join('');
 const alertBanner=tAlertFilter?'<div class="alert-filter-bar"><span>Đang lọc danh sách cần kiểm tra: <b>'+rows.length+' từ khóa — '+e(alertLabels[tAlertFilter]||tAlertFilter)+'</b></span><button type="button" id="clearAlertFilter">Xem đủ 250 từ khóa</button></div>':'';
 $('#tcount').textContent=rows.length?'Hiển thị '+rows.length+' từ khóa · Đã đo '+m0+'/'+rows.length+(tType?' · '+tType:'')+(tKpiOnly?' · KPI thúc đẩy':'')+(showAll?' · Đủ lịch 2027':' · Kỳ đã đo'):'Không có kết quả';
@@ -924,7 +927,7 @@ const secCann=cann&&(cann.secondaryLabel||(cann.secondaryTag?fmCann(cann.seconda
 const cannHtml=cann?'<div class="seo-formula-bar" style="margin:8px 0"><b>'+e(cann.typeLabel)+(secCann?' + '+e(secCann):'')+':</b> '+e(cann.evidence)+' <b>Đề xuất:</b> '+e(cann.recommendedAction)+'</div>':'';
 dialog.innerHTML='<div class="row"><h2>'+e(x.r[0])+'</h2><button id="dismiss">Đóng</button></div><p>'+e(x.r[1])+', '+(x.r[11]?'KPI cam kết '+e(x.r[11]):x.r[2]?'KPI '+e(x.r[2]):'Theo nhóm')+(x.r[4]?', Volume '+fmt(num(x.r[4])):', Chưa có Volume')+(x.r[8]?', Kho: '+e(x.r[8]):'')+(linkURL(x.r[9])===missing?'':', '+linkURL(x.r[9]))+'</p>'+info+oppHtml+cannHtml+table(['Kỳ đo','Thứ hạng','Nhóm hạng'],x.v.map((v,i)=>[e(cachedDays[i]),e(v==='n/a'?'Ngoài Top 30':v),num(v)>0?badge(levels[[3,5,10,20,30,Infinity].findIndex(n=>num(v)<=n)],num(v)<=10?'': 'ash'):e(v==='n/a'?'Ngoài Top 30':'Chưa đo')]).filter((_,i)=>i===0||measured(x.v[i])),'compact');dialog.showModal()}
 function export27(custom){let rows=custom||[['STT','Từ khóa','Loại trang','URL đích','Danh mục','Cụm KPI','Volume','KPI cam kết','Mục tiêu riêng','Kho',...cachedDays],...cachedRows.map(({id,r,cat,v})=>[id,r[0],r[3],r[9],cat,r[1],r[4]?num(r[4]):'',r[2],r[11],r[8]||'',...v])],s=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/^[=+\-@\t\r]/,v=>"'"+v).replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+s],{type:'text/csv;charset=utf-8'}));a.download='LAPTOPS-'+page+'-'+(cachedDays[0]||D.when||'2027').replaceAll('/','-')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function aioKeys(){return title('AI Overviews theo từ khóa (250 từ khóa)','',sel('aioMonth',mOpts,aiMonth))+box('Trạng thái xuất hiện theo tháng','','<div class="tools"><input id="aioQ" aria-label="Tìm từ khóa AI Overviews" value="'+escapeText(aiQ)+'" placeholder="Tìm từ khóa">'+sel('aioFilter',[['','Tất cả trạng thái'],...['Chưa đo','Không AIO','Chỉ AIO','Nhắc','Trích','Cả hai'].map(v=>[v,fmAio(v)])],aiFilter)+'</div><div id="aioResults"></div>',link('ai','Xem báo cáo GEO'))}
+function aioKeys(){return title('Độ phủ AIO (250 từ khóa)','',sel('aioMonth',mOpts,aiMonth))+box('Trạng thái theo tháng','','<div class="tools"><input id="aioQ" aria-label="Tìm từ khóa AIO" value="'+escapeText(aiQ)+'" placeholder="Tìm từ khóa">'+sel('aioFilter',[['','Tất cả trạng thái'],...['Chưa đo','Không AIO','Chỉ AIO','Nhắc','Trích','Cả hai'].map(v=>[v,fmAio(v)])],aiFilter)+'</div><div id="aioResults"></div>',link('ai','Xem GEO'))}
 function listAio(){
 let a=D.rank.map((r,i)=>({r,v:D.aioByKey?.[i]||[]})).filter(({r,v})=>norm(r[0]).includes(norm(aiQ))&&(!aiFilter||(v[aiMonth]||'Chưa đo')===aiFilter)),m=a.filter(k=>k.v[aiMonth]).length;
 $('#aioResults').innerHTML='<p>Tháng '+(aiMonth+1)+', đã đo '+m+'/'+a.length+' từ khóa</p>'+table(['Từ khóa','URL đích',...months.map((_,i)=>'T'+(i+1))],a.map(({r,v})=>[e(r[0]),href27(r[9],'Mở'),...months.map((_,i)=>v[i]?badge(fmAio(v[i]),v[i]==='Không AIO'||v[i]==='Chỉ AIO'?'ash':''):missing)]),'compact')}
@@ -955,13 +958,13 @@ function renderKpiFooter(){
    ['KPI thúc đẩy Top 3','46 từ khóa thương mại (ThinkPad & Dell)',meas?'<b>'+k.focus46.actual+'/46</b><small>'+pct(k.focus46.achievementPct)+'</small>':'Chưa đo','—','—','—','46/46',evalKpi(k.focus46,'từ khóa')],
    ['Thị phần Top 3 (SOV)','Theo Volume trên 250 từ khóa (không phải Traffic)',meas?'<b>'+pct(k.sovTop3.actual)+'</b>':'Chưa đo','—','—','—','60%',evalKpi(k.sovTop3,'điểm %')],
    ['Thị phần Top 10 (SOV)','Theo Volume trên 250 từ khóa (không phải Traffic)',meas?'<b>'+pct(k.sovTop10.actual)+'</b>':'Chưa đo','—','—','—','90%',evalKpi(k.sovTop10,'điểm %')],
-   ['AI Overviews (250 từ khóa)','Tách riêng bộ 20 Prompt GEO',aioK.hasAio?'<b>'+pct(aioK.visibleInAioRate)+'</b><small>'+aioK.visible+'/'+aioK.hasAio+' có AIO</small>':'Chưa đo','Đo nền','—','—','—','<span class="kstat mute">Kết quả ban đầu '+e(aioK.monthLabel)+' (không áp KPI quý)</span>'],
+   ['Độ phủ AIO (250 từ khóa)','Tách riêng bộ 20 Prompt GEO',aioK.hasAio?'<b>'+pct(aioK.visibleInAioRate)+'</b><small>'+aioK.visible+'/'+aioK.hasAio+' có AIO</small>':'Chưa đo','Đo nền','—','—','—','<span class="kstat mute">Ban đầu '+e(aioK.monthLabel)+' (không áp KPI quý)</span>'],
    ['GEO · AI Overviews (20 Prompt)','Bộ 20 Prompt KPI trên 3 nền tảng',geoP.channels.aio.measured?'<b>'+geoP.channels.aio.appeared+'/20</b>':'<span class="muted">Chưa có dữ liệu</span>','Đo nền','60% (12)','70% (14)','80% (16)',evalGeo(geoP.channels.aio,[0,12,14,16])],
    ['FAQ trên URL đích','Bộ 20 Prompt KPI','<b>'+geoP.faqDoneKpi+'/20</b>',8,20,20,20,geoP.faqDoneKpi>=faqTarget?'<span class="kstat ok">✓ Đạt '+qLbl+'</span>':'<div class="kstat-wrap"><span class="kstat mute">Kết quả ban đầu · còn '+(faqTarget-geoP.faqDoneKpi)+' câu</span><div class="progress"><i style="width:'+Math.min(100,Math.round(100*geoP.faqDoneKpi/faqTarget))+'%"></i></div></div>']
  ];
  const syncTime=D.at?new Date(D.at).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}):'';
  const wasOpen=!!el.querySelector('details[open]');
- el.innerHTML='<details class="kpi-foot-card kpi-foot-det"'+(wasOpen?' open':'')+'><summary class="kpi-foot-sum"><span class="kpi-foot-sum-l"><b>Đối chiếu KPI cam kết 2027 ('+qLbl+')</b><span>Top 3: <b>'+(meas?k.top3.actual+'/250 ('+fmt(k.top3.achievementPct)+'% KPI)':'—')+'</b></span><span>KPI thúc đẩy: <b>'+(meas?k.focus46.actual+'/46':'—')+'</b></span><span>SOV Top 3: <b>'+(meas?pct(k.sovTop3.actual):'—')+'</b></span><span>AI Overviews: <b>'+(aioK.hasAio?pct(aioK.visibleInAioRate):'—')+'</b></span></span><span class="kpi-foot-sum-r"><small>Kỳ '+e(D.when?fullDate(D.when):'—')+(syncTime?' · '+e(syncTime):'')+'</small><span class="kpi-foot-chev" aria-hidden="true">Chi tiết ▾</span></span></summary><div class="kpi-foot-body"><div class="kpi-foot-head"><div><h2>Bảng đối chiếu KPI cam kết 2027</h2><p>Kỳ đo <b>'+e(D.when?fullDate(D.when):'—')+'</b>'+(syncTime?' · Đồng bộ '+e(syncTime):'')+' · Phân biệt rõ tỷ lệ từ khóa Top 3 ('+pct(k.top3.ratePct)+') với % đạt KPI '+qLbl+' ('+pct(k.top3.achievementPct)+') · '+e(k.top3.expected.label)+'.</p></div><div class="kpi-foot-actions">'+qTabs()+'</div></div><div class="scroll"><table class="kpi-score-table"><thead><tr><th>Hạng mục KPI</th><th class="now-col">Kết quả hiện tại</th><th class="'+(q===0?'q-active':'')+'">Quý 1</th><th class="'+(q===1?'q-active':'')+'">Quý 2</th><th class="'+(q===2?'q-active':'')+'">Quý 3</th><th class="'+(q===3?'q-active':'')+'">Quý 4 / Năm</th><th class="stat-col">Trạng thái ('+qLbl+')</th></tr></thead><tbody>'+rows.map(([name,sub,now,q1,q2,q3,q4,st])=>'<tr><td><b>'+e(name)+'</b><small>'+e(sub)+'</small></td><td class="now-col">'+now+'</td><td class="'+(q===0?'q-active':'')+'">'+e(q1)+'</td><td class="'+(q===1?'q-active':'')+'">'+e(q2)+'</td><td class="'+(q===2?'q-active':'')+'">'+e(q3)+'</td><td class="'+(q===3?'q-active year-col':'year-col')+'">'+e(q4)+'</td><td class="stat-col">'+st+'</td></tr>').join('')+'</tbody></table></div><div class="kpi-cadence"><span><b>Nhịp SEO:</b> Tracking hằng ngày · chốt cuối tháng &amp; thứ 4</span><span><b>Đo GEO:</b> Ngày 05 &amp; 19</span><span><b>Kho &amp; kỹ thuật:</b> Quét tự động 08:30</span></div></div></details>';
+ el.innerHTML='<details class="kpi-foot-card kpi-foot-det"'+(wasOpen?' open':'')+'><summary class="kpi-foot-sum"><span class="kpi-foot-sum-l"><b>Đối chiếu KPI 2027 ('+qLbl+')</b><span>Top 3: <b>'+(meas?k.top3.actual+'/250 ('+fmt(k.top3.achievementPct)+'% KPI)':'—')+'</b></span><span>KPI thúc đẩy: <b>'+(meas?k.focus46.actual+'/46':'—')+'</b></span><span>SOV Top 3: <b>'+(meas?pct(k.sovTop3.actual):'—')+'</b></span><span>Độ phủ AIO: <b>'+(aioK.hasAio?pct(aioK.visibleInAioRate):'—')+'</b></span></span><span class="kpi-foot-sum-r"><small>Kỳ '+e(D.when?fullDate(D.when):'—')+(syncTime?' · '+e(syncTime):'')+'</small><span class="kpi-foot-chev" aria-hidden="true">Chi tiết ▾</span></span></summary><div class="kpi-foot-body"><div class="kpi-foot-head"><div><h2>Đối chiếu KPI cam kết 2027</h2><p>Kỳ <b>'+e(D.when?fullDate(D.when):'—')+'</b>'+(syncTime?' · Đồng bộ '+e(syncTime):'')+' · Tỷ lệ Top 3 ('+pct(k.top3.ratePct)+') tách biệt với % đạt KPI '+qLbl+' ('+pct(k.top3.achievementPct)+') · '+e(k.top3.expected.label)+'.</p></div><div class="kpi-foot-actions">'+qTabs()+'</div></div><div class="scroll"><table class="kpi-score-table"><thead><tr><th>Hạng mục KPI</th><th class="now-col">Hiện tại</th><th class="'+(q===0?'q-active':'')+'">Quý 1</th><th class="'+(q===1?'q-active':'')+'">Quý 2</th><th class="'+(q===2?'q-active':'')+'">Quý 3</th><th class="'+(q===3?'q-active':'')+'">Quý 4 / Năm</th><th class="stat-col">Trạng thái ('+qLbl+')</th></tr></thead><tbody>'+rows.map(([name,sub,now,q1,q2,q3,q4,st])=>'<tr><td><b>'+e(name)+'</b><small>'+e(sub)+'</small></td><td class="now-col">'+now+'</td><td class="'+(q===0?'q-active':'')+'">'+e(q1)+'</td><td class="'+(q===1?'q-active':'')+'">'+e(q2)+'</td><td class="'+(q===2?'q-active':'')+'">'+e(q3)+'</td><td class="'+(q===3?'q-active year-col':'year-col')+'">'+e(q4)+'</td><td class="stat-col">'+st+'</td></tr>').join('')+'</tbody></table></div><div class="kpi-cadence"><span><b>Nhịp SEO:</b> Tracking hằng ngày · chốt cuối tháng &amp; thứ 4</span><span><b>Đo GEO:</b> Ngày 05 &amp; 19</span><span><b>Kho &amp; kỹ thuật:</b> Quét 08:30</span></div></div></details>';
 }
 // === Hybrid Local + Google Sheet v7 Store, Alerts & Breaking News, Add/Edit Modals ===
 const LKEY='laptops_local_v1';
@@ -1030,7 +1033,7 @@ function renderNotifDialog(){
  const bodyHtml=notifFilter==='qc'&&qc
   ?'<div class="notif-list">'+qc.checks.map(c=>'<div class="notif-item '+(c.status==='error'?'urgent':c.status==='warn'?'warn':'info')+'"><div class="notif-top"><span class="ntag '+(c.status==='error'?'urgent':c.status==='warn'?'warn':'info')+'">'+(c.status==='ok'?'ĐẠT':c.status==='error'?'LỖI':c.status==='warn'?'CẦN LƯU Ý':'THÔNG TIN')+'</span></div><div class="notif-title">'+e(c.name)+': '+e(c.summary)+'</div>'+(c.detail?'<div class="notif-desc">'+e(c.detail)+'</div>':'')+'</div>').join('')+'</div>'
   :'<div class="notif-list">'+(list.length?list.map(a=>'<div class="notif-item '+a.level+(readSet.has(a.id)?' is-read':'')+'"><div class="notif-top"><span class="ntag '+a.level+'">'+e((a.priority?a.priority+' · ':'')+a.tag)+'</span>'+(a.meta?'<small>'+e(a.meta)+'</small>':'')+(a.custom?'<button type="button" class="del-mini" data-del-news="'+escapeText(a.newsId)+'" title="Gỡ tin này">×</button>':'')+'</div><div class="notif-title">'+e(a.title)+'</div>'+(a.problem?'<div class="seo-alert-5q"><div><b>1. Vấn đề:</b> '+e(a.problem)+'</div><div><b>2. Bằng chứng:</b> '+e(a.evidence||'—')+'</div><div><b>3. Ảnh hưởng KPI:</b> '+e(a.kpiImpact||'—')+'</div><div><b>4. Hành động tiếp theo:</b> '+e(a.nextAction||'—')+'</div></div>':(a.detail?'<div class="notif-desc">'+e(a.detail)+'</div>':''))+(a.jump?'<button type="button" class="notif-jump" data-njump="'+escapeText(a.jump)+'">'+e(a.cta||'Xem chi tiết')+' →</button>':a.href?'<a class="notif-jump" href="'+a.href+'" onclick="document.getElementById(\'notifDialog\')?.close?.()">'+e(a.cta||'Xem chi tiết')+' →</a>':'')+'</div>').join(''):'<div class="cmd-empty">Chưa có tin nóng hoặc cảnh báo nào trong mục này.</div>')+'</div>';
- dlg.innerHTML='<div class="modal-head"><div><h2>Cảnh báo SEO &amp; Kiểm tra dữ liệu</h2><p>Tổng hợp cảnh báo SEO theo tác động thực tế và 10 hạng mục kiểm tra chất lượng dữ liệu.</p></div><button type="button" class="modal-x" data-close-dlg="notifDialog" aria-label="Đóng">×</button></div>'+
+ dlg.innerHTML='<div class="modal-head"><div><h2>Cảnh báo SEO &amp; Dữ liệu</h2><p>Cảnh báo theo tác động thực tế và 10 hạng mục kiểm tra dữ liệu.</p></div><button type="button" class="modal-x" data-close-dlg="notifDialog" aria-label="Đóng">×</button></div>'+
  '<div class="notif-bar"><div class="tabs">'+[['all','Tất cả ('+alerts.length+')'],['auto','Cảnh báo SEO ('+alerts.filter(a=>a.kind==='auto').length+')'],['news','Tin nóng ('+alerts.filter(a=>a.kind==='news').length+')'],...(qc?[['qc','Kiểm tra dữ liệu ('+qc.warnCount+' lưu ý)']]:[])].map(([k,lb])=>'<button type="button" data-nfilter="'+k+'" class="'+(notifFilter===k?'on':'')+'">'+lb+'</button>').join('')+'</div><div class="notif-acts"><button type="button" class="btn-add sm" data-open-add="news">+ Đăng tin nóng</button><button type="button" class="btn-ghost sm" id="markReadBtn">Đã đọc hết</button></div></div>'+
  bodyHtml+
  '<div class="notif-foot">'+pinTag+'<button type="button" class="btn-ghost sm" data-open-add="pin">Cài đặt mã PIN đồng bộ Google Sheet</button></div>';
@@ -1515,7 +1518,7 @@ function structureView(){
  const nFix=liveAll.filter(x=>x.actionType==='fix_sp').length;
  const nMrg=liveAll.filter(x=>x.actionType==='merge').length;
  const nIssues=nRem+nRep+nFix+nMrg;
- const modeTabs=tabs('stview',['Cấu trúc hiện tại ('+S_DATA.totalLiveCats+')','Hạng mục cần xử lý ('+(S_DATA.changeActions?.length||0)+')','Đối thủ (181)','Ma trận đối thủ'],stView);
+ const modeTabs=tabs('stview',['Hiện tại ('+S_DATA.totalLiveCats+')','Cần xử lý ('+(S_DATA.changeActions?.length||0)+')','Đối thủ (181)','Ma trận'],stView);
 
  // === VIEW 0: CURRENT LIVE STRUCTURE MINDMAP ===
  if(stView===0){
@@ -1531,7 +1534,7 @@ function structureView(){
   const liveBar='<div class="ap-bar st-bar">'+modeTabs+'<div class="ap-bar-r"><input type="search" id="stQuery" placeholder="Tìm danh mục..." aria-label="Tìm danh mục" value="'+escapeText(stQuery)+'">'+sel('liveBrandSel',liveBranchOpts,liveBrand)+'<button type="button" id="liveIssuesBtn" class="btn-issue-toggle" aria-pressed="'+liveIssuesOnly+'">Chỉ cần điều chỉnh ('+nIssues+')</button>'+(hasLiveFlt?'<button type="button" class="ap-clear" id="liveReset">Xóa lọc</button>':'')+'</div></div>';
   const mmTreePop=apPop('mmLivePop','Nhánh','<div class="ap-pop-menu"><button type="button" id="liveExpAll">Mở hết sơ đồ</button><button type="button" id="liveCollapse">Thu gọn nhánh</button></div>',0,'sm');
   const mmCard='<section class="card mm-card'+(mmFull?' is-full':'')+'" aria-label="Sơ đồ cấu trúc hiện tại của laptops.vn"><div class="mm-toolbar"><div class="mm-legend"><span><i class="st-dot ok"></i>Giữ ('+nKeep+')</span><span><i class="st-dot empty"></i>Gỡ/301 ('+nRem+')</span><span><i class="st-dot warn"></i>Đổi cha ('+nRep+')</span><span><i class="st-dot" style="background:#ec4899"></i>Gán nhầm ('+nFix+')</span><span><i class="st-dot" style="background:#eab308"></i>Gộp ('+nMrg+')</span></div><div class="mm-ctrls">'+mmTreePop+'<div class="ap-seg-ctrl" role="group" aria-label="Thu phóng"><button type="button" id="mmZoomOut" aria-label="Thu nhỏ">−</button><span class="mm-zoom-val" id="mmZoomLbl">'+Math.round(mmZoom*100)+'%</span><button type="button" id="mmZoomIn" aria-label="Phóng to">+</button><button type="button" id="mmFit" title="Vừa khung">Vừa</button></div><button type="button" id="mmFullBtn" class="btn-ghost sm">'+(mmFull?'Thu nhỏ':'Toàn màn hình')+'</button></div></div><div class="mm-viewport" id="mmViewport" tabindex="0" aria-label="Sơ đồ cấu trúc website hiện tại"><div class="mm-stage" id="mmStage">'+renderLiveMindmapHtml()+'</div></div><div class="mm-hint-bar"><span>Cấu trúc thực tế trên laptops.vn ('+S_DATA.updated+'). Bấm từng danh mục để xem hiện trạng và đề xuất điều chỉnh.</span><span>Kéo để di chuyển · Ctrl+Cuộn để thu phóng</span></div></section>';
-  return '<div class="struct-wrap">'+title('Cấu trúc Website & Hạng mục cần điều chỉnh','98 danh mục hiện tại (486 sản phẩm) · '+nIssues+' điểm cần điều chỉnh.',headActs)+liveKpis+liveBar+mmCard+'</div>';
+  return '<div class="struct-wrap">'+title('Cấu trúc Website (98 danh mục)','486 sản phẩm · '+nIssues+' điểm cần điều chỉnh.',headActs)+liveKpis+liveBar+mmCard+'</div>';
  }
 
  // === VIEW 1: BEFORE -> AFTER ACTION PLAN ===
@@ -1540,7 +1543,7 @@ function structureView(){
   const actFltCnt=[actTypeFilter,actPrioFilter].filter(Boolean).length;
   const actPopBody='<div class="ap-pop-sec"><label>Loại hạng mục'+sel('actTypeSel',actTypeOpts,actTypeFilter)+'</label><label>Ưu tiên'+sel('actPrio',[['','Tất cả mức ưu tiên'],['P0','P0 - Cần xử lý ngay'],['P1','P1 - Ưu tiên cao'],['P2','P2 - Tối ưu']],actPrioFilter)+'</label></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="actReset">Đặt lại</button></div>';
   const actBar='<div class="ap-bar st-bar">'+modeTabs+'<div class="ap-bar-r"><input type="search" id="stQuery" placeholder="Tìm hạng mục, URL..." aria-label="Tìm hạng mục" value="'+escapeText(stQuery)+'">'+apPop('actFilterPop','Bộ lọc',actPopBody,actFltCnt)+(actFltCnt||stQuery?'<button type="button" class="ap-clear" id="actResetInline">Xóa lọc</button>':'')+'</div></div>';
-  return '<div class="struct-wrap">'+title('Hạng mục cần điều chỉnh cấu trúc website','Danh sách '+(S_DATA.changeActions?.length||0)+' hạng mục đề xuất cho Dev, Kho và Content.',headActs)+actBar+renderLiveActionsHtml()+'</div>';
+  return '<div class="struct-wrap">'+title('Điều chỉnh cấu trúc ('+(S_DATA.changeActions?.length||0)+' việc)','Đề xuất điều chỉnh danh mục cho Dev, Kho và Content.',headActs)+actBar+renderLiveActionsHtml()+'</div>';
  }
 
  // === VIEW 2 & 3: COMPETITOR MINDMAP & 8-COMPETITOR MATRIX ===
@@ -1568,7 +1571,7 @@ function structureView(){
  }else{
   body=renderCompMatrixHtml();
  }
- return '<div class="struct-wrap">'+title('Phân tích cấu trúc so với 8 đối thủ','Đối chiếu 181 nhánh Tầng 3–4 trên 6 hãng đang kinh doanh.',headActs)+kpis+barHtml+body+'</div>';
+ return '<div class="struct-wrap">'+title('Phân tích cấu trúc đối thủ','Đối chiếu 181 nhánh Tầng 3–4 trên 6 hãng đang bán.',headActs)+kpis+barHtml+body+'</div>';
 }
 function applyMmTransform(){
  const st=$('#mmStage'),lbl=$('#mmZoomLbl');
@@ -1829,7 +1832,7 @@ function renderMpRoadmapHtml(km){
     body+='<tr><td class="rm-c1">'+(idx+1)+'</td><td class="rm-c2"><b>'+e(r.goal)+'</b></td><td class="rm-c3"><button type="button" class="mp-t-title" data-mp-pitem="'+idx+'">'+e(r.item)+'</button><small class="rm-pic">'+e(r.pic)+'</small></td><td class="rm-c4">'+e(r.detail)+'</td><td class="rm-chk"><button type="button" class="rm-chk-btn '+chkCls+'" data-mp-pcheck="'+escapeText(r.id)+'" title="Bấm để đổi trạng thái">'+e(fmTaskSt(chk))+'</button></td>'+mCells+'</tr>';
    });
   });
-  roadCard=box('Roadmap triển khai 2027 (4 Giai đoạn × T1–T12)','Chuẩn bố cục file Roadmap triển khai cũ (Giai đoạn · Mục tiêu · Hạng mục · Chi tiết · Check · T1–T12). Bấm tên hạng mục để xem KPI liên kết hoặc bấm ô Check để đánh dấu nhanh.',
+  roadCard=box('Roadmap 4 giai đoạn (T1–T12)','Bấm tên hạng mục xem KPI liên kết hoặc bấm cột Check để cập nhật nhanh.',
    '<div class="mp-rm4-wrap" tabindex="0" role="region" aria-label="Bảng Roadmap triển khai 4 Giai đoạn"><table class="mp-rm4-tbl"><thead><tr><th class="rm-c1">#</th><th class="rm-c2">Mục tiêu</th><th class="rm-c3">Hạng mục</th><th class="rm-c4">Chi tiết triển khai</th><th>Check</th>'+mCols+'</tr></thead><tbody>'+body+'</tbody></table></div>',
    viewToggle);
  }else{
@@ -1855,7 +1858,7 @@ function renderMpRoadmapHtml(km){
   const done=st==='Done';
   return '<div class="mp-sp-item'+(done?' is-done':'')+'"><div class="mp-sp-top">'+(it.kpiId?'<span class="mp-sp-kpi">KPI '+e(it.kpiId)+'</span>':'<span class="mp-sp-kpi">Mùa vụ</span>')+'<span class="mp-sp-own">'+e(it.owner)+'</span>'+(st?mpStatusBadge(st):'')+'</div><div>'+e(it.text)+'</div></div>';
  }).join('')+'</div></div>').join('')+'</div>';
- return roadCard+box('Sprint 4 Tuần Đầu Q1/2027 (05/01 – 31/01 — Khởi động ngay)','Nguyên tắc 90/10: mỗi thời điểm tập trung tối đa 2 Hub + 1 đợt Technical SEO. Tiến độ tự đồng bộ với Action Plan.',sprintCards,'<a class="btn-ghost sm" href="#monthly">Mở Plan SEO Tháng 01 →</a>');
+ return roadCard+box('Sprint 4 tuần đầu Q1 (05/01 – 31/01)','Nguyên tắc 90/10: tối đa 2 Hub + 1 đợt Technical SEO cùng lúc.',sprintCards,'<a class="btn-ghost sm" href="#monthly">Plan SEO T01 →</a>');
 }
 function renderMpGanttHtml(km){
  const all=MP_DATA.tasks||[];
@@ -1940,7 +1943,7 @@ function renderMpQuartersHtml(){
   return '<tr><td><b>'+e(m.brand)+'</b></td><td class="p12-cate">'+cateCell+'<small>'+e(m.season)+'</small></td><td class="p12-tot"><b>'+m.count+'</b></td>'+mCells+'<td class="p12-live">'+(m.count?'<b>'+t3+'/'+m.count+'</b> <small>('+pct3+'%)</small>':'—')+'</td><td class="p12-sv">'+(sv?fmt(sv):'—')+'</td></tr>';
  }).join('');
  const p12Foot='<tr class="p12-foot"><td colspan="2"><b>Tổng phân bổ (250 từ khóa)</b></td><td class="p12-tot"><b>'+grandKeys+'</b></td>'+mTotals.map(v=>'<td class="'+(v?'p12-hit':'p12-dash')+'"><b>'+v+'</b></td>').join('')+'<td class="p12-live"><b>'+grandTop3+'/'+grandKeys+'</b></td><td class="p12-sv"><b>'+fmt(grandSv)+'</b></td></tr>';
- const plan12Box=box('Phân bổ 250 từ khóa theo 12 tháng (Brand / Danh mục)','Theo ma trận Plan 12 tháng của FAST Marketing (Brand · Danh mục · Tổng từ khóa · T1–T12), nối thêm cột Top 3 hiện tại từ Tracking KPI. Bấm tên danh mục để lọc trực tiếp trong Tracking KPI.',
+ const plan12Box=box('Phân bổ 250 từ khóa (T1–T12)','Phân bổ theo Brand và Danh mục, nối cột Top 3 hiện tại từ Tracking KPI. Bấm tên danh mục để lọc.',
   '<div class="mp-p12-wrap" tabindex="0" role="region" aria-label="Bảng phân bổ 250 từ khóa theo 12 tháng"><table class="mp-p12-tbl"><thead><tr><th>Thương hiệu</th><th>Danh mục</th><th>Tổng từ khóa</th>'+Array.from({length:12},(_,i)=>'<th>T'+(i+1)+'</th>').join('')+'<th>Top 3 hiện tại</th><th>Volume</th></tr></thead><tbody>'+p12Rows+p12Foot+'</tbody></table></div>');
 
  // 2. 4 Quarters Cards
@@ -1974,8 +1977,8 @@ function renderMpQuartersHtml(){
   '<b>'+fmt(t.budgetVnd/1e6)+' tr</b>'
  ]);
  return plan12Box+
-  box('4 Giai đoạn / Quý Chiến lược & Điều kiện Nghiệm thu','Tóm tắt mùa vụ, cụm KPI, mục tiêu SEO/GEO, ngân sách chốt 27/12 và Exit Gate cuối quý.',qCards)+
-  box('Lộ trình Chỉ số tháng (KPI Top 3 · Top 5 · Top 10 · Traffic · Leads · Ngân sách)','Biểu đồ đường mục tiêu tăng trưởng T01 → T12 (tổng ngân sách 189,42 triệu đ gồm 10% dự phòng).',trajSvg+table(['Tháng','KPI Top 3','KPI Top 5','KPI Top 10','SOV Top 3','Traffic 30D','Leads/tháng','GEO Nhắc U','Trích AIO','Ngân sách'],trajRows,'kpi compact'));
+  box('4 Quý & Điều kiện nghiệm thu','Mùa vụ, cụm KPI, mục tiêu SEO/GEO và ngân sách từng quý.',qCards)+
+  box('Lộ trình chỉ số 12 tháng','Mục tiêu T01 → T12 (tổng ngân sách 189,42 triệu đ gồm 10% dự phòng).',trajSvg+table(['Tháng','KPI Top 3','KPI Top 5','KPI Top 10','SOV Top 3','Traffic 30D','Leads/tháng','GEO Nhắc U','Trích AIO','Ngân sách'],trajRows,'kpi compact'));
 }
 function renderMpStrategyHtml(km){
  const st=MP_DATA.strategy||{};
@@ -2045,8 +2048,8 @@ function masterPlanView(){
  const doneAll=all.filter(t=>moIsDone(getMpTaskStatus(t,km))).length;
  const top3Now=D?hit(D.rank,3).length:0;
  const sov3Now=D?svShare(D.rank,3):missing;
- const head=title('Roadmap SEO & GEO 2027','Roadmap 4 giai đoạn · Action Plan 52 tuần · Phân bổ 250 từ khóa theo 12 tháng',
-  '<div class="head-actions"><a class="btn-ghost sm" href="#monthly">Mở Plan SEO tháng 01 →</a><button type="button" class="btn-ghost sm" id="mpCsv">Xuất CSV</button></div>');
+ const head=title('Roadmap SEO & GEO 2027','Roadmap 4 giai đoạn · Action Plan 52 tuần · 250 từ khóa',
+  '<div class="head-actions"><a class="btn-ghost sm" href="#monthly">Plan SEO T01 →</a><button type="button" class="btn-ghost sm" id="mpCsv">Xuất CSV</button></div>');
  const kpis='<div class="mp-kpis">'+
   '<div class="mp-kpi accent"><label>Tiến độ triển khai (Chiến lược)</label><strong>'+doneStrat+' / '+strat.length+' hoàn thành</strong>'+bar(strat.length?100*doneStrat/strat.length:0,'#0284c7')+'<small>Tổng cả năm: '+doneAll+'/'+all.length+' hoàn thành (gồm 48 hạng mục định kỳ)</small></div>'+
   '<div class="mp-kpi teal"><label>KPI cam kết 250 từ khóa</label><strong>'+top3Now+' → 170 Top 3</strong><small>SOV Top 3: '+e(sov3Now)+' → 60% · KPI Top 10: 212/250</small></div>'+
@@ -2251,7 +2254,7 @@ function monthlyPlanView(){
  const moPopBody='<div class="ap-pop-sec"><div class="ap-pop-grp"><span>Tuần</span><div class="mp-pill-group" role="group" aria-label="Lọc tuần">'+[['','4 Tuần'],['1','W1'],['2','W2'],['3','W3'],['4','W4']].map(([v,lb])=>'<button type="button" data-mo-wk="'+v+'" class="'+(moWeek===v?'on':'')+'">'+lb+'</button>').join('')+'</div></div><label>Giai đoạn'+sel('moStageSel',[['','Mọi Giai đoạn'],...stagesInPlan.map(s=>[s,s])],moStage)+'</label><label>PIC'+sel('moOwnerSel',[['','Mọi PIC'],...ownerNames.map(o=>[o,o])],moOwner)+'</label><label>Ưu tiên'+sel('moPrioSel',[['','Tất cả'],['P0','P0 - Cần xử lý ngay'],['P1','P1 - Ưu tiên cao'],['P2','P2 - Trung bình']],moPrio)+'</label><label>Tiến độ'+sel('moStatSel',[['','Tất cả'],['Chưa làm','Chưa triển khai'],['Đang triển khai','Đang triển khai'],['Pending','Chờ xử lý'],['Done','Hoàn thành']],moStat)+'</label></div><div class="ap-pop-foot"><button type="button" class="btn-ghost sm" id="moReset">Đặt lại</button></div>';
  const toolbar='<div class="ap-bar mp-toolbar">'+
   '<div class="mp-pill-group" role="group" aria-label="Chế độ xem"><button type="button" data-mo-layout="board" class="'+(moLayout==='board'?'on':'')+'">4 Tuần</button><button type="button" data-mo-layout="table" class="'+(moLayout==='table'?'on':'')+'">Bảng Plan SEO</button></div>'+
-  searchBox('moQuery',moQuery,'Tìm hạng mục, nghiệm thu, URL...')+
+  searchBox('moQuery',moQuery,'Tìm hạng mục, URL...')+
   apPop('moFilterPop','Bộ lọc',moPopBody,moFltCnt)+
   (moFltCnt||moQuery?'<button type="button" class="ap-clear" id="moResetInline">Xóa lọc</button>':'')+
   '<span class="ap-meta">'+filtered.length+'/'+allTasks.length+' hạng mục</span></div>';
@@ -2296,12 +2299,12 @@ function monthlyPlanView(){
     '<select class="status-pick '+sCls+'" aria-label="Tiến độ '+escapeText(t.title)+'" data-mo-status="'+escapeText(t.id)+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===st?' selected':'')+'>'+e(fmTaskSt(o))+'</option>').join('')+'</select>'
    ];
   });
-  mainBody=box('Bảng Plan SEO '+curShell.label+' ('+filtered.length+'/'+allTasks.length+' hạng mục)','Theo cấu trúc Plan SEO tháng của FAST Marketing (Giai đoạn · Hạng mục · Ưu tiên · Nghiệm thu · Timeline · PIC · Tiến độ). Bấm tên hạng mục để xem chi tiết.',table(['STT','Giai đoạn','Hạng mục','Ưu tiên','Tiêu chí nghiệm thu','URL triển khai','Timeline','PIC','Tiến độ'],rows,'compact'));
+  mainBody=box('Bảng Plan SEO '+curShell.label+' ('+filtered.length+'/'+allTasks.length+')','Bấm tên hạng mục xem chi tiết. Chọn cột Tiến độ để cập nhật.',table(['STT','Giai đoạn','Hạng mục','Ưu tiên','Tiêu chí nghiệm thu','URL triển khai','Timeline','PIC','Tiến độ'],rows,'compact'));
  }
  // Month-End Sign-off Gate
  const gates=plan.signoffGate||[];
  const gateDone=gates.filter(g=>L.moGates?.[moKey+':'+g.id]).length;
- const gateBox=box('Tổng kết & Nghiệm thu cuối '+curShell.label+' ('+gateDone+'/'+gates.length+' hoàn thành)','Hoàn tất đủ điều kiện này trước khi đóng '+curShell.label+' và mở Plan SEO tháng tiếp theo.',
+ const gateBox=box('Nghiệm thu cuối '+curShell.label+' ('+gateDone+'/'+gates.length+')','Hoàn tất đủ tiêu chí trước khi đóng '+curShell.label+' và mở tháng tiếp theo.',
   bar(gates.length?100*gateDone/gates.length:0,'#10b981')+'<div class="mo-gate-list" style="margin-top:10px">'+gates.map(g=>{
    const ck=!!L.moGates?.[moKey+':'+g.id];
    return '<label class="mo-gate-item'+(ck?' checked':'')+'"><input type="checkbox" data-mo-gate="'+escapeText(moKey+':'+g.id)+'"'+(ck?' checked':'')+'><div><span>'+e(g.text)+'</span><small>PIC: <b>'+e(g.owner)+'</b></small></div></label>';
@@ -2314,7 +2317,7 @@ function monthlyPlanView(){
   budgetRows.push(['Dự phòng phát sinh (10%)','','','',''+fmt(plan.budgetContingency)+' đ']);
   budgetRows.push(['<b>TỔNG NGÂN SÁCH '+curShell.label+'</b>','','','','<b class="good">'+fmt(plan.budgetTotal)+' đ</b>']);
  }
- const budgetBox=bItems.length?box('Ngân sách & Sản lượng '+curShell.label+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)','Chỉ hiển thị dự toán triển khai riêng '+curShell.label+' (khớp bản chốt 27/12).',table(['Hạng mục & Sản lượng','PIC','SL','Đơn giá','Thành tiền'],budgetRows,'cost compact')):box('Ngân sách khung '+curShell.label,'Bản nháp khởi tạo trên trình duyệt.','<p>Ngân sách khung dự kiến từ Roadmap SEO: <b>'+fmt(plan.budgetTotal/1e6)+' triệu đ</b> (gồm 10% dự phòng).</p>');
+ const budgetBox=bItems.length?box('Ngân sách '+curShell.label+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)','Dự toán triển khai riêng '+curShell.label+' theo bản chốt 27/12.',table(['Hạng mục & Sản lượng','PIC','SL','Đơn giá','Thành tiền'],budgetRows,'cost compact')):box('Ngân sách khung '+curShell.label,'Bản nháp cục bộ.','<p>Ngân sách khung dự kiến từ Roadmap SEO: <b>'+fmt(plan.budgetTotal/1e6)+' triệu đ</b> (gồm 10% dự phòng).</p>');
  return '<div class="mo-wrap">'+head+kpis+toolbar+mainBody+(allTasks.length?ownersHtml:'')+'<div class="mo-bottom-grid">'+gateBox+budgetBox+'</div></div>';
 }
 // === Content Blog, Topic Cluster, Internal Link & Competitor Gap Module (#content) ===
@@ -2642,7 +2645,7 @@ function contentClusterView(){
  if(CC_DATA.error){return title('Content, Topic Cluster & Internal Link','')+errorState('Không tải được content-cluster.json','Vui lòng thử tải lại.');}
  const s=CC_DATA.summary||{},clusters=CC_DATA.clusters||[],actions=CC_DATA.actions||[],posts=CC_DATA.posts||[],links=CC_DATA.links||[],comps=CC_DATA.competitors||[];
  const actDone=actions.filter(a=>getCcActState(a.id)==='Xong').length;
- const head=title('Content, Topic Cluster & Internal Link',fmt(s.totalPosts)+' bài viết · '+clusters.length+' Topic Cluster · Tham khảo '+comps.length+' đối thủ · Quét '+e(CC_DATA.generatedLabel),'<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV</button></div>');
+ const head=title('Content & Internal Link',fmt(s.totalPosts)+' bài · '+clusters.length+' Topic Cluster · Tham khảo '+comps.length+' đối thủ ('+e(CC_DATA.generatedLabel)+')','<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV</button></div>');
  // 4 ultra-clear clickable status KPI cards
  const kpis='<div class="cc-kpis">'+
   '<button type="button" class="st-kpi" data-cc-kpi="all" aria-pressed="'+(ccTab===0&&!ccMmStatus)+'"><div class="st-kpi-top"><span>Topic Cluster &amp; Content Blog</span><i class="st-dot all"></i></div><strong>'+clusters.length+' cụm · '+fmt(s.totalPosts)+' bài</strong><small>'+s.clustersOk+' Ổn định · '+s.clustersWarn+' Cần theo dõi · '+s.clustersCritical+' Cần bổ sung gấp</small></button>'+
@@ -2652,7 +2655,7 @@ function contentClusterView(){
  // Streamlined 2-tab bar
  const tabBar='<div class="cc-tabs" role="tablist" aria-label="Chế độ xem Content và Internal Link">'+[
   [0,'Sơ đồ Topic Cluster',clusters.length+' cụm · '+fmt(s.totalPosts)+' bài'],
-  [1,'Hạng mục cần xử lý & Đối thủ',actions.length+' việc · +'+s.totalIdeas+' đề xuất']
+  [1,'Cần xử lý & Đối thủ',actions.length+' việc · +'+s.totalIdeas+' gợi ý']
  ].map(([i,lb,cnt])=>'<button type="button" role="tab" id="ccTab'+i+'" class="cc-tab" aria-selected="'+(ccTab===i)+'" data-cc-tab="'+i+'"><span>'+lb+'</span><span class="cc-tab-cnt">'+cnt+'</span></button>').join('')+'</div>';
 
  let body='';
@@ -2702,7 +2705,7 @@ function contentClusterView(){
     '<select class="status-pick '+sCls+'" aria-label="Trạng thái '+escapeText(a.id)+'" data-cc-act-st="'+a.id+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+e(fmTaskSt(o))+'</option>').join('')+'</select>'
    ];
   });
-  const actBox=prog+actStrip+box('Danh sách hạng mục Content & Internal Link cần xử lý ('+actFiltered.length+'/'+actions.length+' việc)','Bấm vào tên bài viết hoặc Topic Cluster để xem chi tiết. Cập nhật trực tiếp trạng thái xử lý ngay trên bảng.',
+  const actBox=prog+actStrip+box('Hạng mục Content & Internal Link ('+actFiltered.length+'/'+actions.length+')','Bấm tên bài hoặc cụm để xem chi tiết. Chọn cột Trạng thái để cập nhật.',
    '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng hạng mục Content và Internal Link">'+table(['Ưu tiên','Loại','Topic Cluster','Bài viết / URL đích','Vấn đề phát hiện','Hành động đề xuất','Trạng thái'],actRows,'act-table compact')+'</div>');
 
   // Block 2: Competitor Post Count Benchmark & Content Suggestions per Cluster
@@ -2718,10 +2721,10 @@ function contentClusterView(){
     fmt(cc.laptop365||0),
     fmt(cc.laptopaz||0),
     fmt(cc.onlylap||0),
-    '<div style="font-size:12px;line-height:1.45">'+topIdeas+((c.ideas?.length||0)>2?'<br><button type="button" class="link" style="font-size:11.5px;margin-top:2px" data-cc-cluster="'+escapeText(c.id)+'">+ Xem đủ '+c.ideas.length+' gợi ý &amp; mẫu đối thủ →</button>':'')+'</div>'
+    '<div style="font-size:12px;line-height:1.45">'+topIdeas+((c.ideas?.length||0)>2?'<br><button type="button" class="link" style="font-size:11.5px;margin-top:2px" data-cc-cluster="'+escapeText(c.id)+'">+ Xem đủ '+c.ideas.length+' gợi ý →</button>':'')+'</div>'
    ];
   });
-  const compBox='<div id="ccCompSec">'+box('Phân tích số lượng Content Blog theo Topic Cluster (so với 5 đối thủ) & Gợi ý bổ sung','Số liệu tham chiếu từ sitemap blog của ThinkPro, Nhật Minh, Laptop365, LaptopAZ và OnlyLap (số lượng bài viết chỉ để tham khảo độ phủ, không đánh đồng với chất lượng Content).',
+  const compBox='<div id="ccCompSec">'+box('Số bài Blog so với 5 đối thủ','Tham chiếu số lượng từ sitemap 5 đối thủ (không đánh đồng số bài với chất lượng Content).',
    '<div class="cc-tbl-wrap" tabindex="0" role="region" aria-label="Bảng tham chiếu số lượng bài viết với 5 đối thủ"><table class="cc-comp-tbl compact"><thead><tr><th>Topic Cluster</th><th>Trạng thái</th><th>LAPTOPS.VN</th><th>ThinkPro</th><th>Nhật Minh</th><th>Laptop365</th><th>LaptopAZ</th><th>OnlyLap</th><th>Gợi ý bổ sung Content</th></tr></thead><tbody>'+
    compRows.map(r=>'<tr>'+r.map((cell,ci)=>'<td'+(ci===2?' class="me-col"':'')+'>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')+'</div>';
 

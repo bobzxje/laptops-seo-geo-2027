@@ -1242,7 +1242,7 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .mo-cpill.p1{background:#eff6ff;border-color:#bfdbfe;color:#2563eb}
 .mo-cpill.p2{background:#f8fafc;border-color:#e2e8f0;color:#475569}
 .mo-cpill.done{background:#ecfdf5;border-color:#a7f3d0;color:#059669}
-.mo-ctitle{font-size:14px;font-weight:700;color:#0f172a;line-height:1.42;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mo-ctitle{font-size:14px;font-weight:700;color:#0f172a;line-height:1.42;text-wrap:pretty}
 .mo-ctags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .mo-ctag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#64748b;font-size:11px;font-weight:600;line-height:1.35}
 .mo-ctag.prog{background:#fffbeb;color:#b45309}
@@ -1254,7 +1254,7 @@ body:has(.struct-wrap) footer.kpi-footer{width:calc(100% - 36px);max-width:none}
 .mo-av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--avcol,#0284c7);border:2px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.14);margin-left:-6px}
 .mo-av:first-child{margin-left:0}
 
-.mo-cpic{font-size:12px;font-weight:600;color:#475569;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:54%}
+.mo-cpic{font-size:12px;font-weight:600;color:#475569;text-align:right;line-height:1.3}
 
 /* === Familiar Old-Sheet Styles: Tracking KPI Tabs/Overview, Roadmap 4 Phases & Plan 12 Tháng === */
 .tr-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;margin:0 0 14px;border-radius:12px;background:#e8f0f7;overflow-x:auto;max-width:100%;scrollbar-width:thin;scroll-snap-type:inline proximity}
@@ -1676,7 +1676,7 @@ input[type="search"]:focus{border-color:var(--brand-2);box-shadow:0 0 0 2px rgba
 .exec-grid-2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--s3)}
 .exec-grid-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 .exec-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.exec-card-head h2{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600}
+.exec-card-head h2{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;text-wrap:balance}
 .exec-card-sub{font-size:11.5px;color:var(--text-3);margin:0 0 8px;line-height:1.4}
 
 /* Above-the-Fold Priority Alerts & Growth Opportunities Rows */
@@ -1690,12 +1690,12 @@ input[type="search"]:focus{border-color:var(--brand-2);box-shadow:0 0 0 2px rgba
 .seo-row.ok{border-left:3px solid #15803D}
 .seo-row.info{border-left:3px solid var(--brand)}
 .seo-row.geo{border-left:3px solid #6D28D9}
-.seo-row-main{min-width:0;display:flex;flex-direction:column;gap:1px}
-.seo-row-top{display:flex;align-items:center;gap:6px;min-width:0}
-.seo-row-top b{font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seo-row-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.seo-row-top{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;min-width:0}
+.seo-row-top b{font-size:12.5px;font-weight:600;color:var(--text);line-height:1.32;white-space:normal}
 .seo-row-top .badge{flex:none;font-size:10.5px;padding:1px 6px}
 .badge.geo{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
-.seo-row-main small{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seo-row-main small{font-size:11.5px;color:var(--text-3);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .seo-row-btn{flex:none;min-height:24px;padding:2px 8px;font-size:11.5px;border-radius:var(--r-sm);white-space:nowrap}
 
 /* Standardized Accessible Segmented Tabs (WCAG 1.4.1 underline + non-color indicator) */
@@ -1754,8 +1754,8 @@ input[type="search"]:focus{border-color:var(--brand-2);box-shadow:0 0 0 2px rgba
  border:0;border-radius:var(--r-sm);background:transparent;text-align:left;box-shadow:none;white-space:normal;
 }
 @media(hover:hover){.exec-hbar-row:hover{background:var(--surface-2)}}
-.exec-hbar-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
-.exec-hbar-top b{font-weight:600;color:var(--text);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exec-hbar-top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:12px}
+.exec-hbar-top b{font-weight:600;color:var(--text);min-width:0;line-height:1.35;white-space:normal}
 .exec-hbar-top b small{display:inline;font-weight:400;font-size:11px;margin-left:3px}
 .exec-hbar-nums{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-2);white-space:nowrap;flex:none}
 .exec-hbar-track{width:100%;position:relative;height:7px;border-radius:99px;background:var(--surface-2);overflow:visible}

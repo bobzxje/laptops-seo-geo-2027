@@ -481,7 +481,7 @@
    // Evidence-based 5-type classification (NEVER blind "Cannibalization"!)
    // Note: single-period scan has no URL alternation history yet
    let type='Wrong Ranking URL';
-   let typeLabel='Từ khóa lên sai URL';
+   let typeLabel='Sai URL đích';
    let secondaryTag='';
    let secondaryLabel='';
    const evidenceParts=['Kỳ đo '+(D.when||'31/12/26')+' (mới có 1 kỳ): Google đang xếp hạng URL '+luPath+' thay vì URL đích '+tuPath+'.'];
@@ -493,7 +493,7 @@
     type='Suspected Cannibalization';
     typeLabel='Nghi ngờ Cannibalization';
     secondaryTag='Search Intent Mismatch';
-    secondaryLabel='Nội dung chưa phù hợp Search Intent';
+    secondaryLabel='Lệch Search Intent';
     evidenceParts.push('Lệch loại trang ('+lType+' đang lên Top thay cho '+tType+').');
     if(inboundToTarget!==null)evidenceParts.push('URL đích hiện mới nhận '+inboundToTarget+' Internal Link từ Content Blog.');
     evidenceParts.push('Chưa đủ cơ sở kết luận Cannibalization (cần kiểm tra Google Search Console và theo dõi thêm ít nhất 1 kỳ đo).');
@@ -504,13 +504,13 @@
     evidenceParts.push('Mới ghi nhận ở 1 kỳ đo — chưa có dữ liệu biến động URL lên Top qua nhiều kỳ.');
    }else if(lType==='Products'&&tType==='Cate'){
     type='Wrong Ranking URL';
-    typeLabel='Từ khóa lên sai URL';
+    typeLabel='Sai URL đích';
     secondaryTag='Search Intent Mismatch';
-    secondaryLabel='Nội dung chưa phù hợp Search Intent';
+    secondaryLabel='Lệch Search Intent';
     evidenceParts.push('Trang sản phẩm ('+luPath+') đang lên Top thay cho danh mục đích ('+tuPath+').');
    }else{
     type='Wrong Ranking URL';
-    typeLabel='Từ khóa lên sai URL';
+    typeLabel='Sai URL đích';
     evidenceParts.push('URL lên Top ('+lType+') khác với URL đích ('+tType+'), cần rà soát lại mức độ khớp Search Intent.');
    }
 
@@ -798,15 +798,15 @@
    let pScore=0;
    const reasons=[];
    const actions=[];
-   if(focusGap>0){pScore+=Math.min(30,focusGap*4);reasons.push('Còn '+focusGap+'/'+focusEntries.length+' từ khóa KPI thúc đẩy chưa đạt Top 3');}
-   if(kpiGapSov>0){pScore+=Math.min(25,Math.round(kpiGapSov*0.45));if(kpiGapSov>=25)reasons.push('Chênh lệch SOV Top 3: còn '+kpiGapSov.toLocaleString('vi-VN')+' điểm % so với KPI cam kết');}
+   if(focusGap>0){pScore+=Math.min(30,focusGap*4);reasons.push('Còn '+focusGap+'/'+focusEntries.length+' KPI thúc đẩy chưa Top 3');}
+   if(kpiGapSov>0){pScore+=Math.min(25,Math.round(kpiGapSov*0.45));if(kpiGapSov>=25)reasons.push('Còn '+kpiGapSov.toLocaleString('vi-VN')+' điểm % SOV Top 3');}
    if(svTot>=50000)pScore+=15;else if(svTot>=20000)pScore+=11;else if(svTot>=5000)pScore+=7;
-   if(urlIssues>0){pScore+=Math.min(12,urlIssues*4);reasons.push(urlIssues+' từ khóa lên sai URL / nghi ngờ Cannibalization');actions.push('Kiểm tra URL đích và bổ sung Internal Link cho '+urlIssues+' từ khóa lên sai URL');}
-   if(missingLpCnt>0){pScore+=Math.min(10,missingLpCnt*3);reasons.push(missingLpCnt+' từ khóa chưa có URL đích hợp lệ');actions.push('Tạo Landing Page hoặc chuẩn hóa URL đích cho '+missingLpCnt+' từ khóa');}
-   if(zeroHubs>0||redirPosts>0){pScore+=Math.min(8,(zeroHubs+redirPosts)*2);if(zeroHubs)actions.push('Bổ sung Internal Link về '+zeroHubs+' Pillar Page chưa có liên kết trỏ về');if(redirPosts)actions.push('Cập nhật liên kết 301 trong '+redirPosts+' bài Content Blog');}
-   if(ilCoveragePct!==null&&ilCoveragePct<80){pScore+=6;reasons.push('Tỷ lệ bài gắn Internal Link về trang đích mới đạt '+ilCoveragePct.toLocaleString('vi-VN')+'%');actions.push('Bổ sung Internal Link trong bài viết trỏ đúng URL đích của cụm');}
-   if(contentGap>0){pScore+=Math.min(10,contentGap*1.5);if(meta.id==='chinh-hang'){pScore+=22;reasons.push('Cụm Chính hãng đang có 0/'+targetPosts+' bài viết (ưu tiên Q1)');}actions.push('Bổ sung '+contentGap+' bài viết phủ thêm Search Intent còn thiếu');}
-   if(aioVisPct!==null&&aioHas>=5&&aioVisPct<35){pScore+=6;reasons.push('Tỷ lệ xuất hiện AI Overviews của cụm mới đạt '+aioVisPct.toLocaleString('vi-VN')+'% ('+aioVis+'/'+aioHas+')');actions.push('Bổ sung FAQ và bảng so sánh trên Pillar Page để tối ưu AI Overviews');}
+   if(urlIssues>0){pScore+=Math.min(12,urlIssues*4);reasons.push(urlIssues+' từ khóa sai URL đích');actions.push('Kiểm tra URL đích và gắn Internal Link cho '+urlIssues+' từ khóa sai URL');}
+   if(missingLpCnt>0){pScore+=Math.min(10,missingLpCnt*3);reasons.push(missingLpCnt+' từ khóa thiếu URL đích');actions.push('Tạo Landing Page hoặc bổ sung URL đích cho '+missingLpCnt+' từ khóa');}
+   if(zeroHubs>0||redirPosts>0){pScore+=Math.min(8,(zeroHubs+redirPosts)*2);if(zeroHubs)actions.push('Bổ sung Internal Link về '+zeroHubs+' Pillar Page chưa có link');if(redirPosts)actions.push('Sửa link 301 trong '+redirPosts+' bài Content Blog');}
+   if(ilCoveragePct!==null&&ilCoveragePct<80){pScore+=6;reasons.push('Tỷ lệ bài gắn Internal Link đạt '+ilCoveragePct.toLocaleString('vi-VN')+'%');actions.push('Bổ sung Internal Link trong bài về đúng URL đích');}
+   if(contentGap>0){pScore+=Math.min(10,contentGap*1.5);if(meta.id==='chinh-hang'){pScore+=22;reasons.push('Cụm Chính hãng đang 0/'+targetPosts+' bài (ưu tiên Q1)');}actions.push('Bổ sung '+contentGap+' bài viết phủ Search Intent còn thiếu');}
+   if(aioVisPct!==null&&aioHas>=5&&aioVisPct<35){pScore+=6;reasons.push('Độ phủ AIO cụm mới đạt '+aioVisPct.toLocaleString('vi-VN')+'% ('+aioVis+'/'+aioHas+')');actions.push('Bổ sung FAQ và bảng so sánh trên Pillar Page để tối ưu AIO');}
    if(!actions.length)actions.push('Duy trì thứ hạng Top 3 và theo dõi định kỳ');
 
    pScore=Math.min(100,Math.round(pScore));
@@ -908,14 +908,14 @@
    const fList=cannResult.focusItems;
    fList.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:wrongurl:'+fList.length,kind:'auto',priority:'P0',level:'urgent',tag:'Lên sai URL',
-    title:fList.length+' từ khóa KPI đang lên sai URL đích ('+(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K Volume)',
-    problem:fList.length+' từ khóa trong nhóm 46 KPI thúc đẩy đang lên Top bằng URL khác URL đích (toàn bộ 250 từ khóa có '+cannResult.totalCount+' trường hợp URL hợp lệ; chưa có trường hợp nào đủ bằng chứng kết luận Cannibalization do mới có 1 kỳ đo).',
+    id:'eng:wrongurl:'+fList.length,kind:'auto',priority:'P0',level:'urgent',tag:'Sai URL đích',
+    title:fList.length+' KPI sai URL đích ('+(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K Vol)',
+    problem:fList.length+' từ khóa KPI thúc đẩy đang lên Top khác URL đích (toàn bộ 250 từ khóa có '+cannResult.totalCount+' trường hợp URL hợp lệ; mới 1 kỳ đo nên chưa xác định Cannibalization).',
     evidence:fList.slice(0,4).map(x=>x.keyword+' ('+x.rankLabel+': '+x.rankingPath+' khác '+x.targetPath+')').join('; '),
-    kpiImpact:'Ảnh hưởng trực tiếp nhóm 46 từ khóa KPI thúc đẩy Top 3 và Thị phần tìm kiếm Top 3 ('+cannResult.focusSv.toLocaleString('vi-VN')+' Volume/tháng).',
-    nextAction:'Kiểm tra Google Search Console cho từng cặp URL, bổ sung Internal Link từ URL lên Top về URL đích và tối ưu lại nội dung trang đích (không redirect khi chưa đủ bằng chứng).',
-    detail:fList.slice(0,3).map(x=>x.keyword+' ('+x.rankLabel+')').join(', ')+' · Mới 1 kỳ đo, chưa xác định Cannibalization',
-    jump:'cannibal',cta:'Xem URL cần xử lý',affectedKeys:fList.map(x=>x.idx)
+    kpiImpact:'Ảnh hưởng trực tiếp 46 từ khóa KPI thúc đẩy và Thị phần Top 3 ('+cannResult.focusSv.toLocaleString('vi-VN')+' Volume/tháng).',
+    nextAction:'Kiểm tra Google Search Console từng cặp URL, gắn Internal Link từ URL lên Top về URL đích và tối ưu trang đích (không redirect khi chưa đủ bằng chứng).',
+    detail:fList.slice(0,3).map(x=>x.keyword+' ('+x.rankLabel+')').join(', '),
+    jump:'cannibal',cta:'Xem URL',affectedKeys:fList.map(x=>x.idx)
    });
   }
 
@@ -928,12 +928,12 @@
    missingLp.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
     id:'eng:missinglp:'+missingLp.length,kind:'auto',priority:'P0',level:'urgent',tag:'Thiếu URL đích',
-    title:missingLp.length+' từ khóa chưa có URL đích hoặc URL không hợp lệ',
-    problem:missingLp.length+' từ khóa chưa có URL đích chuẩn để theo dõi Ranking ('+blankCnt+' ô trống, '+invalidCnt+' ô ghi "n/a" hoặc kèm ghi chú chưa tạo trang).',
+    title:missingLp.length+' từ khóa thiếu URL đích',
+    problem:missingLp.length+' từ khóa chưa có URL đích hợp lệ để theo dõi Ranking ('+blankCnt+' ô trống, '+invalidCnt+' ô ghi "n/a" hoặc kèm ghi chú chưa tạo trang).',
     evidence:missingLp.slice(0,4).map(x=>x.keyword+' ['+(x.targetUrl||'trống')+']').join(', '),
-    kpiImpact:'Chưa theo dõi đúng Landing Page mục tiêu, liên quan '+missSv.toLocaleString('vi-VN')+' Volume/tháng.',
-    nextAction:'Rà soát 11 từ khóa: tạo Landing Page mới hoặc cập nhật đúng URL đích trên Google Sheet Tracking KPI.',
-    detail:blankCnt+' ô trống · '+invalidCnt+' sai định dạng ('+missingLp.slice(0,3).map(x=>x.keyword).join(', ')+')',
+    kpiImpact:'Chưa theo dõi đúng URL đích, liên quan '+missSv.toLocaleString('vi-VN')+' Volume/tháng.',
+    nextAction:'Rà soát 11 từ khóa: tạo trang đích hoặc cập nhật đúng URL đích trên Google Sheet Tracking KPI.',
+    detail:blankCnt+' ô trống · '+invalidCnt+' sai định dạng ('+missingLp.slice(0,2).map(x=>x.keyword).join(', ')+')',
     jump:'missing_lp',cta:'Kiểm tra URL',affectedKeys:missingLp.map(x=>x.idx)
    });
   }
@@ -946,13 +946,13 @@
    const svDedup=sum(dedupBigMiss.map(x=>x.sv));
    dedupBigMiss.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI Volume lớn',
-    title:dedupBigMiss.length+' từ khóa KPI có Volume ≥10.000/tháng chưa đạt Top 3 ('+(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K Volume)',
-    problem:dedupBigMiss.length+' từ khóa thương mại trọng tâm đang lên đúng URL đích nhưng chưa đạt Top 3'+(overlapBig?' (đã tách riêng '+overlapBig+' từ khóa trùng ở mục Lên sai URL để không đếm lặp)':'')+'.',
+    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI Vol lớn',
+    title:dedupBigMiss.length+' KPI ≥10K Vol ngoài Top 3 ('+(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K)',
+    problem:dedupBigMiss.length+' từ khóa thương mại trọng tâm đang lên đúng URL đích nhưng chưa đạt Top 3'+(overlapBig?' (đã tách riêng '+overlapBig+' từ khóa trùng ở mục Sai URL đích)':'')+'.',
     evidence:dedupBigMiss.map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+x.r[5])+', '+x.sv.toLocaleString('vi-VN')+' Volume)').join(', '),
-    kpiImpact:'Chiếm '+(Math.round(1000*svDedup/Math.max(1,kpiSys.raw.vAll))/10)+'% tổng Volume bộ 250 từ khóa — tác động lớn đến Thị phần tìm kiếm Top 3.',
-    nextAction:'Ưu tiên tối ưu On-page SEO cho Pillar Page đích, bổ sung Internal Link từ bài vệ tinh và triển khai Content theo Plan SEO tháng 1.',
-    detail:dedupBigMiss.map(x=>x.r[0]+' (hạng '+x.r[5]+')').join(', ')+(overlapBig?' · đã tách '+overlapBig+' từ khóa ở mục Sai URL':''),
+    kpiImpact:'Chiếm '+(Math.round(1000*svDedup/Math.max(1,kpiSys.raw.vAll))/10)+'% tổng Volume bộ 250 từ khóa — tác động lớn đến Thị phần Top 3.',
+    nextAction:'Tối ưu On-page SEO cho Pillar Page đích, bổ sung Internal Link từ bài vệ tinh và triển khai Content theo Plan SEO tháng 1.',
+    detail:dedupBigMiss.map(x=>x.r[0]+' (#'+x.r[5]+')').join(', ')+(overlapBig?' · tách '+overlapBig+' Sai URL':''),
     jump:'big_kpi_miss',cta:'Xem từ khóa',affectedKeys:dedupBigMiss.map(x=>x.idx)
    });
   }
@@ -962,13 +962,13 @@
   if(oos.length){
    const oosSv=sum(oos.map(x=>x.sv));
    alerts.push({
-    id:'eng:stock:'+oos.length,kind:'auto',priority:'P1',level:'warn',tag:'Tồn kho SP',
-    title:oos.length+' từ khóa sản phẩm đang hết hàng ('+oosSv.toLocaleString('vi-VN')+' Volume)',
-    problem:oos.length+' từ khóa sản phẩm ghi nhận tình trạng hết hàng, ảnh hưởng trải nghiệm mua hàng và độ ổn định thứ hạng trang sản phẩm.',
+    id:'eng:stock:'+oos.length,kind:'auto',priority:'P1',level:'warn',tag:'Tồn kho',
+    title:oos.length+' từ khóa sản phẩm hết hàng ('+oosSv.toLocaleString('vi-VN')+' Vol)',
+    problem:oos.length+' từ khóa sản phẩm ghi nhận tình trạng hết hàng, ảnh hưởng chuyển đổi và độ ổn định thứ hạng trang sản phẩm.',
     evidence:oos.slice(0,4).map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+(x.r[5]||'—'))+')').join(', '),
-    kpiImpact:'Ảnh hưởng trực tiếp nhóm từ khóa trang sản phẩm Dell và ThinkPad.',
-    nextAction:'Phối hợp bộ phận Kho cập nhật tình trạng hàng hoặc gợi ý mẫu máy thay thế ngay trên trang sản phẩm.',
-    detail:oos.slice(0,4).map(x=>x.r[0]).join(', '),
+    kpiImpact:'Ảnh hưởng trực tiếp nhóm từ khóa sản phẩm Dell và ThinkPad.',
+    nextAction:'Phối hợp bộ phận Kho cập nhật tồn kho hoặc gợi ý máy thay thế trên trang sản phẩm.',
+    detail:oos.slice(0,3).map(x=>x.r[0]).join(', '),
     jump:'stock_issue',cta:'Xem từ khóa',affectedKeys:oos.map(x=>x.idx)
    });
   }
@@ -979,27 +979,27 @@
    const critCl=(contentData.clusters||[]).filter(c=>c.status==='critical');
    if(critCl.length){
     alerts.push({
-     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Nội dung cần bổ sung',
-     title:critCl.length+' cụm chủ đề cần ưu tiên bổ sung Content',
+     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Thiếu Content',
+     title:critCl.length+' Topic Cluster cần bổ sung bài',
      problem:critCl.length+' Topic Cluster chiến lược có độ phủ Content Blog còn thấp so với kế hoạch hỗ trợ URL đích.',
      evidence:critCl.map(c=>c.short+' ('+c.livePosts+'/'+c.targetPosts+' bài)').join(', '),
-     kpiImpact:'Thiếu bài vệ tinh truyền sức mạnh Internal Link về các trang đích Chính hãng, Dell Pro 2026 và Precision.',
-     nextAction:'Triển khai viết bài theo danh sách đề xuất ưu tiên trong mục Content & Link.',
-     detail:critCl.map(c=>c.short+' '+c.livePosts+'/'+c.targetPosts+' bài').join(', '),
-     href:'#content-actions',cta:'Xem Topic Cluster',affectedKeys:[]
+     kpiImpact:'Thiếu bài vệ tinh truyền Internal Link về các URL đích Chính hãng, Dell Pro 2026 và Precision.',
+     nextAction:'Triển khai viết bài theo danh sách đề xuất trong mục Content & Link.',
+     detail:critCl.map(c=>c.short+' '+c.livePosts+'/'+c.targetPosts+' bài').join(' · '),
+     href:'#content-actions',cta:'Xem cụm',affectedKeys:[]
     });
    }
    const ilIssuesCount=(cs.redirectLinks||0)+(cs.postsMissingHub||0)+(cs.brokenLinks||0);
    if(ilIssuesCount>0){
     alerts.push({
      id:'eng:ilink:'+ilIssuesCount,kind:'auto',priority:'P1',level:'warn',tag:'Internal Link',
-     title:cs.postsMissingHub+' bài chưa gắn Internal Link về URL đích · '+cs.redirectLinks+' link 301',
-     problem:'Một số bài Content Blog chưa trỏ Internal Link về Pillar Page của cụm và còn liên kết chuyển hướng 301 trong thân bài.',
-     evidence:'Quét 190 bài viết trên website: '+cs.postsMissingHub+' bài thiếu link về trang đích, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
-     kpiImpact:'Giảm hiệu quả phân bổ sức mạnh nội bộ về các danh mục KPI.',
-     nextAction:'Kiểm tra mục Hạng mục cần xử lý trong trang Content & Link để sửa 7 link 301 và bổ sung Internal Link thủ công.',
-     detail:cs.postsMissingHub+' bài thiếu link trang đích · '+cs.redirectLinks+' link 301 · 0 link 404',
-     href:'#content-actions',cta:'Xem Internal Link',affectedKeys:[]
+     title:cs.postsMissingHub+' bài thiếu link đích · '+cs.redirectLinks+' link 301',
+     problem:'Một số bài Content Blog chưa trỏ Internal Link về Pillar Page của cụm và còn liên kết 301 trong thân bài.',
+     evidence:'Quét 190 bài trên website: '+cs.postsMissingHub+' bài thiếu link về URL đích, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
+     kpiImpact:'Giảm hiệu quả truyền sức mạnh nội bộ về các danh mục KPI.',
+     nextAction:'Mở mục Cần xử lý trong Content & Link để sửa 7 link 301 và bổ sung Internal Link.',
+     detail:cs.postsMissingHub+' thiếu link đích · '+cs.redirectLinks+' link 301 · 0 lỗi 404',
+     href:'#content-actions',cta:'Xem Link',affectedKeys:[]
     });
    }
   }
