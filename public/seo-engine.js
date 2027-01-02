@@ -942,7 +942,7 @@
     problem:missingLp.length+' từ khóa chưa có URL đích hợp lệ để theo dõi Ranking ('+blankCnt+' ô trống, '+invalidCnt+' ô ghi "n/a" hoặc kèm ghi chú chưa tạo trang).',
     evidence:missingLp.slice(0,4).map(x=>x.keyword+' ['+(x.targetUrl||'trống')+']').join(', '),
     kpiImpact:'Chưa theo dõi đúng URL đích, liên quan '+missSv.toLocaleString('vi-VN')+' Volume/tháng.',
-    nextAction:'Rà soát 11 từ khóa: tạo trang đích hoặc cập nhật đúng URL đích trên Google Sheet Tracking KPI.',
+    nextAction:'Rà soát '+missingLp.length+' từ khóa: tạo trang đích hoặc cập nhật đúng URL đích trong Tracking KPI.',
     detail:blankCnt+' ô trống, '+invalidCnt+' sai định dạng ('+missingLp.slice(0,2).map(x=>x.keyword).join(', ')+')',
     jump:'missing_lp',cta:'Kiểm tra',affectedKeys:missingLp.map(x=>x.idx)
    });
@@ -1232,11 +1232,12 @@
    'Thị phần đối thủ ngày 19/12/2026 (205 từ khóa'+(refAgeDays!=null?', '+refAgeDays+' ngày trước':'')+') — chỉ dùng tham chiếu',
    'Cấu trúc website cập nhật '+(structureData?.updated||'30/12/2026')+', Content & Internal Link quét '+(contentData?.generatedLabel||'31/12/2026')+'.');
 
-  // 10. Dashboard vs Google Sheets sync status
+  // 10. Dashboard Cloud Sync status
   const srcMode=(meta&&meta.sourceMode)||'static';
+  const cloudOk=!!(meta&&meta.cloudConnected);
   const localOvCnt=(meta&&meta.localOverrideCount)||0;
-  add('sheet_sync','Đồng bộ Dashboard và Google Sheets',srcMode==='live'?(localOvCnt?'warn':'ok'):'info',
-   srcMode==='live'?'Đang đồng bộ trực tiếp từ Google Sheets ('+(D.stepsSource||'Action Plan')+')'+(localOvCnt?', '+localOvCnt+' chỉnh sửa lưu trên máy':''):'Đang đọc bản lưu tĩnh (chờ đồng bộ Google Sheets)',
+  add('sheet_sync','Đồng bộ dữ liệu Cloud',cloudOk||srcMode==='live'?'ok':'info',
+   cloudOk?'Đang đồng bộ trực tiếp Cloud Firestore (Singapore) và JSON tự động hằng ngày'+(localOvCnt?', '+localOvCnt+' cập nhật đã đồng bộ':''):'Đang đọc bản lưu trực tiếp trên Dashboard (JSON + bộ nhớ máy)',
    'Thời điểm cập nhật gần nhất: '+(D.at?new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—'));
 
   const errorCount=checks.filter(c=>c.status==='error').length;

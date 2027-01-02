@@ -2728,3 +2728,29 @@ h2,.exec-card-head h2{font-size:15px;font-weight:600;letter-spacing:-.012em;line
  .fg-brand-cell{min-width:140px}
  .fg-bar-cell{min-width:110px}
 }
+
+/* Sidebar Cloud Sync Button & Modal */
+.sb-cloud-btn{width:100%;border:0;background:transparent;cursor:pointer;text-align:left;font-family:inherit}
+.sb-cloud-dot{
+ width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;
+ background:#94A3B8;
+}
+.sb-cloud-dot.on{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+.sb-cloud-dot.live{background:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.sb-cloud-dot.warn{background:#D97706}
+.sb-cloud-dot.off{background:#CBD5E1}
+.cloud-acct{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:12px 14px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--border);
+}
+.cloud-acct-acts{display:flex;align-items:center;gap:8px}
+.cloud-signin-box{
+ padding:14px 16px;border-radius:var(--r-md);background:var(--sem-blue-bg);border:1px solid var(--sem-blue-bd);
+}
+.cloud-ed-form{
+ display:grid;grid-template-columns:1.3fr .9fr auto;gap:8px;margin-top:10px;align-items:center;
+}
+.cloud-ed-form input{min-height:34px;padding:6px 10px}
+@media(max-width:600px){
+ .cloud-ed-form{grid-template-columns:1fr}
+}

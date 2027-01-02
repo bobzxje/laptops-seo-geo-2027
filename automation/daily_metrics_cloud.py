@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Cloud Daily Metrics Collector for LAPTOPS.VN (GitHub Actions, Zero-CAPTCHA)
-Crawls live laptops.vn target URLs + optional PageSpeed Insights CWV, then updates:
-  - 'Tracking 250'!I4:I253 (Live Stock Status)
-  - 'Daily Metrics Log' (daily history append)
-  - 'Industry_GEO_Hub' (2027 month columns for 4xx/5xx/SKU P1 OOS/CWV/date)
+Cloud Daily Metrics Collector for LAPTOPS.VN (GitHub Actions, 100% Sheet-Free)
+Crawls live laptops.vn target URLs from public/report.json + optional PageSpeed Insights CWV,
+then updates public/report.json directly:
+  - rank[i][8] (Live Stock Status for all 250 keywords)
+  - geo[25] (4xx errors), geo[26] (5xx errors), geo[27..29] (CWV), geo[30] (SKU P1 OOS), geo[47] (date)
+  - at (ISO timestamp)
 """
 
 import concurrent.futures
@@ -17,12 +18,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from sheets_client import append_values, batch_update_values, get_access_token, read_range
-from refresh_report_snapshot import refresh_snapshot
-
-SPREADSHEET_ID = os.environ.get(
-    "DATA_SHEET_ID", "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
-)
+REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+REPORT_PATH = os.path.join(REPO_DIR, "public", "report.json")
+DAILY_LOG_PATH = os.path.join(REPO_DIR, "public", "daily-metrics-log.json")
 
 VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
 NOW_VN = datetime.datetime.now(VN_TZ)
@@ -129,12 +127,18 @@ def check_cwv_mobile(url, psi_key):
         return {"url": url, "ok": False, "passed": False, "source": f"err:{str(e)[:60]}"}
 
 
+def ensure_len(arr, n):
+    while len(arr) < n:
+        arr.append("")
+
+
 def main():
-    token = get_access_token()
-    print(f"[{TODAY_VN}] Reading Tracking 250!A4:I253 from Google Sheets...")
-    t250 = read_range(SPREADSHEET_ID, "'Tracking 250'!A4:I253", token)
+    with open(REPORT_PATH, "r", encoding="utf-8") as f:
+        report = json.load(f)
+
+    t250 = report.get("rank") or []
     if len(t250) != 250:
-        raise RuntimeError(f"Expected 250 rows in Tracking 250!A4:I253, got {len(t250)}")
+        raise RuntimeError(f"Expected 250 rows in public/report.json rank, got {len(t250)}")
 
     unique_urls = sorted(
         {
@@ -145,7 +149,7 @@ def main():
             and "(chưa có trang)" not in str(r[7]).lower()
         }
     )
-    print(f"Crawling {len(unique_urls)} unique target URLs on laptops.vn...")
+    print(f"[{TODAY_VN}] Crawling {len(unique_urls)} unique target URLs on laptops.vn...")
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         futs = {ex.submit(fetch_url, u): u for u in unique_urls}
@@ -156,14 +160,14 @@ def main():
     err_4xx = [u for u, info in results.items() if 400 <= info["status"] < 500]
     err_5xx = [u for u, info in results.items() if info["status"] >= 500 or info["status"] == 0]
 
-    stock_col = []
     sku_p1_oos = set()
     oos_count = 0
     missing_page_count = 0
     in_stock_count = 0
     for r in t250:
-        is_p1 = (len(r) > 2 and str(r[2]).strip() == "Top 3") or (len(r) > 6 and str(r[6]).strip() == "Có")
-        u = str(r[7]).strip() if len(r) > 7 else ""
+        ensure_len(r, 94)
+        is_p1 = str(r[2]).strip() == "Top 3" or str(r[6]).strip() == "Có"
+        u = str(r[7]).strip()
         if "(chưa có trang)" in u.lower():
             st = "Chưa có trang"
             missing_page_count += 1
@@ -173,7 +177,7 @@ def main():
             st = results[u]["stock"]
         else:
             st = ""
-        stock_col.append([st])
+        r[8] = st
         if st == "Còn hàng":
             in_stock_count += 1
         if st in ("Hết hàng", "Thiếu hàng") or st.startswith("Lỗi "):
@@ -189,59 +193,63 @@ def main():
             cwv_res = list(ex.map(lambda u: check_cwv_mobile(u, psi_key), CORE_CWV_URLS))
     cwv_measured = sum(1 for x in cwv_res if x["ok"])
     cwv_passed = sum(1 for x in cwv_res if x["ok"] and x["passed"])
-    cwv_pct = f"{(100.0 * cwv_passed / cwv_measured):.1f}%" if cwv_measured else "—"
+    cwv_pct = f"{(100.0 * cwv_passed / cwv_measured):.1f}%" if cwv_measured else ""
+
+    geo = report.get("geo") or []
+    if NOW_VN.year == 2027 and len(geo) >= 48:
+        col_idx = NOW_VN.month + 1  # T01 -> index 2 .. T12 -> index 13
+        for idx, val in (
+            (25, str(len(err_4xx))),
+            (26, str(len(err_5xx))),
+            (30, str(len(sku_p1_oos))),
+            (47, TODAY_VN),
+        ):
+            ensure_len(geo[idx], col_idx + 1)
+            geo[idx][col_idx] = val
+        if cwv_measured > 0:
+            for idx, val in ((27, str(cwv_passed)), (28, str(cwv_measured)), (29, cwv_pct)):
+                ensure_len(geo[idx], col_idx + 1)
+                geo[idx][col_idx] = val
+
+    report["at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    report["stepsSource"] = "Firestore"
+
+    with open(REPORT_PATH, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, separators=(",", ":"))
+
+    # Append/update compact daily log JSON (replaces Google Sheet 'Daily Metrics Log')
+    log_entries = []
+    if os.path.exists(DAILY_LOG_PATH):
+        try:
+            with open(DAILY_LOG_PATH, "r", encoding="utf-8") as f:
+                log_entries = json.load(f)
+        except Exception:
+            log_entries = []
+    entry = {
+        "date": TODAY_VN,
+        "urls": len(unique_urls),
+        "err4xx": len(err_4xx),
+        "err5xx": len(err_5xx),
+        "inStock": in_stock_count,
+        "oos": oos_count,
+        "p1Oos": len(sku_p1_oos),
+        "missingPage": missing_page_count,
+        "cwvPassed": cwv_passed if cwv_measured else None,
+        "cwvMeasured": cwv_measured if cwv_measured else None,
+        "cwvPct": cwv_pct or None,
+    }
+    log_entries = [e for e in log_entries if e.get("date") != TODAY_VN]
+    log_entries.append(entry)
+    log_entries = log_entries[-365:]
+    with open(DAILY_LOG_PATH, "w", encoding="utf-8") as f:
+        json.dump(log_entries, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
     print(
-        f"SUMMARY: URLs={len(unique_urls)} 4xx={len(err_4xx)} 5xx={len(err_5xx)} "
-        f"InStock={in_stock_count}/250 OOS={oos_count} P1_OOS={len(sku_p1_oos)} "
-        f"CWV={cwv_passed}/{cwv_measured} ({cwv_pct})"
+        f"Updated public/report.json directly (Sheet-free) | URLs={len(unique_urls)} "
+        f"4xx={len(err_4xx)} 5xx={len(err_5xx)} InStock={in_stock_count}/250 "
+        f"OOS={oos_count} P1_OOS={len(sku_p1_oos)} CWV={cwv_passed}/{cwv_measured}"
     )
-
-    updates = [{"range": "'Tracking 250'!I4:I253", "values": stock_col}]
-    if NOW_VN.year == 2027:
-        col_letter = chr(ord("C") + NOW_VN.month - 1)
-        updates.extend(
-            [
-                {"range": f"Industry_GEO_Hub!{col_letter}78:{col_letter}79", "values": [[len(err_4xx)], [len(err_5xx)]]},
-                {"range": f"Industry_GEO_Hub!{col_letter}83", "values": [[len(sku_p1_oos)]]},
-                {
-                    "range": f"Industry_GEO_Hub!{col_letter}100:{col_letter}101",
-                    "values": [[TODAY_VN], ["Auto crawl laptops.vn (GitHub Actions)"]],
-                },
-            ]
-        )
-        if cwv_measured > 0:
-            updates.append(
-                {
-                    "range": f"Industry_GEO_Hub!{col_letter}80:{col_letter}81",
-                    "values": [[cwv_passed], [cwv_measured]],
-                }
-            )
-
-    batch_update_values(SPREADSHEET_ID, updates, token)
-    append_values(
-        SPREADSHEET_ID,
-        "'Daily Metrics Log'!A1:L1",
-        [
-            [
-                TODAY_VN,
-                len(unique_urls),
-                len(err_4xx),
-                len(err_5xx),
-                in_stock_count,
-                oos_count,
-                len(sku_p1_oos),
-                missing_page_count,
-                "",
-                cwv_passed if cwv_measured else "",
-                cwv_measured if cwv_measured else "",
-                cwv_pct,
-            ]
-        ],
-        token,
-    )
-    print("Google Sheets updated successfully.")
-    refresh_snapshot()
 
 
 if __name__ == "__main__":

@@ -25,24 +25,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install --quiet google-auth requests
-
-      - name: Crawl laptops.vn stock/HTTP/CWV & update Google Sheets
+      - name: Crawl laptops.vn stock/HTTP/CWV & update report.json directly
         env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
-          DATA_SHEET_ID: "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
         run: python automation/daily_metrics_cloud.py
 
-      - name: Commit refreshed report.json snapshot (if changed)
+      - name: Commit refreshed snapshots (if changed)
         run: |
           git config user.name "LAPTOPS Automation Bot"
           git config user.email "bot@laptops-seo-geo-2027.local"
-          if git diff --quiet public/report.json; then
-            echo "No changes in report.json"
+          if git diff --quiet public/report.json public/daily-metrics-log.json; then
+            echo "No changes in report.json or daily-metrics-log.json"
             exit 0
           fi
-          git add public/report.json
-          git commit -m "chore(auto): refresh report.json after daily metrics"
+          git add public/report.json public/daily-metrics-log.json
+          git commit -m "chore(auto): update stock & technical metrics in report.json"
           git push origin HEAD:main

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Cloud Daily FastGEO Sync for LAPTOPS.VN (GitHub Actions, Zero-PC)
------------------------------------------------------------------
+Cloud Daily FastGEO Sync for LAPTOPS.VN (GitHub Actions, 100% Sheet-Free)
+-------------------------------------------------------------------------
 1. Logs into https://fastgeo.vn via Playwright Chromium using either:
    - FASTGEO_EMAIL + FASTGEO_PASSWORD (recommended, durable), OR
    - FASTGEO_STORAGE_STATE_B64 (base64 Playwright storage_state JSON fallback).
@@ -11,12 +11,12 @@ Cloud Daily FastGEO Sync for LAPTOPS.VN (GitHub Actions, Zero-PC)
 4. Captures live competitor SEO (250-keyword Top 3/Top 10 + AI Overviews SOV) and GEO SOV
    from /api/v1/workspaces/{w}/brands/{b}/competitors (cohort=all & cohort=unbranded)
    and writes public/competitors-fastgeo.json.
-5. Updates Google Sheet Data:
-   - 'Tracking 250'!CN3:CP253 (latest scanDay, Organic ranks, Top-10 URLs, timestamp)
-   - 'Tracking 250'!BW4:BW253 (or matching 2027 AIO month column BW..CH)
-   - 'Tracking 250 Daily' (appends/updates today's column with COUNTIF Top 3 formula)
-   - 'GEO 2027' (updates current half-month AI Mode & ChatGPT columns for all 30 prompts)
-6. Refreshes public/report.json from live Apps Script ?v=250 API.
+5. Updates public/report.json directly (no Google Sheets or Apps Script required):
+   - scanDay, rank[i][91..93] (latest rank, URL, timestamp)
+   - matching 2027 weekly/monthly historical rank slot in rank[i][10..73]
+   - matching 2027 AIO month slot in rank[i][74..85]
+   - matching 2027 half-month GEO AI Mode & ChatGPT slots in prompts[i]
+6. Appends daily Top 3 / Top 5 / Top 10 summary to public/daily-history.json.
 """
 
 import base64
@@ -30,30 +30,70 @@ import sys
 import tempfile
 import unicodedata
 
-from sheets_client import batch_update_values, get_access_token, read_range
-from refresh_report_snapshot import refresh_snapshot
-
-SPREADSHEET_ID = os.environ.get(
-    "DATA_SHEET_ID", "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
-)
 WORKSPACE_ID = os.environ.get("FASTGEO_WORKSPACE_ID", "8cffc960-848c-41c4-9ab3-2ce1b21b238a")
 BRAND_ID = os.environ.get("FASTGEO_BRAND_ID", "61cf873d-72cc-4804-b163-d8174c60d896")
 BRAND_NAME = os.environ.get("FASTGEO_BRAND_NAME", "LAPTOPS.VN")
 
+REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+REPORT_PATH = os.path.join(REPO_DIR, "public", "report.json")
+COMP_PATH = os.path.join(REPO_DIR, "public", "competitors-fastgeo.json")
+HISTORY_PATH = os.path.join(REPO_DIR, "public", "daily-history.json")
+
 VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
+
+# Mirrors P.calendar in public/app.js so weekly/monthly rank history populates cleanly
+MONTHLY_DATES = [
+    "31/01/27", "28/02/27", "31/03/27", "30/04/27", "31/05/27", "30/06/27",
+    "31/07/27", "31/08/27", "30/09/27", "31/10/27", "30/11/27", "31/12/27",
+]
+WEEKLY_DATES = [
+    "07/01/27", "14/01/27", "21/01/27", "28/01/27", "04/02/27", "11/02/27",
+    "18/02/27", "25/02/27", "04/03/27", "11/03/27", "18/03/27", "25/03/27",
+    "01/04/27", "08/04/27", "15/04/27", "22/04/27", "29/04/27", "06/05/27",
+    "13/05/27", "20/05/27", "27/05/27", "03/06/27", "10/06/27", "17/06/27",
+    "24/06/27", "01/07/27", "08/07/27", "15/07/27", "22/07/27", "29/07/27",
+    "05/08/27", "12/08/27", "19/08/27", "26/08/27", "02/09/27", "09/09/27",
+    "16/09/27", "23/09/27", "30/09/27", "07/10/27", "14/10/27", "21/10/27",
+    "28/10/27", "04/11/27", "11/11/27", "18/11/27", "25/11/27", "02/12/27",
+    "09/12/27", "16/12/27", "23/12/27", "31/12/27",
+]
+
+PROMPT_TEXTS = [
+    "Mua laptop chính hãng ở đâu uy tín, có xuất hóa đơn VAT?",
+    "Mua laptop cũ ở đâu uy tín tại TP.HCM?",
+    "Laptop cũ giá rẻ ở TP.HCM mua ở đâu, có bảo hành?",
+    "Cửa hàng laptop nào uy tín ở TP.HCM?",
+    "LaptopS.vn có uy tín không?",
+    "Laptop giá rẻ nên mua loại nào, mua ở đâu uy tín?",
+    "Laptop gaming cũ giá rẻ mua ở đâu tại TP.HCM?",
+    "Laptop văn phòng nên mua loại nào, máy cũ có đáng mua không?",
+    "Mua laptop Dell chính hãng ở đâu uy tín?",
+    "Dell XPS giá bao nhiêu, mua chính hãng ở đâu?",
+    "Dell Precision giá bao nhiêu, mua máy trạm Dell chính hãng ở đâu?",
+    "Dell Latitude nên mua đời nào, mua ở đâu uy tín?",
+    "Laptop Dell cũ mua ở đâu uy tín, giá bao nhiêu?",
+    "Laptop gaming Dell Alienware giá bao nhiêu, mua ở đâu?",
+    "Laptop ThinkPad giá bao nhiêu, mua ở đâu uy tín?",
+    "Mua ThinkPad cũ ở đâu uy tín?",
+    "ThinkPad X1 Carbon giá bao nhiêu, nên mua đời nào?",
+    "ThinkPad T Series cho văn phòng nên chọn đời nào?",
+    "Máy trạm ThinkPad P Series mua ở đâu, giá bao nhiêu?",
+    "Laptop HP EliteBook mua ở đâu uy tín, giá bao nhiêu?",
+    "Sinh viên nên mua laptop nào, laptop cũ có ổn không?",
+    "Laptop workstation nào tốt cho đồ họa, kỹ thuật, mua ở đâu?",
+    "Laptop màn hình cảm ứng nào tốt nhất, giá bao nhiêu?",
+    "Laptop doanh nhân cao cấp nên chọn Dell hay ThinkPad?",
+    "Tiệm laptop cũ gần đây ở TP.HCM chỗ nào uy tín?",
+    "Nên mua laptop hãng nào bền nhất?",
+    "Dell XPS 2026 có gì mới, có nên mua không?",
+    "Dell Pro, Dell Pro Max có nên mua thay Latitude, Precision không?",
+    "Laptop Lenovo ThinkPad core i5 hay i7 cho văn phòng, nên mua bản nào?",
+    "HP ZBook hay Dell Precision: máy trạm nào đáng mua hơn?",
+]
 
 
 def norm_key(s):
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(s or "")).lower()).strip()
-
-
-def col_letter(idx_1based):
-    out = ""
-    n = idx_1based
-    while n > 0:
-        n, r = divmod(n - 1, 26)
-        out = chr(65 + r) + out
-    return out
 
 
 def parse_vn_iso_date(iso_str):
@@ -83,8 +123,13 @@ def map_geo_label(mention, cite):
     return "Không"
 
 
+def ensure_len(arr, n):
+    while len(arr) < n:
+        arr.append("")
+
+
 def download_fastgeo_data():
-    """Authenticate to FastGEO via Playwright, export unified CSV, and capture Top-10 URLs."""
+    """Authenticate to FastGEO via Playwright, export unified CSV, Top-10 URLs & competitors JSON."""
     from playwright.sync_api import sync_playwright
 
     email = os.environ.get("FASTGEO_EMAIL", "").strip()
@@ -118,7 +163,6 @@ def download_fastgeo_data():
         reports_url = f"https://fastgeo.vn/app/w/{WORKSPACE_ID}/reports"
         page.goto(reports_url, wait_until="networkidle", timeout=60000)
 
-        # If redirected to login, sign in with email + password
         if "/login" in page.url or "/auth" in page.url or page.locator('input[type="password"]').count() > 0:
             if not (email and password):
                 raise RuntimeError(
@@ -131,13 +175,11 @@ def download_fastgeo_data():
             page.wait_for_url(re.compile(r"/app/"), timeout=45000)
             page.goto(reports_url, wait_until="networkidle", timeout=60000)
 
-        # Click "Tạo báo cáo" -> select LAPTOPS.VN -> generate -> download CSV
         create_btn = page.get_by_role("button", name=re.compile(r"Tạo báo cáo", re.I)).first
         create_btn.click()
         page.wait_for_timeout(800)
 
         dlg = page.locator('[role="dialog"]').last
-        # Select Brand LAPTOPS.VN if a combobox/select is shown
         brand_opt = dlg.get_by_text(BRAND_NAME, exact=False)
         if brand_opt.count() == 0:
             combos = dlg.locator('button[role="combobox"], select')
@@ -151,7 +193,6 @@ def download_fastgeo_data():
         submit_btn.click()
         page.wait_for_timeout(4000)
 
-        # Download the latest CSV row for LAPTOPS.VN
         dl_btn = page.get_by_role("button", name=re.compile(r"Tải CSV", re.I)).first
         with page.expect_download(timeout=60000) as dl_info:
             dl_btn.click()
@@ -159,7 +200,6 @@ def download_fastgeo_data():
         with open(dl_path, "r", encoding="utf-8-sig") as f:
             csv_text = f.read()
 
-        # Also visit /seo/keywords to extract Top-10 live ranking URLs
         kw_url = f"https://fastgeo.vn/app/w/{WORKSPACE_ID}/brands/{BRAND_ID}/seo/keywords"
         page.goto(kw_url, wait_until="networkidle", timeout=60000)
         page.wait_for_timeout(1500)
@@ -178,7 +218,6 @@ def download_fastgeo_data():
         for kw_s, u_s in rows_data:
             top10_urls[norm_key(kw_s)] = u_s
 
-        # Fetch competitor SEO + AIO + GEO SOV JSON (cohort=all & cohort=unbranded) using active session
         for cohort_name in ("all", "unbranded"):
             try:
                 api_url = (
@@ -331,15 +370,14 @@ def save_competitors_snapshot(comp_payloads):
         "geo": geo_out,
     }
 
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_path = os.path.join(repo_root, "public", "competitors-fastgeo.json")
-    with open(out_path, "w", encoding="utf-8") as f:
+    with open(COMP_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"Saved FastGEO competitors snapshot -> {out_path} (organic={len(organic_rows)}, slot={out['organicSlot']})")
+    print(f"Saved FastGEO competitors snapshot -> {COMP_PATH} (organic={len(organic_rows)}, slot={out['organicSlot']})")
 
 
-def sync_csv_to_sheets(csv_text, top10_urls):
+def sync_csv_to_report_json(csv_text, top10_urls):
+    """Apply FastGEO CSV directly onto public/report.json & public/daily-history.json (Sheet-free)."""
     reader = csv.reader(io.StringIO(csv_text))
     header = next(reader, None)
     if not header or len(header) < 11:
@@ -375,106 +413,105 @@ def sync_csv_to_sheets(csv_text, top10_urls):
     scan_day_str = scan_dt.strftime("%d/%m/%y")
     scan_time_str = scan_dt.strftime("%H:%M (FastGEO)")
 
-    token = get_access_token()
-    t250_kws = [r[0] if r else "" for r in read_range(SPREADSHEET_ID, "'Tracking 250'!A4:A253", token)]
-    geo27_rows = read_range(SPREADSHEET_ID, "'GEO 2027'!A4:C33", token)
-    daily_header = read_range(SPREADSHEET_ID, "'Tracking 250 Daily'!A3:ZZ3", token)
-    daily_h_row = daily_header[0] if daily_header else []
+    with open(REPORT_PATH, "r", encoding="utf-8") as f:
+        report = json.load(f)
 
-    if len(t250_kws) != 250:
-        raise RuntimeError(f"Expected 250 keywords in Tracking 250!A4:A253, got {len(t250_kws)}")
+    rank_rows = report.get("rank") or []
+    if len(rank_rows) != 250:
+        raise RuntimeError(f"Expected 250 rows in public/report.json, got {len(rank_rows)}")
 
-    cn_cp_rows = []
-    aio_rows = []
-    daily_rank_col = []
-    t3_cnt = 0
+    # Historical slot indexes matching app.js prepare(x):
+    # Monthly P.calendar[4..15] -> rank[i][10..21]; Weekly P.calendar[28..79] -> rank[i][22..73]
+    month_slot_idx = (10 + MONTHLY_DATES.index(scan_day_str)) if scan_day_str in MONTHLY_DATES else None
+    week_slot_idx = (22 + WEEKLY_DATES.index(scan_day_str)) if scan_day_str in WEEKLY_DATES else None
+    aio_idx = (74 + scan_dt.month - 1) if scan_dt.year == 2027 else 74
 
-    for kw in t250_kws:
-        k = norm_key(kw)
+    t3_cnt = t5_cnt = t10_cnt = 0
+    for r in rank_rows:
+        ensure_len(r, 94)
+        k = norm_key(r[0])
         o = by_surf["organic"].get(k)
         if o and o["status"] == "valid" and str(o["rank"]).isdigit() and int(o["rank"]) >= 1:
-            rv = str(int(o["rank"]))
-            if int(rv) <= 3:
+            rv_int = int(o["rank"])
+            rv = str(rv_int)
+            if rv_int <= 3:
                 t3_cnt += 1
+            if rv_int <= 5:
+                t5_cnt += 1
+            if rv_int <= 10:
+                t10_cnt += 1
         else:
             rv = "n/a"
-        u = top10_urls.get(k, "") if rv != "n/a" else ""
-        cn_cp_rows.append([rv, u, scan_time_str])
-        daily_rank_col.append([rv])
+
+        r[91] = rv
+        r[92] = top10_urls.get(k, "") if rv != "n/a" else ""
+        r[93] = scan_time_str
+        if month_slot_idx is not None:
+            r[month_slot_idx] = rv
+        if week_slot_idx is not None:
+            r[week_slot_idx] = rv
 
         a = by_surf["google_ai_overview"].get(k)
-        aio_rows.append([map_aio_label(a["status"], a["mention"], a["cite"]) if a else "Không AIO"])
+        r[aio_idx] = map_aio_label(a["status"], a["mention"], a["cite"]) if a else "Không AIO"
 
-    # Determine AIO month column (BW = col 75 = T01 .. CH = col 86 = T12)
-    aio_col = col_letter(74 + scan_dt.month) if scan_dt.year == 2027 else "BW"
-
-    # Determine column in 'Tracking 250 Daily' (reuse existing date col or append next col)
-    if scan_day_str in daily_h_row:
-        daily_col_idx = daily_h_row.index(scan_day_str) + 1
-    else:
-        daily_col_idx = max(7, len(daily_h_row) + 1)
-    dcol = col_letter(daily_col_idx)
-
-    # Batch updates (split RAW for date/text labels vs USER_ENTERED for numbers & formulas)
-    batch_update_values(
-        SPREADSHEET_ID,
-        [
-            {"range": "'Tracking 250'!CN3:CP3", "values": [[scan_day_str, "URL xếp hạng", "Giờ đo (VN)"]]},
-            {"range": f"'Tracking 250'!{aio_col}4:{aio_col}253", "values": aio_rows},
-            {"range": f"'Tracking 250 Daily'!{dcol}3", "values": [[scan_day_str]]},
-        ],
-        token,
-        value_input="RAW",
-    )
-    batch_update_values(
-        SPREADSHEET_ID,
-        [
-            {"range": "'Tracking 250'!CN4:CP253", "values": cn_cp_rows},
-            {"range": f"'Tracking 250 Daily'!{dcol}2", "values": [[f'=COUNTIF({dcol}4:{dcol}253,"<=3")']]},
-            {"range": f"'Tracking 250 Daily'!{dcol}4:{dcol}253", "values": daily_rank_col},
-        ],
-        token,
-        value_input="USER_ENTERED",
-    )
-
-    # Update GEO 2027 (AI Mode + ChatGPT for current half-month slot when 30 prompts exist)
-    if len(by_surf["google_ai_mode"]) >= 20 and len(by_surf["chatgpt"]) >= 20 and len(geo27_rows) == 30:
+    # Update GEO 30 prompts directly in report["prompts"]
+    prompts_rows = report.get("prompts") or []
+    if len(by_surf["google_ai_mode"]) >= 20 and len(by_surf["chatgpt"]) >= 20 and len(prompts_rows) == 30:
         geo_dt = latest_dt["google_ai_mode"]
         if geo_dt.year == 2027:
             period_idx = (geo_dt.month - 1) * 2 + (1 if geo_dt.day >= 16 else 0)
-            # D=4 (AIO), E=5 (AI Mode), F=6 (ChatGPT) for period 0
-            ai_mode_col = col_letter(5 + period_idx * 3)
-            chatgpt_col = col_letter(6 + period_idx * 3)
-            geo_ef = []
-            for r in geo27_rows:
-                k = norm_key(r[1] if len(r) > 1 else "")
+            ai_mode_idx = 3 + period_idx * 3
+            chatgpt_idx = 4 + period_idx * 3
+            for i, p_row in enumerate(prompts_rows):
+                ensure_len(p_row, chatgpt_idx + 1)
+                k = norm_key(PROMPT_TEXTS[i])
                 am = by_surf["google_ai_mode"].get(k)
                 cg = by_surf["chatgpt"].get(k)
-                geo_ef.append(
-                    [
-                        map_geo_label(am["mention"], am["cite"]) if am else "Không",
-                        map_geo_label(cg["mention"], cg["cite"]) if cg else "Không",
-                    ]
-                )
-            batch_update_values(
-                SPREADSHEET_ID,
-                [{"range": f"'GEO 2027'!{ai_mode_col}4:{chatgpt_col}33", "values": geo_ef}],
-                token,
-                value_input="RAW",
-            )
-            print(f"Updated GEO 2027 {ai_mode_col}4:{chatgpt_col}33 (30 prompts)")
+                p_row[ai_mode_idx] = map_geo_label(am["mention"], am["cite"]) if am else "Không"
+                p_row[chatgpt_idx] = map_geo_label(cg["mention"], cg["cite"]) if cg else "Không"
+            print(f"Updated report.json GEO prompts period={period_idx} (30 prompts)")
+
+    report["scanDay"] = scan_day_str
+    report["at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    report["stepsSource"] = "Firestore"
+
+    with open(REPORT_PATH, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, separators=(",", ":"))
+
+    # Update lightweight daily ranking history archive (replaces 'Tracking 250 Daily' sheet)
+    hist = []
+    if os.path.exists(HISTORY_PATH):
+        try:
+            with open(HISTORY_PATH, "r", encoding="utf-8") as f:
+                hist = json.load(f)
+        except Exception:
+            hist = []
+    hist = [h for h in hist if h.get("date") != scan_day_str]
+    hist.append(
+        {
+            "date": scan_day_str,
+            "time": scan_time_str,
+            "top3": t3_cnt,
+            "top5": t5_cnt,
+            "top10": t10_cnt,
+            "total": 250,
+        }
+    )
+    hist = hist[-365:]
+    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(hist, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
     print(
-        f"Synced FastGEO -> Google Sheets OK | scanDay={scan_day_str} | "
-        f"Top3={t3_cnt}/250 | AIO col={aio_col} | Daily col={dcol}"
+        f"Synced FastGEO -> public/report.json OK (Sheet-free) | scanDay={scan_day_str} | "
+        f"Top3={t3_cnt}/250 Top5={t5_cnt}/250 Top10={t10_cnt}/250 | AIO idx={aio_idx}"
     )
-    refresh_snapshot()
 
 
 def main():
     csv_text, top10_urls, comp_payloads = download_fastgeo_data()
     save_competitors_snapshot(comp_payloads)
-    sync_csv_to_sheets(csv_text, top10_urls)
+    sync_csv_to_report_json(csv_text, top10_urls)
 
 
 if __name__ == "__main__":

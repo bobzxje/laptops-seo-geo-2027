@@ -1,0 +1,275 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures
+// for the LAPTOPS.VN SEO & GEO 2027 Executive Dashboard:
+//
+// Collection: workspace
+// Document ID: state (single fixed document: /workspace/state)
+// Access:
+//   - Public `get` (no `list`) so leadership/team can view live dashboard
+//     status without signing in.
+//   - `create` and `update` restricted to verified admins or verified
+//     editors listed in /editors/{lowercaseEmail}.
+//   - `delete` always denied.
+// Fields (21 exact allowed keys; maps/lists optional on partial merge):
+//   - taskStatus: map (optional, max 1000 entries) - task status overrides
+//   - moStatus: map (optional, max 1000 entries) - monthly plan task statuses
+//   - moGates: map (optional, max 1000 entries) - monthly plan gate states
+//   - monthlyDrafts: map (optional, max 1000 entries) - monthly plan drafts
+//   - monthlyCustom: map (optional, max 1000 entries) - custom monthly tasks
+//   - monthlyEdits: map (optional, max 1000 entries) - monthly task edits
+//   - monthlyReviews: map (optional, max 1000 entries) - monthly reviews
+//   - monthlyHistory: map (optional, max 1000 entries) - monthly history logs
+//   - mpStatus: map (optional, max 1000 entries) - masterplan task statuses
+//   - faqMap: map (optional, max 1000 entries) - FAQ overrides
+//   - reportOverrides: map (optional, max 1000 entries) - monthly report overrides
+//   - structDecisions: map (optional, max 1000 entries) - site structure decisions
+//   - liveActionStatus: map (optional, max 1000 entries) - live structure action states
+//   - ccActionStatus: map (optional, max 1000 entries) - content cluster action states
+//   - cannStatus: map (optional, max 1000 entries) - cannibalization action states
+//   - tasks: list (optional, max 200 items) - custom tasks list
+//   - prompts: list (optional, max 200 items) - GEO prompt tracking list
+//   - keywords: list (optional, max 200 items) - tracked keywords list
+//   - news: list (optional, max 200 items) - breaking news / updates list
+//   - updatedAt: timestamp (required, serverTimestamp() == request.time) - last edit time
+//   - updatedBy: string (required, 3..254 chars, matches caller email) - last editor email
+//
+// Collection: editors
+// Document ID: {email} (lowercase verified email address)
+// Access:
+//   - `get`: admins OR the signed-in verified user matching {email}
+//   - `list`: admins only (prevents non-admins from scraping editor emails)
+//   - `create`, `update`, `delete`: admins only
+// Fields (5 exact required keys):
+//   - email: string (required, immutable, lowercase email == document ID)
+//   - name: string (required, 1..80 chars) - editor display name
+//   - role: string (required, immutable, must equal 'editor')
+//   - addedBy: string (required, 3..254 chars, matches acting admin email)
+//   - addedAt: timestamp (required) - timestamp when editor entry was added
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request has a valid Firebase Auth context
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller is signed in with a verified, non-empty email claim
+    function isSignedInVerified() {
+      return isAuthenticated() &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() >= 3 &&
+             request.auth.token.email.size() <= 254 &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
+    // Normalized lowercase email of the authenticated caller
+    function currentEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Trusted bootstrap admins derived exclusively from verified auth token claims
+    function isAdmin() {
+      return isSignedInVerified() &&
+             currentEmail() in ['sukedz06@gmail.com', 'sukedz2006@gmail.com'];
+    }
+
+    // Check if the caller owns the specific /editors/{email} document
+    function isOwner(emailDocId) {
+      return isSignedInVerified() && currentEmail() == emailDocId;
+    }
+
+    // Check if the caller is a verified admin or listed in /editors/{lowercaseEmail}
+    function isEditor() {
+      return isSignedInVerified() &&
+             (isAdmin() ||
+              exists(/databases/$(database)/documents/editors/$(currentEmail())));
+    }
+
+    // Validate that the resulting document contains all required fields
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the resulting document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure specified fields were not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate basic email format and RFC 5321 max length
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // Validate lowercase email document ID for /editors/{email}
+    function isValidEditorDocId(emailDocId) {
+      return isValidEmail(emailDocId) &&
+             emailDocId == emailDocId.lower();
+    }
+
+    // Validate optional map field (if present, must be a map within maxEntries)
+    function isValidOptionalMap(data, field, maxEntries) {
+      return !(field in data) ||
+             (data[field] is map && data[field].size() <= maxEntries);
+    }
+
+    // Validate optional list field (if present, must be a list within maxSize)
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) ||
+             (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidWorkspaceState(data) {
+      return hasOnlyAllowedFields([
+               'taskStatus',
+               'moStatus',
+               'moGates',
+               'monthlyDrafts',
+               'monthlyCustom',
+               'monthlyEdits',
+               'monthlyReviews',
+               'monthlyHistory',
+               'mpStatus',
+               'faqMap',
+               'reportOverrides',
+               'structDecisions',
+               'liveActionStatus',
+               'ccActionStatus',
+               'cannStatus',
+               'tasks',
+               'prompts',
+               'keywords',
+               'news',
+               'updatedAt',
+               'updatedBy'
+             ]) &&
+             hasRequiredFields(['updatedAt', 'updatedBy']) &&
+             // Audit fields (required on every write)
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time &&
+             data.updatedBy is string &&
+             data.updatedBy.size() >= 3 &&
+             data.updatedBy.size() <= 254 &&
+             data.updatedBy.lower() == currentEmail() &&
+             // Optional map fields (capped to mitigate DoS / unbounded key injection)
+             isValidOptionalMap(data, 'taskStatus', 1000) &&
+             isValidOptionalMap(data, 'moStatus', 1000) &&
+             isValidOptionalMap(data, 'moGates', 1000) &&
+             isValidOptionalMap(data, 'monthlyDrafts', 1000) &&
+             isValidOptionalMap(data, 'monthlyCustom', 1000) &&
+             isValidOptionalMap(data, 'monthlyEdits', 1000) &&
+             isValidOptionalMap(data, 'monthlyReviews', 1000) &&
+             isValidOptionalMap(data, 'monthlyHistory', 1000) &&
+             isValidOptionalMap(data, 'mpStatus', 1000) &&
+             isValidOptionalMap(data, 'faqMap', 1000) &&
+             isValidOptionalMap(data, 'reportOverrides', 1000) &&
+             isValidOptionalMap(data, 'structDecisions', 1000) &&
+             isValidOptionalMap(data, 'liveActionStatus', 1000) &&
+             isValidOptionalMap(data, 'ccActionStatus', 1000) &&
+             isValidOptionalMap(data, 'cannStatus', 1000) &&
+             // Optional list fields (capped at 200 items)
+             isValidOptionalList(data, 'tasks', 200) &&
+             isValidOptionalList(data, 'prompts', 200) &&
+             isValidOptionalList(data, 'keywords', 200) &&
+             isValidOptionalList(data, 'news', 200);
+    }
+
+    function isValidEditor(data, emailDocId) {
+      return hasOnlyAllowedFields([
+               'email',
+               'name',
+               'role',
+               'addedBy',
+               'addedAt'
+             ]) &&
+             hasRequiredFields([
+               'email',
+               'name',
+               'role',
+               'addedBy',
+               'addedAt'
+             ]) &&
+             data.email is string &&
+             isValidEditorDocId(data.email) &&
+             data.email == emailDocId &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.role is string &&
+             data.role == 'editor' &&
+             data.addedBy is string &&
+             data.addedBy.size() >= 3 &&
+             data.addedBy.size() <= 254 &&
+             data.addedBy.lower() == currentEmail() &&
+             data.addedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Single shared executive dashboard workspace state document
+    match /workspace/state {
+      // Public get only (collection list explicitly denied)
+      allow get: if true;
+      allow list: if false;
+
+      // Only verified admins or registered editors may create/update with valid schema
+      allow create: if isEditor() && isValidWorkspaceState(request.resource.data);
+      allow update: if isEditor() && isValidWorkspaceState(request.resource.data);
+
+      // Never allow deleting the shared workspace state document
+      allow delete: if false;
+    }
+
+    // Editor allowlist keyed by lowercase verified email address
+    match /editors/{email} {
+      // Admins may read any editor doc; verified users may only check their own doc
+      allow get: if isAdmin() || isOwner(email);
+      // Only admins may list all editors (prevents PII scraping by non-admins)
+      allow list: if isAdmin();
+
+      // Only admins may add, update, or remove editors
+      allow create: if isAdmin() &&
+                       isValidEditorDocId(email) &&
+                       isValidEditor(request.resource.data, email);
+      allow update: if isAdmin() &&
+                       isValidEditorDocId(email) &&
+                       isValidEditor(request.resource.data, email) &&
+                       areImmutableFieldsUnchanged(['email', 'role']);
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny Fallback
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

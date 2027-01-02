@@ -160,7 +160,7 @@ function getIntel(){
   contentData:CC_DATA,structureData:S_DATA,
   tasks,localNews:newsList,localState:L,
   getFaqFn:getFaq,
-  meta:{sourceMode:LAST_SOURCE,localOverrideCount:localOvCnt}
+  meta:{sourceMode:LAST_SOURCE,cloudConnected:!!(typeof window!=='undefined'&&window.CLOUD_STORE?.getState?.().connected),localOverrideCount:localOvCnt}
  });
  _intelKey=key;
  return _intelCache;
@@ -210,7 +210,7 @@ let ovClusTab=0,ovTrajTab=0,ovDetTab=0,ovOppSeg='all',ovDetOpen=false;
 const fmtK=n=>!Number.isFinite(n)?missing:n>=1000?(n/1000).toLocaleString('vi-VN',{maximumFractionDigits:1})+'K':fmt(n);
 function rankDonutChart(a){
  const total=doneCount(a);
- if(!total)return emptyState('Chưa có dữ liệu xếp hạng','Bấm nút Làm mới ở góc trên để đồng bộ số liệu từ Google Sheets.');
+ if(!total)return emptyState('Chưa có dữ liệu xếp hạng','Bấm nút Làm mới ở góc trên để tải dữ liệu mới nhất.');
  const slice=(fn)=>a.filter(fn);
  const b3=slice(r=>num(r[5])>0&&num(r[5])<=3);
  const b45=slice(r=>num(r[5])>3&&num(r[5])<=5);
@@ -725,7 +725,7 @@ const nowMsPlan=Date.now();
 const isSoonTask=r=>{if(r[6]==='Xong'||!/^\d{2}\/\d{2}\/\d{4}$/.test(String(r[5]||'')))return false;const [dd,mm,yy]=String(r[5]).split('/').map(Number);return (new Date(yy,mm-1,dd).getTime()-nowMsPlan)/86400000<=14;};
 let rows=allTasks.filter(r=>(!planAlertOnly||isSoonTask(r))&&(!deadline||+String(r[5]||'').slice(3,5)===+deadline)&&(!state||r[6]===state)&&(!owner||r[3]===owner)&&(!taskGroup||r[1]===taskGroup)),done=rows.filter(r=>r[6]==='Xong').length;
 const unknown=rows.filter(r=>r[6]==='Chưa cập nhật').length;
-const label=D.stepsSource==='unavailable'?'Chưa đồng bộ được trạng thái từ Google Sheets.':D.stepsSource==='Action Plan'?'Trạng thái từ tab Action Plan.':'Trạng thái từ tab Tiến độ 2027.';
+const label='Trạng thái công việc đồng bộ trực tiếp trên Cloud Firestore.';
 const stOpts=['Chưa làm','Đang triển khai','Tạm dừng','Xong'];
 const statusPick=(r)=>{const cur=r[6]||'Chưa làm',cls=cur==='Xong'?'ok':cur==='Tạm dừng'?'red':['Đang làm','Đang triển khai'].includes(cur)?'amber':'ash';return '<select class="status-pick '+cls+'" aria-label="Đổi trạng thái hạng mục" data-task-status="'+escapeText(r[0])+'">'+stOpts.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+e(fmTaskSt(o))+'</option>').join('')+'</select>';};
 const planFltCnt=[deadline,taskGroup,owner,state].filter(Boolean).length;
@@ -1174,11 +1174,20 @@ function renderKpiFooter(){
  const wasOpen=!!el.querySelector('details[open]');
  el.innerHTML='<details class="kpi-foot-card kpi-foot-det"'+(wasOpen?' open':'')+'><summary class="kpi-foot-sum"><span class="kpi-foot-sum-l"><b>Đối chiếu KPI cam kết 2027</b><span class="muted">Kỳ '+e(D.when?fullDate(D.when):'—')+(syncTime?', '+e(syncTime):'')+'</span></span><span class="kpi-foot-sum-r"><span class="kpi-foot-chev" aria-hidden="true">'+(wasOpen?'Thu gọn ▴':'Mở bảng ▾')+'</span></span></summary><div class="kpi-foot-body"><div class="kpi-foot-head"><div><h2>Đối chiếu KPI cam kết 2027</h2><p>Kỳ <b>'+e(D.when?fullDate(D.when):'—')+'</b>'+(syncTime?', Đồng bộ '+e(syncTime):'')+', Tỷ lệ Top 3 ('+pct(k.top3.ratePct)+') tách biệt với % đạt KPI năm 2027 ('+pct(k.top3.achievementPct)+').</p></div></div><div class="scroll"><table class="kpi-score-table"><thead><tr><th>Hạng mục KPI</th><th class="now-col">Hiện tại</th><th>Quý 1</th><th>Quý 2</th><th>Quý 3</th><th class="q-active year-col">Cả năm 2027</th><th class="stat-col">Trạng thái (2027)</th></tr></thead><tbody>'+rows.map(([name,sub,now,q1,q2,q3,q4,st])=>'<tr><td><b>'+e(name)+'</b><small>'+e(sub)+'</small></td><td class="now-col">'+now+'</td><td>'+e(q1)+'</td><td>'+e(q2)+'</td><td>'+e(q3)+'</td><td class="q-active year-col">'+e(q4)+'</td><td class="stat-col">'+st+'</td></tr>').join('')+'</tbody></table></div><div class="kpi-cadence"><span><b>Nhịp SEO:</b> Tracking hằng ngày, chốt cuối tháng &amp; thứ 4</span><span><b>Đo GEO:</b> Ngày 05 &amp; 19</span><span><b>Kho &amp; kỹ thuật:</b> Quét 08:30</span></div></div></details>';
 }
-// === Hybrid Local + Google Sheet v7 Store, Alerts & Breaking News, Add/Edit Modals ===
+// === Cloud Firestore Realtime Store + Local Cache, Alerts & Modals ===
 const LKEY='laptops_local_v1';
-let L={pin:'',tasks:[],taskStatus:{},prompts:[],faqMap:{},reportOverrides:{},keywords:[],news:[],readAlerts:[],structDecisions:{},liveActionStatus:{},monthlyReviews:{},monthlyHistory:{}};
+let L={tasks:[],taskStatus:{},prompts:[],faqMap:{},reportOverrides:{},keywords:[],news:[],readAlerts:[],structDecisions:{},liveActionStatus:{},ccActionStatus:{},cannStatus:{},moStatus:{},moGates:{},mpStatus:{},monthlyDrafts:{},monthlyCustom:{},monthlyEdits:{},monthlyReviews:{},monthlyHistory:{}};
 try{const raw=localStorage.getItem(LKEY);if(raw)L={...L,...JSON.parse(raw)};}catch{}
-function saveL(){try{localStorage.setItem(LKEY,JSON.stringify(L));}catch{}}
+function saveL(opts){
+ try{localStorage.setItem(LKEY,JSON.stringify(L));}catch{}
+ if(opts&&opts.localOnly)return;
+ const cs=typeof window!=='undefined'?window.CLOUD_STORE:null;
+ if(cs&&cs.canEdit()){
+  cs.scheduleSave(L,(res)=>{
+   if(res&&!res.ok&&res.reason&&res.reason!=='signed_out')showToast('Chưa ghi được lên Cloud ('+res.reason+') — đã lưu tạm trên máy','warn');
+  });
+ }
+}
 let toastTimer;
 function showToast(msg,tone='ok'){
  const t=$('#toast');if(!t)return;
@@ -1187,14 +1196,77 @@ function showToast(msg,tone='ok'){
 }
 async function syncWrite(action,payload,okMsg){
  saveL();draw();
- if(!L.pin){showToast(okMsg+' (đã lưu trên máy, bấm 🔔 để nối Google Sheet)');return;}
- try{
-  const res=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({pin:L.pin,action,payload})});
-  const j=await res.json().catch(()=>({}));
-  if(j&&j.ok)showToast(okMsg+', Đã ghi lên Google Sheet!');
-  else if(j&&j.error==='bad_pin')showToast('Sai mã PIN — tạm lưu trên máy','warn');
-  else showToast(okMsg+', Đã lưu trên máy (chờ Apps Script bản 7)','warn');
- }catch{showToast(okMsg+', Đã lưu trên máy (chờ Apps Script bản 7)','warn');}
+ const cs=typeof window!=='undefined'?window.CLOUD_STORE:null;
+ if(!cs){showToast(okMsg+' (đã lưu trên máy)');return;}
+ if(!cs.canEdit()){
+  showToast(okMsg+' (tạm lưu trên máy — bấm Đồng bộ Cloud để lưu chung cho team)','warn');
+  return;
+ }
+ showToast(okMsg+', đã đồng bộ Cloud!');
+}
+function renderCloudButton(){
+ const btn=$('#cloudSyncBtn'),lbl=$('#cloudSyncLabel'),dot=$('#cloudSyncDot');
+ if(!btn||!lbl||!dot)return;
+ const cs=typeof window!=='undefined'&&window.CLOUD_STORE?window.CLOUD_STORE.getState():null;
+ if(!cs||!cs.ready){lbl.textContent='Đồng bộ Cloud';dot.className='sb-cloud-dot';return;}
+ if(cs.user&&cs.canEdit){
+  const nm=(cs.user.displayName||cs.user.email||'Editor').split(' ')[0];
+  lbl.textContent=cs.saving?'Đang lưu Cloud...':'Cloud ('+nm+')';
+  dot.className='sb-cloud-dot on';
+  btn.title='Đã đăng nhập '+cs.user.email+' — mọi chỉnh sửa tự động lưu lên Cloud Firestore';
+ }else if(cs.user){
+  lbl.textContent='Chỉ xem (Cloud)';
+  dot.className='sb-cloud-dot warn';
+  btn.title=cs.user.email+' chưa có quyền chỉnh sửa — liên hệ quản trị cấp quyền';
+ }else{
+  lbl.textContent=cs.connected?'Đồng bộ Cloud':'Cloud ngoại tuyến';
+  dot.className='sb-cloud-dot '+(cs.connected?'live':'off');
+  btn.title='Đang xem dữ liệu mới nhất từ Cloud Firestore — bấm để đăng nhập chỉnh sửa';
+ }
+}
+async function openCloudModal(){
+ const dlg=$('#cloudDialog');if(!dlg)return;
+ const cs=typeof window!=='undefined'&&window.CLOUD_STORE?window.CLOUD_STORE.getState():null;
+ const updStr=cs?.lastUpdatedAt?new Date(cs.lastUpdatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lượt ghi đầu tiên';
+ const connBadge=cs?.connected?badge('Đã kết nối Cloud Firestore','green'):badge('Đang đọc bản lưu máy','ash');
+ let authBox='';
+ if(cs?.user){
+  const roleTag=cs.isAdmin?badge('Quản trị viên','blue'):cs.canEdit?badge('Quyền chỉnh sửa','green'):badge('Chỉ xem','orange');
+  authBox='<div class="cloud-acct"><div><b>'+e(cs.user.displayName||cs.user.email)+'</b> '+roleTag+'<div class="muted" style="font-size:12px">'+e(cs.user.email)+'</div></div><div class="cloud-acct-acts">'+(cs.canEdit?'<button type="button" class="btn-add sm" id="cloudPushNowBtn">Đồng bộ ngay</button>':'')+'<button type="button" class="btn-ghost sm" id="cloudSignOutBtn">Đăng xuất</button></div></div>'+
+   (!cs.canEdit?'<p class="modal-note" style="margin-top:8px;color:var(--sem-orange)">Tài khoản này chưa nằm trong danh sách chỉnh sửa. Nhờ tài khoản quản trị (<code>sukedz06@gmail.com</code>) cấp quyền ngay bên dưới.</p>':'');
+ }else{
+  authBox='<div class="cloud-signin-box"><p class="modal-note" style="margin:0 0 12px">Sếp và mọi người mở link là <b>xem ngay không cần đăng nhập</b>. Đức Anh và Thi đăng nhập Google 1 lần để mọi thay đổi Plan, Task, trạng thái tự đồng bộ chung trên tất cả máy tính và điện thoại.</p><button type="button" class="btn-add" id="cloudSignInBtn">Đăng nhập Google để chỉnh sửa</button></div>';
+ }
+ let editorsSec='';
+ if(cs?.isAdmin){
+  let edRows='<tr><td colspan="3" class="muted">Đang tải danh sách...</td></tr>';
+  try{
+   const list=await window.CLOUD_STORE.listEditors();
+   const adminRows=window.CLOUD_STORE.adminEmails.map(em=>'<tr><td><b>'+e(em)+'</b></td><td>'+badge('Quản trị','blue')+'</td><td class="muted">Mặc định</td></tr>');
+   const extraRows=list.map(it=>'<tr><td><b>'+e(it.email||it.id)+'</b>'+(it.name?'<div class="muted" style="font-size:11.5px">'+e(it.name)+'</div>':'')+'</td><td>'+badge('Chỉnh sửa','green')+'</td><td><button type="button" class="btn-ghost sm" data-cloud-rm-ed="'+escapeText(it.email||it.id)+'">Gỡ</button></td></tr>');
+   edRows=[...adminRows,...extraRows].join('');
+  }catch{edRows='<tr><td colspan="3" class="muted">Không tải được danh sách người chỉnh sửa.</td></tr>';}
+  editorsSec='<div class="sd-box" style="margin-top:14px"><b>Phân quyền chỉnh sửa (Đức Anh, Thi)</b><div class="scroll" style="margin-top:8px;max-height:180px"><table class="compact"><thead><tr><th>Email Google</th><th>Quyền</th><th></th></tr></thead><tbody>'+edRows+'</tbody></table></div>'+
+   '<form id="cloudAddEditorForm" class="cloud-ed-form"><input name="edEmail" type="email" placeholder="Nhập Gmail của Thi..." required><input name="edName" placeholder="Tên (VD: Thi)" required><button type="submit" class="btn-add sm">+ Cấp quyền</button></form></div>';
+ }
+ dlg.innerHTML='<div class="modal-head"><div><div class="sd-crumb">Lưu trữ 100% trên Dashboard (không dùng Google Sheets)</div><h2>Đồng bộ Cloud Firestore</h2></div><button type="button" class="modal-x" data-close-dlg="cloudDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="sd-meta" style="margin-bottom:12px">'+connBadge+'<span class="tag">Máy chủ: Singapore</span><span class="tag">Cập nhật: '+e(updStr)+'</span>'+(cs?.lastUpdatedBy?'<span class="tag">Bởi: '+e(cs.lastUpdatedBy)+'</span>':'')+'</div>'+
+  authBox+editorsSec+
+  (cs?.lastError?'<p class="modal-note" style="margin-top:10px;color:var(--sem-red)">Lưu ý kỹ thuật: <code>'+e(cs.lastError)+'</code></p>':'')+'</div>'+
+  '<div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="cloudDialog">Đóng</button></div>';
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+}
+if(typeof window!=='undefined'){
+ window.__onCloudStateUpdated=(remote)=>{
+  const localRead=L.readAlerts||[];
+  L={...L,...remote,readAlerts:localRead};
+  try{localStorage.setItem(LKEY,JSON.stringify(L));}catch{}
+  if(D){renderNav();draw();renderTopAlerts();renderKpiFooter();}
+ };
+ window.__onCloudMetaChanged=()=>{
+  renderCloudButton();
+  if($('#cloudDialog')?.open)openCloudModal();
+ };
 }
 function getFaq(i,serverVal){return Object.hasOwn(L.faqMap||{},i)?L.faqMap[i]:(serverVal||'');}
 function mergedTasks(){
@@ -1237,14 +1309,15 @@ function renderNotifDialog(){
  const eng=getIntel(),alerts=computeAlerts(),readSet=new Set(L.readAlerts||[]);
  const qc=eng?eng.qc:null;
  const list=alerts.filter(a=>notifFilter==='all'||(notifFilter==='news'?a.kind==='news':a.kind==='auto'));
- const pinTag=L.pin?'<span class="pin-ok">Đã nhập PIN Sheet</span>':'<span class="pin-off">Đang lưu trên máy</span>';
+ const cs=typeof window!=='undefined'&&window.CLOUD_STORE?window.CLOUD_STORE.getState():null;
+ const pinTag=cs?.canEdit?'<span class="pin-ok">Đã kết nối Cloud ('+e(cs.user?.email||'')+')</span>':cs?.connected?'<span class="pin-off">Đang xem dữ liệu Cloud (chưa đăng nhập sửa)</span>':'<span class="pin-off">Đang lưu trên máy</span>';
  const bodyHtml=notifFilter==='qc'&&qc
   ?'<div class="notif-list">'+qc.checks.map(c=>'<div class="notif-item '+(c.status==='error'?'urgent':c.status==='warn'?'warn':'info')+'"><div class="notif-top"><span class="ntag '+(c.status==='error'?'urgent':c.status==='warn'?'warn':'info')+'">'+(c.status==='ok'?'ĐẠT':c.status==='error'?'LỖI':c.status==='warn'?'CẦN LƯU Ý':'THÔNG TIN')+'</span></div><div class="notif-title">'+e(c.name)+': '+e(c.summary)+'</div>'+(c.detail?'<div class="notif-desc">'+e(c.detail)+'</div>':'')+'</div>').join('')+'</div>'
   :'<div class="notif-list">'+(list.length?list.map(a=>'<div class="notif-item '+a.level+(readSet.has(a.id)?' is-read':'')+'"><div class="notif-top"><span class="ntag '+a.level+'">'+e((a.priority?a.priority+', ':'')+a.tag)+'</span>'+(a.meta?'<small>'+e(a.meta)+'</small>':'')+(a.custom?'<button type="button" class="del-mini" data-del-news="'+escapeText(a.newsId)+'" title="Gỡ tin này">×</button>':'')+'</div><div class="notif-title">'+e(a.title)+'</div>'+(a.problem?'<div class="seo-alert-5q"><div><b>1. Vấn đề:</b> '+e(a.problem)+'</div><div><b>2. Bằng chứng:</b> '+e(a.evidence||'—')+'</div><div><b>3. Ảnh hưởng KPI:</b> '+e(a.kpiImpact||'—')+'</div><div><b>4. Hành động tiếp theo:</b> '+e(a.nextAction||'—')+'</div></div>':(a.detail?'<div class="notif-desc">'+e(a.detail)+'</div>':''))+(a.jump?'<button type="button" class="notif-jump" data-njump="'+escapeText(a.jump)+'">'+e(a.cta||'Xem chi tiết')+' →</button>':a.href?'<a class="notif-jump" href="'+a.href+'" onclick="document.getElementById(\'notifDialog\')?.close?.()">'+e(a.cta||'Xem chi tiết')+' →</a>':'')+'</div>').join(''):'<div class="cmd-empty">Chưa có tin nóng hoặc cảnh báo nào trong mục này.</div>')+'</div>';
  dlg.innerHTML='<div class="modal-head"><div><h2>Cảnh báo SEO &amp; Dữ liệu</h2><p>Cảnh báo theo tác động thực tế và 10 hạng mục kiểm tra dữ liệu.</p></div><button type="button" class="modal-x" data-close-dlg="notifDialog" aria-label="Đóng">×</button></div>'+
  '<div class="notif-bar"><div class="tabs">'+[['all','Tất cả ('+alerts.length+')'],['auto','Cảnh báo SEO ('+alerts.filter(a=>a.kind==='auto').length+')'],['news','Tin nóng ('+alerts.filter(a=>a.kind==='news').length+')'],...(qc?[['qc','Kiểm tra dữ liệu ('+qc.warnCount+' lưu ý)']]:[])].map(([k,lb])=>'<button type="button" data-nfilter="'+k+'" class="'+(notifFilter===k?'on':'')+'">'+lb+'</button>').join('')+'</div><div class="notif-acts"><button type="button" class="btn-add sm" data-open-add="news">+ Đăng tin nóng</button><button type="button" class="btn-ghost sm" id="markReadBtn">Đã đọc hết</button></div></div>'+
  bodyHtml+
- '<div class="notif-foot">'+pinTag+'<button type="button" class="btn-ghost sm" data-open-add="pin">Cài đặt mã PIN đồng bộ Google Sheet</button></div>';
+ '<div class="notif-foot">'+pinTag+'<button type="button" class="btn-ghost sm" id="openCloudFromNotif">Quản lý Đồng bộ Cloud</button></div>';
 }
 function openAdd(type){
  const dlg=$('#addDialog');if(!dlg)return;
@@ -1279,11 +1352,7 @@ function openAdd(type){
   head='Đăng tin nóng / Thông báo cho team';submit='Đăng & Ghim tin nóng';
   fields='<label>Mức độ hiển thị<select name="level"><option value="urgent">🔴 Tin nóng (Khẩn cấp — hiện nổi trên thanh trên)</option><option value="warn">🟠 Lưu ý quan trọng</option><option value="info">🔵 Thông báo chung</option></select></label>'+
   '<label>Tiêu đề ngắn gọn<input name="title" placeholder="VD: Khẩn — Sửa lỗi cannibal thinkpad x1 carbon trước 05/01" required></label>'+
-  '<label>Chi tiết / hướng xử lý<textarea name="body" rows="3" placeholder="Ghi chú thêm cho team Content / Dev / Kho..."></textarea></label>';
- }else if(type==='pin'){
-  head='Cài đặt Mã PIN đồng bộ Google Sheet';submit='Lưu mã PIN';
-  fields='<p class="modal-note">Nhập mã PIN nội bộ (trùng với <code>TEAM_PIN</code> trong Apps Script bản 7) để mọi thao tác Thêm / Sửa trên Dashboard tự ghi thẳng vào Google Sheet. Để trống nếu chỉ muốn lưu cục bộ trên máy.</p>'+
-  '<label>Mã PIN nội bộ team<input name="pin" type="password" value="'+escapeText(L.pin||'')+'" placeholder="Nhập mã PIN (để trống để tắt đồng bộ Sheet)"></label>';
+  '<label>Chi tiết / hướng xử lý<textarea name="body" rows="3" placeholder="Ghi chú thêm cho team SEO..."></textarea></label>';
  }
  dlg.innerHTML='<form id="addForm" data-add-type="'+type+'"><div class="modal-head"><h2>'+e(head)+'</h2><button type="button" class="modal-x" data-close-dlg="addDialog" aria-label="Đóng">×</button></div><div class="modal-body">'+fields+'</div><div class="modal-foot"><button type="button" class="btn-ghost" data-close-dlg="addDialog">Hủy</button><button type="submit" class="btn-add">'+e(submit)+'</button></div></form>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
@@ -1291,13 +1360,39 @@ function openAdd(type){
 }
 function isoToVn(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return iso||'';const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y;}
 document.addEventListener('submit',ev=>{
+ if(ev.target.id==='cloudAddEditorForm'){
+  ev.preventDefault();
+  const fd=new FormData(ev.target),em=String(fd.get('edEmail')||'').trim(),nm=String(fd.get('edName')||'').trim();
+  if(!em||!window.CLOUD_STORE)return;
+  window.CLOUD_STORE.addEditor(em,nm).then(()=>{
+   showToast('Đã cấp quyền chỉnh sửa cho '+em);
+   openCloudModal();
+  }).catch(err=>showToast(err?.message||'Không thể cấp quyền','warn'));
+  return;
+ }
+ if(ev.target.id==='moEditForm'){
+  ev.preventDefault();
+  const fd=new FormData(ev.target),g=k=>String(fd.get(k)||'').trim(),tid=g('id');
+  if(!tid)return;
+  L.monthlyEdits=L.monthlyEdits||{};
+  L.monthlyEdits[tid]={
+   week:+g('week')||1,prio:g('prio')||'P1',stage:g('stage')||'Vận hành',
+   cat:g('cat')||'Chung',title:g('title'),shortTitle:g('shortTitle')||g('title'),
+   owner:g('owner')||'Thi, Đức Anh',due:g('due')||'Cuối tháng',
+   url:g('url'),deliverable:g('deliverable')||'—'
+  };
+  saveL();draw();openMoTaskDetail(tid);
+  showToast(window.CLOUD_STORE?.canEdit()?'Đã cập nhật '+tid+' và đồng bộ Cloud!':'Đã cập nhật '+tid+' (lưu tạm trên máy)');
+  return;
+ }
  if(ev.target.id==='moAddForm'){
   ev.preventDefault();
   const fd=new FormData(ev.target),g=k=>String(fd.get(k)||'').trim();
-  const item={id:'M'+moKey.slice(5)+'-C'+(Date.now()%1000),week:+g('week')||1,prio:g('prio')||'P1',stage:g('stage')||'Vận hành',cat:g('cat')||g('stage')||'Phát sinh',kpiId:g('kpiId'),title:g('title'),url:g('url'),owner:g('owner')||'Thi, Đức Anh',due:g('due')||'Cuối tháng',deliverable:g('deliverable')||'—',defaultStatus:'Chưa làm',custom:true};
+  const item={id:'M'+moKey.slice(5)+'-C'+(Date.now()%1000),week:+g('week')||1,prio:g('prio')||'P1',stage:g('stage')||'Vận hành',cat:g('cat')||g('stage')||'Phát sinh',kpiId:g('kpiId'),title:g('title'),shortTitle:g('title'),url:g('url'),owner:g('owner')||'Thi, Đức Anh',due:g('due')||'Cuối tháng',deliverable:g('deliverable')||'—',defaultStatus:'Chưa làm',custom:true};
   L.monthlyCustom=L.monthlyCustom||{};
   L.monthlyCustom[moKey]=[...(L.monthlyCustom[moKey]||[]),item];
-  saveL();$('#mplanDialog')?.close?.();draw();showToast('Đã thêm hạng mục vào Plan SEO '+moKey);
+  saveL();$('#mplanDialog')?.close?.();draw();
+  showToast(window.CLOUD_STORE?.canEdit()?'Đã thêm hạng mục vào Plan SEO '+moKey+' và đồng bộ Cloud!':'Đã thêm hạng mục vào Plan SEO '+moKey+' (lưu tạm trên máy)');
   return;
  }
  if(ev.target.id!=='addForm')return;
@@ -1326,10 +1421,6 @@ document.addEventListener('submit',ev=>{
   const item={id:'N'+(Date.now()%100000),level:g('level')||'urgent',title:g('title'),body:g('body'),at:nowStr,custom:true};
   L.news=[item,...(L.news||[])];
   syncWrite('addNews',item,'Đã đăng tin nóng lên Dashboard');
-  if($('#notifDialog')?.open)renderNotifDialog();
- }else if(type==='pin'){
-  L.pin=g('pin');saveL();
-  showToast(L.pin?'Đã lưu mã PIN đồng bộ Google Sheet':'Đã tắt đồng bộ Sheet (lưu trên máy)');
   if($('#notifDialog')?.open)renderNotifDialog();
  }
 });
@@ -2454,7 +2545,8 @@ function getMonthlyTasks(key){
  const plan=getMonthPlan(key);
  const base=plan?.tasks||[];
  const custom=(L.monthlyCustom?.[key]||[]);
- return [...base,...custom];
+ const edits=L.monthlyEdits||{};
+ return [...base,...custom].map(t=>edits[t.id]?{...t,...edits[t.id]}:t);
 }
 function getMoTaskStatus(t,km){
  if(L.moStatus&&L.moStatus[t.id])return moNormSt(L.moStatus[t.id]);
@@ -2493,7 +2585,21 @@ function openMoTaskDetail(id){
   '<div class="modal-body"><div class="sd-meta">'+badge(t.prio,pCls)+moStatusBadge(st)+dlBadge+'<span class="tag">'+e(t.cat)+'</span>'+(t.kpiId?'<span class="mp-sp-kpi">KPI '+e(t.kpiId)+'</span>':'')+'<span class="tag">Timeline: '+e(t.due)+'</span><span class="tag">PIC: '+e(t.owner)+'</span>'+urlBtn+'</div>'+
   '<div class="sd-box"><b>Tiêu chí nghiệm thu</b>'+e(t.deliverable||'—')+'</div>'+
   '<div class="sd-box"><b>Cập nhật trạng thái</b><div class="sd-dec-grid" style="margin-top:8px">'+stOpts.map(o=>'<button type="button" class="sd-dec-btn '+(o===st?'active ':'')+(o==='Done'?'act-keep':o==='Pending'?'act-remove':o==='Đang triển khai'?'act-merge':'ash')+'" data-mo-pick="'+escapeText(t.id)+'" data-mo-val="'+o+'">'+e(moStatusLabel(o))+'</button>').join('')+'</div></div></div>'+
-  '<div class="modal-foot">'+apBtn+(t.custom?'<button type="button" class="btn-ghost" style="color:#b91c1c;border-color:#fca5a5" data-mo-del="'+escapeText(t.id)+'">Xóa hạng mục</button>':'')+'<button type="button" class="btn-ghost" data-close-dlg="mplanDialog">Đóng</button></div>';
+  '<div class="modal-foot">'+apBtn+'<button type="button" class="btn-ghost sm" data-mo-edit="'+escapeText(t.id)+'">Chỉnh sửa</button>'+(t.custom?'<button type="button" class="btn-ghost" style="color:#b91c1c;border-color:#fca5a5" data-mo-del="'+escapeText(t.id)+'">Xóa hạng mục</button>':'')+'<button type="button" class="btn-ghost" data-close-dlg="mplanDialog">Đóng</button></div>';
+ if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
+}
+function openMoEditModal(id){
+ const t=getMonthlyTasks(moKey).find(x=>x.id===id),dlg=$('#mplanDialog');
+ if(!t||!dlg)return;
+ dlg.innerHTML='<form id="moEditForm"><input type="hidden" name="id" value="'+escapeText(t.id)+'"><div class="modal-head"><div><div class="sd-crumb">Chỉnh sửa hạng mục '+e(t.id)+'</div><h2>'+e(t.shortTitle||t.title)+'</h2></div><button type="button" class="modal-x" data-close-dlg="mplanDialog" aria-label="Đóng">×</button></div>'+
+  '<div class="modal-body"><div class="fgrid"><label>Tuần thực hiện<select name="week">'+[1,2,3,4].map(w=>'<option value="'+w+'"'+(+t.week===w?' selected':'')+'>Tuần '+w+'</option>').join('')+'</select></label><label>Ưu tiên<select name="prio">'+['P0','P1','P2'].map(p=>'<option value="'+p+'"'+(t.prio===p?' selected':'')+'>'+p+'</option>').join('')+'</select></label></div>'+
+  '<div class="fgrid"><label>Giai đoạn<select name="stage">'+MO_STAGES.map(s=>'<option value="'+escapeText(s)+'"'+(moStageOf(t)===s?' selected':'')+'>'+e(s)+'</option>').join('')+'</select></label><label>Nhóm / Topic Cluster<input name="cat" value="'+escapeText(t.cat||'')+'" required></label></div>'+
+  '<label>Tên hiển thị gọn (trên bảng)<input name="shortTitle" value="'+escapeText(t.shortTitle||t.title||'')+'" required></label>'+
+  '<label>Mô tả chi tiết hạng mục<input name="title" value="'+escapeText(t.title||'')+'" required></label>'+
+  '<div class="fgrid"><label>PIC<input name="owner" value="'+escapeText(t.owner||'Thi, Đức Anh')+'" required></label><label>Timeline (DD/MM)<input name="due" value="'+escapeText(t.due||'')+'" required></label></div>'+
+  '<label>URL đích (nếu có)<input name="url" value="'+escapeText(t.url||'')+'"></label>'+
+  '<label>Tiêu chí nghiệm thu<input name="deliverable" value="'+escapeText(t.deliverable||'')+'"></label></div>'+
+  '<div class="modal-foot"><button type="button" class="btn-ghost" data-mo-task="'+escapeText(t.id)+'">← Quay lại</button><button type="submit" class="btn-add">Lưu thay đổi</button></div></form>';
  if(typeof dlg.showModal==='function'&&!dlg.open)dlg.showModal();
 }
 function openMoAddModal(){
@@ -3558,6 +3664,36 @@ if(b.id==='moRevSave'){
  return;
 }
 if(d.moOwner){moOwner=moOwner===d.moOwner?'':d.moOwner;if(PG.moTable)PG.moTable.page=1;draw();return}
+if(b.id==='cloudSyncBtn'){openCloudModal();return}
+if(b.id==='openCloudFromNotif'){$('#notifDialog')?.close?.();openCloudModal();return}
+if(b.id==='cloudSignInBtn'&&window.CLOUD_STORE){
+ window.CLOUD_STORE.signInGoogle().then((cs)=>{
+  if(cs.canEdit)showToast('Đã đăng nhập '+cs.user.email+' — sẵn sàng đồng bộ Cloud!');
+  else showToast('Đã đăng nhập '+cs.user.email+' (tài khoản hiện chỉ có quyền xem)','warn');
+  openCloudModal();
+ }).catch((err)=>{
+  const code=err?.code||'';
+  if(code==='auth/unauthorized-domain')showToast('Tên miền chưa được bật trong Firebase Auth Authorized domains','warn');
+  else if(code!=='auth/popup-closed-by-user')showToast('Đăng nhập chưa hoàn tất ('+(code||err?.message||'lỗi')+')','warn');
+ });
+ return;
+}
+if(b.id==='cloudSignOutBtn'&&window.CLOUD_STORE){
+ window.CLOUD_STORE.signOutGoogle().then(()=>{showToast('Đã đăng xuất (chuyển sang chế độ xem)');openCloudModal();});
+ return;
+}
+if(b.id==='cloudPushNowBtn'&&window.CLOUD_STORE){
+ window.CLOUD_STORE.saveStateNow(L).then((r)=>{
+  showToast(r.ok?'Đã đẩy toàn bộ dữ liệu hiện tại lên Cloud Firestore!':'Chưa lưu được ('+(r.reason||'lỗi')+')',r.ok?'ok':'warn');
+  openCloudModal();
+ });
+ return;
+}
+if(d.cloudRmEd&&window.CLOUD_STORE){
+ window.CLOUD_STORE.removeEditor(d.cloudRmEd).then(()=>{showToast('Đã gỡ quyền chỉnh sửa của '+d.cloudRmEd);openCloudModal();}).catch(err=>showToast(err?.message||'Lỗi','warn'));
+ return;
+}
+if(d.moEdit){openMoEditModal(d.moEdit);return}
 if(d.moTask){openMoTaskDetail(d.moTask);return}
 if(d.moPick&&d.moVal){setMoTaskStatus(d.moPick,d.moVal);openMoTaskDetail(d.moPick);return}
 if(d.moDel){L.monthlyCustom=L.monthlyCustom||{};L.monthlyCustom[moKey]=(L.monthlyCustom[moKey]||[]).filter(x=>x.id!==d.moDel);saveL();$('#mplanDialog')?.close?.();draw();showToast('Đã xóa hạng mục khỏi Plan SEO tháng');return}
@@ -3807,9 +3943,8 @@ async function refresh(){
 if(loading)return;loading=true;const rb=$('#refresh');if(rb){rb.disabled=true;rb.classList.add('is-spinning');}
 announceLoad('Đang đồng bộ dữ liệu báo cáo');
 try{
-if(!D){try{LAST_SOURCE='static';await get('report.json')}catch{}}
-stamp('Đang đồng bộ');LAST_SOURCE='live';await get(api);stamp('Đã đồng bộ');renderKpiFooter();
-renderTopAlerts();renderHealthPill();if(!MO_DATA&&!MO_LOADING)ensureMonthlyData();if(!COMP_DATA&&!COMP_LOADING)ensureCompData();
+stamp('Đang đồng bộ');LAST_SOURCE='live';await get('report.json?t='+Date.now());stamp('Đã đồng bộ');renderKpiFooter();
+renderTopAlerts();renderHealthPill();renderCloudButton();if(!MO_DATA&&!MO_LOADING)ensureMonthlyData();if(!COMP_DATA&&!COMP_LOADING)ensureCompData();
 }catch{stamp('Bản lưu chưa đồng bộ');if(!D)view.innerHTML=errorState('Không thể tải dữ liệu báo cáo','Kiểm tra kết nối mạng hoặc thử tải lại trang.');}
 finally{loading=false;announceLoad('');if(rb){rb.disabled=false;rb.classList.remove('is-spinning');}}}
 refresh();
