@@ -1,0 +1,52 @@
+name: Auto Daily FastGEO Sync (SEO + AIO + GEO Prompts)
+
+on:
+  schedule:
+    # Daily 08:45 GMT+7 (01:45 UTC)
+    - cron: "45 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "fastgeo-sync"
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies & Chromium
+        run: |
+          pip install --quiet google-auth requests playwright
+          playwright install chromium
+
+      - name: Sync FastGEO -> Google Sheets & refresh report.json
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          FASTGEO_EMAIL: ${{ secrets.FASTGEO_EMAIL }}
+          FASTGEO_PASSWORD: ${{ secrets.FASTGEO_PASSWORD }}
+          FASTGEO_STORAGE_STATE_B64: ${{ secrets.FASTGEO_STORAGE_STATE_B64 }}
+          DATA_SHEET_ID: "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
+        run: python automation/fastgeo_sync_cloud.py
+
+      - name: Commit refreshed report.json snapshot (if changed)
+        run: |
+          git config user.name "LAPTOPS Automation Bot"
+          git config user.email "bot@laptops-seo-geo-2027.local"
+          if git diff --quiet public/report.json; then
+            echo "No changes in report.json"
+            exit 0
+          fi
+          git add public/report.json
+          git commit -m "chore(auto): refresh report.json after FastGEO daily sync"
+          git push origin HEAD:main

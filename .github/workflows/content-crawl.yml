@@ -1,0 +1,41 @@
+name: Auto Crawl Content & Internal Links
+
+on:
+  schedule:
+    # Mon & Thu 06:00 GMT+7 (Sun & Wed 23:00 UTC)
+    - cron: "0 23 * * 0,3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "content-crawl"
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run live blog, internal link & 5-competitor crawl
+        run: python automation/content_crawl_cloud.py
+
+      - name: Commit & push updated content-cluster.json
+        run: |
+          git config user.name "LAPTOPS Automation Bot"
+          git config user.email "bot@laptops-seo-geo-2027.local"
+          if git diff --quiet public/content-cluster.json; then
+            echo "No changes in content-cluster.json"
+            exit 0
+          fi
+          git add public/content-cluster.json
+          git commit -m "chore(auto): update live content & internal link crawl"
+          git push origin HEAD:main

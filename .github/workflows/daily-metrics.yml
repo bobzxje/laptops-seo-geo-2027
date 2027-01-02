@@ -1,0 +1,48 @@
+name: Auto Daily Stock & Technical Metrics
+
+on:
+  schedule:
+    # Daily 08:30 GMT+7 (01:30 UTC)
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "daily-metrics"
+  cancel-in-progress: false
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet google-auth requests
+
+      - name: Crawl laptops.vn stock/HTTP/CWV & update Google Sheets
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+          DATA_SHEET_ID: "1LwUpI3ac6WOmp0fuKonhb5T71XGbjGMRgZE4cLnr_MQ"
+        run: python automation/daily_metrics_cloud.py
+
+      - name: Commit refreshed report.json snapshot (if changed)
+        run: |
+          git config user.name "LAPTOPS Automation Bot"
+          git config user.email "bot@laptops-seo-geo-2027.local"
+          if git diff --quiet public/report.json; then
+            echo "No changes in report.json"
+            exit 0
+          fi
+          git add public/report.json
+          git commit -m "chore(auto): refresh report.json after daily metrics"
+          git push origin HEAD:main
