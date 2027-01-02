@@ -152,7 +152,7 @@
     latest,
     baseline,
     prev:null,
-    statusLabel:latest?'Kỳ nền (Baseline '+latest.day+') — Chưa có kỳ đo đối chiếu tương thích':'Chưa có kỳ đo đủ mẫu',
+    statusLabel:latest?'Kết quả ban đầu ('+latest.day+') — Chưa có kỳ trước để đối chiếu':'Chưa có kỳ đo đủ dữ liệu',
     cohort:{total,legacy205Count,new2027Count,comparableIntersection:latest?latest.measured:0,cohortChangedCount:0},
     upCount:null,downCount:null,unchangedCount:null,
     newTop3:null,droppedTop3:null,newTop10:null,lostRanking:null,
@@ -205,7 +205,7 @@
 
   return {
    hasComparison:true,hasAioComparison,periods:uniquePeriods,aioPeriods,latest,baseline,prev,
-   statusLabel:'So sánh '+latest.day+' vs '+prev.day+' ('+comparableIntersection+' key cùng mẫu)',
+   statusLabel:'So sánh kỳ '+latest.day+' so với '+prev.day+' ('+comparableIntersection+' từ khóa cùng danh sách)',
    cohort:{total,legacy205Count,new2027Count,comparableIntersection,cohortChangedCount},
    upCount,downCount,unchangedCount,newTop3,droppedTop3,newTop10,lostRanking,
    top3Delta:latest.top3-prev.top3,top5Delta:latest.top5-prev.top5,top10Delta:latest.top10-prev.top10,
@@ -220,17 +220,17 @@
  // ==========================================================================
  function computeExpectedProgress(baselineVal,targetVal,quarter,scanDate){
   // Expected progress is ONLY defined when scanDate falls inside 2027 and within/after quarter start
-  if(!scanDate||scanDate.getFullYear()<2027)return {value:null,pctOfTarget:null,status:'baseline',label:'Kỳ nền (Baseline)',reason:'Kỳ đo nền trước khi bắt đầu Q1/2027 — chưa tính tiến độ kỳ vọng trong quý.'};
+  if(!scanDate||scanDate.getFullYear()<2027)return {value:null,pctOfTarget:null,status:'baseline',label:'Kết quả ban đầu',reason:'Dữ liệu đo ban đầu trước khi bắt đầu Q1/2027 — chưa tính tiến độ theo kế hoạch trong quý.'};
   const qStart=new Date(2027,quarter*3,1);
   const qEnd=new Date(2027,quarter*3+3,0);
-  if(scanDate<qStart)return {value:null,pctOfTarget:null,status:'pre_quarter',label:'Chưa vào Q'+(quarter+1),reason:'Kỳ đo diễn ra trước thời điểm bắt đầu Q'+(quarter+1)+'/2027.'};
-  if(scanDate>=qEnd)return {value:targetVal,pctOfTarget:100,status:'quarter_closed',label:'Cuối Q'+(quarter+1),reason:'Đã hết thời hạn Q'+(quarter+1)+', đối chiếu trực tiếp mục tiêu cuối quý.'};
+  if(scanDate<qStart)return {value:null,pctOfTarget:null,status:'pre_quarter',label:'Chưa đến kỳ Q'+(quarter+1),reason:'Kỳ đo diễn ra trước thời điểm bắt đầu Q'+(quarter+1)+'/2027.'};
+  if(scanDate>=qEnd)return {value:targetVal,pctOfTarget:100,status:'quarter_closed',label:'Cuối Q'+(quarter+1),reason:'Đã hết thời hạn Q'+(quarter+1)+', đối chiếu trực tiếp với KPI cam kết cuối quý.'};
   const totalDays=Math.max(1,(qEnd-qStart)/86400000);
   const elapsedDays=Math.max(0,(scanDate-qStart)/86400000);
   const ratio=Math.min(1,elapsedDays/totalDays);
   const base=Number.isFinite(baselineVal)?baselineVal:0;
   const exp=round1(base+ratio*(targetVal-base));
-  return {value:exp,pctOfTarget:targetVal?round1(100*exp/targetVal):null,ratio:round1(ratio*100),status:'in_quarter',label:'Kỳ vọng '+Math.round(ratio*100)+'% Q'+(quarter+1),reason:'Nội suy tuyến tính từ mốc nền theo tỷ lệ ngày đã trôi qua trong quý.'};
+  return {value:exp,pctOfTarget:targetVal?round1(100*exp/targetVal):null,ratio:round1(ratio*100),status:'in_quarter',label:'Tiến độ theo kế hoạch ('+Math.round(ratio*100)+'% Q'+(quarter+1)+')',reason:'Tính theo tỷ lệ thời gian đã triển khai trong quý so với kết quả ban đầu.'};
  }
 
  function computeKpiSystem(D,P,quarter,periodResult){
@@ -251,12 +251,12 @@
    const ratePct=denom?round1(100*actual/denom):NaN;
    const achievementPct=target?round1(100*actual/target):NaN;
    const gap=Math.max(0,round1(target-actual));
-   let paceStatus='baseline',paceLabel='Kỳ nền (Baseline)';
+   let paceStatus='baseline',paceLabel='Kết quả ban đầu';
    if(!isBaselineOnly&&expObj&&Number.isFinite(expObj.value)){
     if(actual>=target){paceStatus='achieved';paceLabel='Đạt KPI';}
-    else if(actual>=expObj.value*0.95){paceStatus='on_track';paceLabel='Đúng tiến độ kỳ vọng';}
-    else if(actual>=expObj.value*0.80){paceStatus='watch';paceLabel='Cần bám sát';}
-    else{paceStatus='behind';paceLabel='Chậm hơn kỳ vọng';}
+    else if(actual>=expObj.value*0.95){paceStatus='on_track';paceLabel='Đúng tiến độ';}
+    else if(actual>=expObj.value*0.80){paceStatus='watch';paceLabel='Cần theo dõi';}
+    else{paceStatus='behind';paceLabel='Chậm tiến độ';}
    }else if(actual>=target){paceStatus='achieved';paceLabel='Đạt KPI';}
    return {key,label,unit,baseline,actual,denom,ratePct,target,achievementPct,gap,delta,expected:expObj,paceStatus,paceLabel};
   };
@@ -264,14 +264,14 @@
   const exp3=computeExpectedProgress(base3,P.counts[0][q],q,scanDt);
   const exp5=computeExpectedProgress(base5,P.counts[1][q],q,scanDt);
   const exp10=computeExpectedProgress(base10,P.counts[2][q],q,scanDt);
-  const expYear=scanDt&&scanDt.getFullYear()>=2027?computeExpectedProgress(baseSov3,60,3,scanDt):{value:null,status:'baseline',label:'Kỳ nền (Baseline)',reason:'Mục tiêu cả năm 2027 — đang ở kỳ đo nền.'};
+  const expYear=scanDt&&scanDt.getFullYear()>=2027?computeExpectedProgress(baseSov3,60,3,scanDt):{value:null,status:'baseline',label:'Kết quả ban đầu',reason:'KPI cam kết cả năm 2027 — hiện đang ghi nhận kết quả ban đầu.'};
 
-  const top3=mkKpi('top3','Từ khóa Top 3','key',base3,c3,P.counts[0][q],total,periodResult.top3Delta,exp3);
-  const top5=mkKpi('top5','Từ khóa Top 5','key',base5,c5,P.counts[1][q],total,periodResult.top5Delta,exp5);
-  const top10=mkKpi('top10','Từ khóa Top 10','key',base10,c10,P.counts[2][q],total,periodResult.top10Delta,exp10);
-  const focus46=mkKpi('focus46','KPI thúc đẩy Top 3','key',f3,f3,46,46,null,{value:null,status:isBaselineOnly?'baseline':'annual',label:isBaselineOnly?'Kỳ nền (Baseline)':'Đích cả năm',reason:'Cam kết cả năm 2027 cho 46 từ khóa thương mại trọng điểm.'});
-  const sovTop3=mkKpi('sov3','Thị phần SOV Top 3 (theo SV)','đ%',baseSov3,sov3,60,100,periodResult.sov3Delta,expYear);
-  const sovTop10=mkKpi('sov10','Thị phần SOV Top 10 (theo SV)','đ%',periodResult.baseline?periodResult.baseline.sov10:sov10,sov10,90,100,periodResult.sov10Delta,expYear);
+  const top3=mkKpi('top3','Từ khóa Top 3','từ khóa',base3,c3,P.counts[0][q],total,periodResult.top3Delta,exp3);
+  const top5=mkKpi('top5','Từ khóa Top 5','từ khóa',base5,c5,P.counts[1][q],total,periodResult.top5Delta,exp5);
+  const top10=mkKpi('top10','Từ khóa Top 10','từ khóa',base10,c10,P.counts[2][q],total,periodResult.top10Delta,exp10);
+  const focus46=mkKpi('focus46','KPI thúc đẩy Top 3','từ khóa',f3,f3,46,46,null,{value:null,status:isBaselineOnly?'baseline':'annual',label:isBaselineOnly?'Kết quả ban đầu':'KPI cam kết năm',reason:'Cam kết cả năm 2027 cho 46 từ khóa thương mại trọng tâm.'});
+  const sovTop3=mkKpi('sov3','Thị phần tìm kiếm Top 3 (SOV)','điểm %',baseSov3,sov3,60,100,periodResult.sov3Delta,expYear);
+  const sovTop10=mkKpi('sov10','Thị phần tìm kiếm Top 10 (SOV)','điểm %',periodResult.baseline?periodResult.baseline.sov10:sov10,sov10,90,100,periodResult.sov10Delta,expYear);
 
   return {
    quarter:q,qLabel:'Q'+(q+1),scanDay:D.when||'',isBaselineOnly,measured:meas,total,
@@ -300,7 +300,7 @@
  function computeSovAndCompetitive(D,P,pdfSovData){
   const all=D.rank;
   const old205=all.filter(r=>r[3]!=='Mới 2027').map(r=>r[0]==='laptop doanh nghiệp'?r.map((v,i)=>i===4?0:v):r);
-  const methodDesc='SOV = ∑Search Volume từ khóa đạt Top N / ∑Search Volume tập từ khóa theo dõi. Đây là thị phần theo lượng tìm kiếm (Volume-weighted SOV), KHÔNG phải thị phần traffic thực tế.';
+  const methodDesc='Thị phần tìm kiếm (SOV) = Tổng Volume nhóm từ khóa đạt Top N / Tổng Volume toàn bộ tập từ khóa theo dõi. Đây là độ phủ theo lượng tìm kiếm, KHÔNG phải thị phần Organic Traffic hay doanh thu thực tế.';
 
   // Live 250-key competitor benchmark check (5-criteria compatibility gate)
   const siteMetrics=P.sites.map((name,i)=>{
@@ -316,13 +316,13 @@
   const benchmarkGate={
    canBenchmarkLive,
    criteria:[
-    {name:'Cùng tập từ khóa (250 key)',ok:canBenchmarkLive,detail:canBenchmarkLive?'250/250 khớp':'Đối thủ chưa đo trên bộ 250 key'},
+    {name:'Cùng bộ 250 từ khóa',ok:canBenchmarkLive,detail:canBenchmarkLive?'Khớp 250/250 từ khóa':'Đối thủ chưa đo trên bộ 250 từ khóa'},
     {name:'Cùng kỳ đo ('+(D.when||'—')+')',ok:canBenchmarkLive,detail:canBenchmarkLive?D.when:'Mốc tham chiếu cũ là 19/12/2026'},
     {name:'Cùng thiết bị (Desktop)',ok:true,detail:'Desktop'},
-    {name:'Cùng khu vực (Việt Nam)',ok:true,detail:'Google VN'},
-    {name:'Cùng công thức SOV theo SV',ok:true,detail:'∑SV Top N / ∑SV tập theo dõi'}
+    {name:'Cùng khu vực (Việt Nam)',ok:true,detail:'Google Việt Nam'},
+    {name:'Cùng cách tính SOV theo Volume',ok:true,detail:'Tổng Volume Top N / Tổng Volume theo dõi'}
    ],
-   warning:canBenchmarkLive?'':'Chưa có dữ liệu đối thủ trên bộ 250 từ khóa ngày '+(D.when||'31/12/2026')+'. Dữ liệu 19/12/2026 (205 từ khóa) là DỮ LIỆU THAM CHIẾU — không so sánh trực tiếp hoặc tính tăng trưởng với bộ 250 từ khóa.'
+   warning:canBenchmarkLive?'':'Chưa có dữ liệu đối thủ trên bộ 250 từ khóa ngày '+(D.when||'31/12/2026')+'. Số liệu ngày 19/12/2026 (205 từ khóa) là DỮ LIỆU THAM CHIẾU — không so sánh trực tiếp hoặc tính tăng trưởng với bộ 250 từ khóa.'
   };
 
   const refRows=(pdfSovData||[]).map(([name,t3,t5,t10],i)=>({
@@ -347,8 +347,8 @@
     isReferenceOnly:true,
     date:'19/12/2026',
     keywordCount:205,
-    statusBadge:'Dữ liệu tham chiếu · 19/12/2026 · 205 key',
-    note:'Nguồn: Trang 9 PDF Kế hoạch 2027 (205 từ khóa, khác tập từ khóa & kỳ đo so với bộ 250 từ khóa 31/12/2026). Không tính chênh lệch tăng trưởng giữa 2 bộ.',
+    statusBadge:'Dữ liệu tham chiếu · 19/12/2026 · Bộ 205 từ khóa',
+    note:'Nguồn: Trang 9 Kế hoạch SEO 2027 (205 từ khóa, khác danh sách từ khóa và kỳ đo so với bộ 250 từ khóa ngày 31/12/2026). Không tính chênh lệch tăng trưởng giữa hai bộ dữ liệu.',
     rows:refRows
    }
   };
@@ -376,7 +376,7 @@
   const kpiWithoutAio=noAppear.filter(x=>x.r[11]==='Top 3');
 
   const aioKeywords={
-   system:'AIO Keyword Visibility (Bộ 250 từ khóa)',
+   system:'Tỷ lệ xuất hiện trên AI Overviews (Bộ 250 từ khóa)',
    monthIndex:latestAioMonthIdx,monthLabel:'T0'+(latestAioMonthIdx+1),
    total:vals.length,measured:measuredList.length,unmeasured:unmeasuredCount,
    hasAio,noAio,
@@ -392,7 +392,7 @@
    kpiWithoutAioCount:kpiWithoutAio.length,
    hasHistory:periodResult.hasAioComparison,
    delta:periodResult.aioDelta,
-   scopeNote:'Đo trên 250 từ khóa Google Search (T0'+(latestAioMonthIdx+1)+'). Không so sánh với KPI GEO 60% Q2 (áp dụng riêng cho bộ 20 prompt). Mới có '+(periodResult.aioPeriods.length||1)+' kỳ đo nên chưa xác nhận tăng/giảm hiện diện.'
+   scopeNote:'Theo dõi trên bộ 250 từ khóa Google Search (T0'+(latestAioMonthIdx+1)+'). Tách riêng với KPI cam kết quý 2 của bộ 20 Prompt GEO. Mới có '+(periodResult.aioPeriods.length||1)+' kỳ đo nên chưa xác định biến động tăng hoặc giảm.'
   };
 
   // System 2: GEO Prompt Visibility (20 KPI Prompts + 10 Tracking Prompts, 3 platforms)
@@ -412,7 +412,7 @@
     appeared:appeared.length,notAppeared:notAppeared.length,
     mentions:mentions.length,citations:cites.length,
     appearRate:valsC.length?round1(100*appeared.length/valsC.length):NaN,
-    state:valsC.length===0?'Chưa đo':appeared.length===0?'Đã đo — Không xuất hiện':'Có xuất hiện'
+    state:valsC.length===0?'Chưa có dữ liệu':appeared.length===0?'Đã đo · Không xuất hiện':'Có xuất hiện'
    };
   };
   const faqDoneKpi=kpiPrompts.filter((r,i)=>(getFaqFn?getFaqFn(i,r[1]):r[1])==='Có').length;
@@ -423,11 +423,11 @@
   const totalMentions=chAio.mentions+chAiMode.mentions+chChatGpt.mentions;
 
   const geoPrompts={
-   system:'GEO Prompt Visibility (Bộ 20 Prompt KPI + 10 Theo dõi)',
+   system:'Tỷ lệ xuất hiện theo bộ Prompt GEO (20 Prompt KPI + 10 theo dõi)',
    totalPrompts:allPrompts.length,kpiPromptCount:kpiPrompts.length,
    hasData:hasPromptData,
    periodIndex:hasPromptData?lastPeriodIdx:null,
-   periodLabel:hasPromptData?'Tháng '+(1+Math.floor(lastPeriodIdx/2))+' đợt '+(1+lastPeriodIdx%2):'Chưa đo (chờ đợt đo nền đầu tiên)',
+   periodLabel:hasPromptData?'Tháng '+(1+Math.floor(lastPeriodIdx/2))+' đợt '+(1+lastPeriodIdx%2):'Chưa đến kỳ đo đầu tiên',
    channels:{aio:chAio,aiMode:chAiMode,chatGpt:chChatGpt},
    totalMeasuredTurns,totalPossibleTurns:60,totalMentions,totalCitations,
    faqDoneKpi,faqDoneAll,
@@ -481,9 +481,10 @@
    // Evidence-based 5-type classification (NEVER blind "Cannibalization"!)
    // Note: single-period scan has no URL alternation history yet
    let type='Wrong Ranking URL';
-   let typeLabel='Sai URL xếp hạng';
+   let typeLabel='Từ khóa lên sai URL';
    let secondaryTag='';
-   const evidenceParts=['Kỳ đo '+(D.when||'31/12/26')+' (1 mốc đơn): Google xếp hạng '+luPath+' thay vì URL mục tiêu '+tuPath+'.'];
+   let secondaryLabel='';
+   const evidenceParts=['Kỳ đo '+(D.when||'31/12/26')+' (mới có 1 kỳ): Google đang xếp hạng URL '+luPath+' thay vì URL đích '+tuPath+'.'];
 
    const isBlogVsCommercial=(lType==='Blog'&&tType!=='Blog')||(tType==='Blog'&&lType!=='Blog');
    const isParentChildOverlap=(tType==='Cate'&&lType==='Cate'&&(tuPath.startsWith(luPath)||luPath.startsWith(tuPath)||r[1].toLowerCase().includes('dell')));
@@ -492,40 +493,42 @@
     type='Suspected Cannibalization';
     typeLabel='Nghi ngờ Cannibalization';
     secondaryTag='Search Intent Mismatch';
-    evidenceParts.push('Lệch loại trang ('+lType+' đang xếp hạng thay cho '+tType+').');
-    if(inboundToTarget!==null)evidenceParts.push('URL đích hiện mới có '+inboundToTarget+' internal link từ blog.');
-    evidenceParts.push('Chưa đủ bằng chứng khẳng định Cannibalization (cần đối chiếu GSC & ≥2 kỳ đo URL).');
+    secondaryLabel='Nội dung chưa phù hợp Search Intent';
+    evidenceParts.push('Lệch loại trang ('+lType+' đang lên Top thay cho '+tType+').');
+    if(inboundToTarget!==null)evidenceParts.push('URL đích hiện mới nhận '+inboundToTarget+' Internal Link từ Content Blog.');
+    evidenceParts.push('Chưa đủ cơ sở kết luận Cannibalization (cần kiểm tra Google Search Console và theo dõi thêm ít nhất 1 kỳ đo).');
    }else if(isParentChildOverlap&&targetInLiveTree!==false){
     type='Suspected Cannibalization';
     typeLabel='Nghi ngờ Cannibalization';
-    evidenceParts.push('Hai danh mục cùng nhánh ('+luPath+' vs '+tuPath+') cạnh tranh truy vấn.');
-    evidenceParts.push('Mới ghi nhận trên 1 kỳ đo — chưa có bằng chứng đảo URL qua nhiều kỳ.');
+    evidenceParts.push('Hai danh mục cùng nhánh ('+luPath+' và '+tuPath+') cùng hướng đến nhóm truy vấn gần nhau.');
+    evidenceParts.push('Mới ghi nhận ở 1 kỳ đo — chưa có dữ liệu biến động URL lên Top qua nhiều kỳ.');
    }else if(lType==='Products'&&tType==='Cate'){
     type='Wrong Ranking URL';
-    typeLabel='Sai URL xếp hạng';
+    typeLabel='Từ khóa lên sai URL';
     secondaryTag='Search Intent Mismatch';
-    evidenceParts.push('Trang sản phẩm ('+luPath+') đang xếp hạng thay cho danh mục đích ('+tuPath+').');
+    secondaryLabel='Nội dung chưa phù hợp Search Intent';
+    evidenceParts.push('Trang sản phẩm ('+luPath+') đang lên Top thay cho danh mục đích ('+tuPath+').');
    }else{
     type='Wrong Ranking URL';
-    typeLabel='Sai URL xếp hạng';
-    evidenceParts.push('URL xếp hạng ('+lType+') khác URL mục tiêu ('+tType+'), cần rà soát mức độ phù hợp trang đích.');
+    typeLabel='Từ khóa lên sai URL';
+    evidenceParts.push('URL lên Top ('+lType+') khác với URL đích ('+tType+'), cần rà soát lại mức độ khớp Search Intent.');
    }
 
    // Safe, evidence-based action (NEVER suggest 301 redirect without proof!)
    let action='';
    let owner='Content / SEO';
    if(isBlogVsCommercial){
-    action='Kiểm tra GSC (Queries/Pages) cho 2 URL; gắn internal link anchor chính xác từ bài '+luPath+' trỏ về '+tuPath+' và tối ưu H1/nội dung thương mại trên URL đích (không redirect khi chưa đủ bằng chứng).';
+    action='Kiểm tra Google Search Console (Truy vấn và Trang) cho cả 2 URL; bổ sung Internal Link đúng anchor từ bài '+luPath+' về URL đích '+tuPath+' và tối ưu On-page SEO cho trang đích (chưa thực hiện redirect khi chưa đủ bằng chứng).';
    }else if(isParentChildOverlap){
-    action='Kiểm tra GSC phân tách truy vấn giữa '+luPath+' và '+tuPath+'; làm rõ H1, mô tả dòng đời và liên kết nội bộ từ danh mục cha sang danh mục con đích.';
+    action='Kiểm tra Google Search Console phân tách truy vấn giữa '+luPath+' và '+tuPath+'; làm rõ H1, nội dung theo dòng máy và bổ sung Internal Link từ danh mục cha sang danh mục con đích.';
    }else if(lType==='Products'&&tType==='Cate'){
-    action='Kiểm tra danh mục đích '+tuPath+' đã có đủ sản phẩm & index sạch chưa; tăng liên kết breadcrumb/internal link từ trang SP về danh mục đích.';
+    action='Kiểm tra danh mục đích '+tuPath+' đã có đủ sản phẩm và được index ổn định chưa; tăng liên kết breadcrumb và Internal Link từ trang sản phẩm về danh mục đích.';
     owner='Content, Dev';
    }else{
-    action='Đối chiếu GSC & ý định tìm kiếm thực tế của truy vấn trước khi quyết định tối ưu trang đích hoặc điều chỉnh Target URL trong bộ tracking.';
+    action='Đối chiếu Google Search Console và Search Intent thực tế của từ khóa trước khi tối ưu lại trang đích hoặc điều chỉnh URL đích trong bảng Tracking KPI.';
    }
 
-   const kpiImpact=isFocus?'Cao (KPI 46 Top 3)':r[2]==='Có'?'Trung bình (KPI Target)':'Thấp (Mở rộng)';
+   const kpiImpact=isFocus?'Cao (46 từ khóa KPI thúc đẩy)':r[2]==='Có'?'Trung bình (Từ khóa KPI)':'Thấp (Từ khóa mở rộng)';
    const impactRank=isFocus?0:r[2]==='Có'?1:2;
    const st=statusOverrides[keyOf(r[0])]||'Chưa xử lý';
 
@@ -534,7 +537,7 @@
     rankingUrl:rawLu,rankingPath:luPath,rankingType:lType,
     targetUrl:rawTu,targetPath:tuPath,targetType:tType,
     sv,rank:Number.isFinite(rk)?rk:999,rankLabel:Number.isFinite(rk)?'#'+rk:String(r[5]||'—'),
-    type,typeLabel,secondaryTag,kpiImpact,impactRank,
+    type,typeLabel,secondaryTag,secondaryLabel,kpiImpact,impactRank,
     evidence:evidenceParts.join(' '),
     recommendedAction:action,owner,status:st
    });
@@ -564,18 +567,18 @@
  const SCORING_MODEL={
   totalMax:100,
   weights:[
-   {key:'sv',label:'Search Volume',max:20,rule:'≥10K: 20đ · ≥3K: 16đ · ≥1K: 13đ · ≥300: 9đ · ≥100: 6đ · >0: 3đ (thiếu SV → null)'},
-   {key:'rank',label:'Ranking Opportunity',max:20,rule:'Top 4–5: 20đ · Top 6–10: 16đ · Top 11–20: 12đ · Top 1–3 chưa có AIO: 10đ · Top 21–30: 8đ · Ngoài 30: 5đ'},
-   {key:'kpi',label:'KPI Importance',max:25,rule:'46 KPI thúc đẩy Top 3: 25đ · KPI target=Có: 16đ · Không: 6đ (Chưa chốt → null)'},
-   {key:'intent',label:'Search Intent',max:15,rule:'Danh mục thương mại (Cate): 15đ · Sản phẩm (Products): 14đ · Blog so sánh/mua hàng: 11đ · Trang thông tin: 7đ'},
-   {key:'lp',label:'Landing Page Readiness',max:10,rule:'URL hợp lệ + Còn hàng: 10đ · Sai URL nhưng có trang: 6đ · Chưa có trang/URL lỗi: 3đ · Hết hàng: 2đ (thiếu Kho → null)'},
-   {key:'feasibility',label:'Implementation Feasibility',max:10,rule:'Top 4–10 trang sẵn sàng: 10đ · Top 1–3 bổ sung AIO: 8đ · Sửa URL/Top 11–30: 7đ · Cần tạo trang mới: 4đ · Phụ thuộc nhập hàng: 2đ'}
+   {key:'sv',label:'Search Volume',max:20,rule:'≥10.000: 20đ · ≥3.000: 16đ · ≥1.000: 13đ · ≥300: 9đ · ≥100: 6đ · >0: 3đ (thiếu Volume → đánh dấu thiếu dữ liệu)'},
+   {key:'rank',label:'Khả năng cải thiện thứ hạng',max:20,rule:'Top 4–5: 20đ · Top 6–10: 16đ · Top 11–20: 12đ · Top 1–3 chưa có AI Overviews: 10đ · Top 21–30: 8đ · Ngoài Top 30: 5đ'},
+   {key:'kpi',label:'Mức độ quan trọng KPI',max:25,rule:'46 từ khóa KPI thúc đẩy: 25đ · Từ khóa KPI: 16đ · Từ khóa phụ: 6đ (Chưa chốt → đánh dấu thiếu dữ liệu)'},
+   {key:'intent',label:'Search Intent',max:15,rule:'Danh mục thương mại: 15đ · Trang sản phẩm: 14đ · Content Blog so sánh: 11đ · Trang thông tin: 7đ'},
+   {key:'lp',label:'Tình trạng URL đích',max:10,rule:'URL hợp lệ + Còn hàng: 10đ · Lên sai URL nhưng có trang: 6đ · Chưa có URL đích: 3đ · Hết hàng: 2đ'},
+   {key:'feasibility',label:'Mức độ khả thi triển khai',max:10,rule:'Top 4–10 trang sẵn sàng: 10đ · Top 1–3 bổ sung AI Overviews: 8đ · Chỉnh URL / Top 11–30: 7đ · Cần tạo Landing Page mới: 4đ · Hết hàng: 2đ'}
   ],
   tiers:[
-   {id:'P0',min:80,max:100,label:'P0 · Ưu tiên tuyệt đối (80–100đ)'},
+   {id:'P0',min:80,max:100,label:'P0 · Cần xử lý ngay (80–100đ)'},
    {id:'P1',min:60,max:79,label:'P1 · Ưu tiên cao (60–79đ)'},
-   {id:'P2',min:40,max:59,label:'P2 · Cơ hội trung bình (40–59đ)'},
-   {id:'P3',min:0,max:39,label:'P3 · Theo dõi / Duy trì (<40đ)'}
+   {id:'P2',min:40,max:59,label:'P2 · Ưu tiên trung bình (40–59đ)'},
+   {id:'P3',min:0,max:39,label:'P3 · Theo dõi và duy trì (<40đ)'}
   ]
  };
 
@@ -603,29 +606,29 @@
 
    // 1. Search Volume (20)
    let svPts=null;
-   if(!hasSv){missing.push('Thiếu Search Volume');}
+   if(!hasSv){missing.push('Thiếu Volume');}
    else{
     svPts=sv>=10000?20:sv>=3000?16:sv>=1000?13:sv>=300?9:sv>=100?6:3;
-    if(sv>=10000)reasons.push('Search Volume lớn ('+sv.toLocaleString('vi-VN')+'/tháng)');
-    else if(sv>=1000)reasons.push('Search Volume khá ('+sv.toLocaleString('vi-VN')+'/tháng)');
+    if(sv>=10000)reasons.push('Volume lớn ('+sv.toLocaleString('vi-VN')+'/tháng)');
+    else if(sv>=1000)reasons.push('Volume khá ('+sv.toLocaleString('vi-VN')+'/tháng)');
    }
 
    // 2. Ranking Opportunity (20)
    let rkPts=null;
    if(!hasRk){missing.push('Chưa đo thứ hạng');}
-   else if(rk>=4&&rk<=5){rkPts=20;reasons.push('Đang Top 4–5 (#'+rk+'), sát ngưỡng vào Top 3');}
-   else if(rk>=6&&rk<=10){rkPts=16;reasons.push('Đang Top 6–10 (#'+rk+'), cần thúc đẩy lên Top 3');}
-   else if(rk>=11&&rk<=20){rkPts=12;reasons.push('Đang Trang 2 (#'+rk+'), tiềm năng bứt phá Trang 1');}
-   else if(rk>=21&&rk<=30){rkPts=8;reasons.push('Đang Trang 3 (#'+rk+')');}
-   else if(top3NoAio){rkPts=10;reasons.push('Đã Top 3 (#'+rk+') nhưng chưa hiện diện trong AIO');}
+   else if(rk>=4&&rk<=5){rkPts=20;reasons.push('Đang ở Top 4–5 (hạng '+rk+'), có tiềm năng đẩy lên Top 3');}
+   else if(rk>=6&&rk<=10){rkPts=16;reasons.push('Đang ở Top 6–10 (hạng '+rk+'), cần thúc đẩy thứ hạng');}
+   else if(rk>=11&&rk<=20){rkPts=12;reasons.push('Đang ở trang 2 (hạng '+rk+'), có dư địa kéo lên trang 1');}
+   else if(rk>=21&&rk<=30){rkPts=8;reasons.push('Đang ở trang 3 (hạng '+rk+')');}
+   else if(top3NoAio){rkPts=10;reasons.push('Đã đạt Top 3 (hạng '+rk+') nhưng chưa xuất hiện trong AI Overviews');}
    else if(goal(3,r[5])){rkPts=2;}
-   else{rkPts=5;if(isFocus)reasons.push('Chưa vào Top 30 — khoảng trống lớn cho nhóm KPI');}
+   else{rkPts=5;if(isFocus)reasons.push('Đang ngoài Top 30 — cần tập trung thúc đẩy nhóm KPI');}
 
    // 3. KPI Importance (25)
    let kpiPts=null;
-   if(isFocus){kpiPts=25;reasons.push('Thuộc nhóm 46 KPI thúc đẩy Top 3');}
-   else if(r[2]==='Có'){kpiPts=16;reasons.push('Nằm trong danh mục KPI target');}
-   else if(r[2]==='Chưa chốt'){missing.push('Chưa chốt KPI target');}
+   if(isFocus){kpiPts=25;reasons.push('Thuộc nhóm 46 từ khóa KPI thúc đẩy Top 3');}
+   else if(r[2]==='Có'){kpiPts=16;reasons.push('Thuộc danh sách từ khóa KPI');}
+   else if(r[2]==='Chưa chốt'){missing.push('Chưa chốt nhóm KPI');}
    else{kpiPts=6;}
 
    // 4. Search Intent (15) — derived from verified target type & stock/content class
@@ -633,23 +636,23 @@
    if(isInfo){intentPts=7;intentLabel='Thông tin';}
    else if(pType==='Cate'){intentPts=15;intentLabel='Danh mục thương mại';}
    else if(pType==='Products'){intentPts=14;intentLabel='Sản phẩm / Mua hàng';}
-   else{intentPts=11;intentLabel='Review / So sánh mua hàng';}
+   else{intentPts=11;intentLabel='Content Blog so sánh';}
 
    // 5. Landing Page Readiness (10)
    let lpPts=null;
-   if(!hasStockInfo){missing.push('Thiếu trạng thái kho/trang đích');}
-   else if(isNoPage){lpPts=3;reasons.push('Thiếu trang đích hợp lệ ('+(r[9]||'trống')+')');}
-   else if(isOos){lpPts=2;reasons.push('Sản phẩm đang Hết hàng — cản trở chuyển đổi');}
-   else if(cann){lpPts=6;reasons.push(cann.typeLabel+' ('+cann.rankingPath+' vs '+cann.targetPath+')');}
+   if(!hasStockInfo){missing.push('Thiếu trạng thái kho/URL đích');}
+   else if(isNoPage){lpPts=3;reasons.push('Chưa có URL đích hợp lệ ('+(r[9]||'trống')+')');}
+   else if(isOos){lpPts=2;reasons.push('Sản phẩm đang hết hàng — ảnh hưởng khả năng chuyển đổi');}
+   else if(cann){lpPts=6;reasons.push(cann.typeLabel+' ('+cann.rankingPath+' khác '+cann.targetPath+')');}
    else{lpPts=10;}
 
    // 6. Implementation Feasibility (10)
    let feasPts=null;
-   if(!hasRk||!hasStockInfo){if(hasRk&&!hasStockInfo)missing.push('Chưa đủ dữ liệu đánh giá độ khả thi kho');}
+   if(!hasRk||!hasStockInfo){if(hasRk&&!hasStockInfo)missing.push('Thiếu dữ liệu tồn kho');}
    else if(isOos){feasPts=2;}
    else if(isNoPage){feasPts=4;}
-   else if(rk>=4&&rk<=10&&!cann){feasPts=10;reasons.push('Khả thi cao: đã có trang đích sẵn sàng & tồn kho tốt');}
-   else if(top3NoAio){feasPts=8;reasons.push('Khả thi tốt: đã Top 3, có thể bổ sung FAQ/Entity cho AIO');}
+   else if(rk>=4&&rk<=10&&!cann){feasPts=10;reasons.push('Thuận lợi triển khai: URL đích đã sẵn sàng và còn hàng');}
+   else if(top3NoAio){feasPts=8;reasons.push('Có thể bổ sung FAQ và nội dung chuẩn GEO để tăng cơ hội xuất hiện AI Overviews');}
    else if(cann||(rk>=11&&rk<=30)){feasPts=7;}
    else if(goal(3,r[5])){feasPts=5;}
    else{feasPts=5;}
@@ -682,7 +685,7 @@
 
    scored.push({
     idx,keyword:r[0],cluster:r[1],cat:r[10],isFocus,
-    sv,hasSv,rank:rk,rankLabel:Number.isFinite(rkRaw)?'#'+rkRaw:(r[5]==='n/a'?'Ngoài 30':'Chưa đo'),
+    sv,hasSv,rank:rk,rankLabel:Number.isFinite(rkRaw)?'#'+rkRaw:(r[5]==='n/a'?'Ngoài Top 30':'Chưa đo'),
     targetUrl:r[9]||'',stock:stockStr,aio:aioV,intentLabel,
     score:earned,maxAvailable,incomplete,missingFields:missing,tier,isMaintenance,
     breakdown:{sv:svPts,rank:rkPts,kpi:kpiPts,intent:intentPts,lp:lpPts,feasibility:feasPts},
@@ -795,16 +798,16 @@
    let pScore=0;
    const reasons=[];
    const actions=[];
-   if(focusGap>0){pScore+=Math.min(30,focusGap*4);reasons.push('Còn '+focusGap+'/'+focusEntries.length+' key KPI thúc đẩy chưa Top 3');}
-   if(kpiGapSov>0){pScore+=Math.min(25,Math.round(kpiGapSov*0.45));if(kpiGapSov>=25)reasons.push('Khoảng cách SOV Top 3: -'+kpiGapSov.toLocaleString('vi-VN')+'đ% so với đích');}
+   if(focusGap>0){pScore+=Math.min(30,focusGap*4);reasons.push('Còn '+focusGap+'/'+focusEntries.length+' từ khóa KPI thúc đẩy chưa đạt Top 3');}
+   if(kpiGapSov>0){pScore+=Math.min(25,Math.round(kpiGapSov*0.45));if(kpiGapSov>=25)reasons.push('Chênh lệch SOV Top 3: còn '+kpiGapSov.toLocaleString('vi-VN')+' điểm % so với KPI cam kết');}
    if(svTot>=50000)pScore+=15;else if(svTot>=20000)pScore+=11;else if(svTot>=5000)pScore+=7;
-   if(urlIssues>0){pScore+=Math.min(12,urlIssues*4);reasons.push(urlIssues+' key sai URL/nghi ngờ Cannibal');actions.push('Chuẩn hóa URL đích & internal link cho '+urlIssues+' key lệch URL');}
-   if(missingLpCnt>0){pScore+=Math.min(10,missingLpCnt*3);reasons.push(missingLpCnt+' key thiếu landing page hợp lệ');actions.push('Tạo/chuẩn hóa URL đích cho '+missingLpCnt+' key thiếu trang');}
-   if(zeroHubs>0||redirPosts>0){pScore+=Math.min(8,(zeroHubs+redirPosts)*2);if(zeroHubs)actions.push('Bơm internal link vào '+zeroHubs+' Hub đang 0 link');if(redirPosts)actions.push('Sửa link 301 trong '+redirPosts+' bài');}
-   if(ilCoveragePct!==null&&ilCoveragePct<80){pScore+=6;reasons.push('Phủ internal link về Hub mới '+ilCoveragePct.toLocaleString('vi-VN')+'%');actions.push('Gắn link thân bài trỏ đúng Hub cụm');}
-   if(contentGap>0){pScore+=Math.min(10,contentGap*1.5);if(meta.id==='chinh-hang'){pScore+=22;reasons.push('Cụm chiến lược Chính hãng đang 0/'+targetPosts+' bài (ưu tiên Q1)');}actions.push('Bổ sung '+contentGap+' bài phủ intent còn thiếu');}
-   if(aioVisPct!==null&&aioHas>=5&&aioVisPct<35){pScore+=6;reasons.push('Hiện diện AIO cụm mới '+aioVisPct.toLocaleString('vi-VN')+'% ('+aioVis+'/'+aioHas+')');actions.push('Thêm khối FAQ & bảng so sánh trên Hub cụm cho AIO');}
-   if(!actions.length)actions.push('Duy trì thứ hạng Top 3 & theo dõi định kỳ');
+   if(urlIssues>0){pScore+=Math.min(12,urlIssues*4);reasons.push(urlIssues+' từ khóa lên sai URL / nghi ngờ Cannibalization');actions.push('Kiểm tra URL đích và bổ sung Internal Link cho '+urlIssues+' từ khóa lên sai URL');}
+   if(missingLpCnt>0){pScore+=Math.min(10,missingLpCnt*3);reasons.push(missingLpCnt+' từ khóa chưa có URL đích hợp lệ');actions.push('Tạo Landing Page hoặc chuẩn hóa URL đích cho '+missingLpCnt+' từ khóa');}
+   if(zeroHubs>0||redirPosts>0){pScore+=Math.min(8,(zeroHubs+redirPosts)*2);if(zeroHubs)actions.push('Bổ sung Internal Link về '+zeroHubs+' Pillar Page chưa có liên kết trỏ về');if(redirPosts)actions.push('Cập nhật liên kết 301 trong '+redirPosts+' bài Content Blog');}
+   if(ilCoveragePct!==null&&ilCoveragePct<80){pScore+=6;reasons.push('Tỷ lệ bài gắn Internal Link về trang đích mới đạt '+ilCoveragePct.toLocaleString('vi-VN')+'%');actions.push('Bổ sung Internal Link trong bài viết trỏ đúng URL đích của cụm');}
+   if(contentGap>0){pScore+=Math.min(10,contentGap*1.5);if(meta.id==='chinh-hang'){pScore+=22;reasons.push('Cụm Chính hãng đang có 0/'+targetPosts+' bài viết (ưu tiên Q1)');}actions.push('Bổ sung '+contentGap+' bài viết phủ thêm Search Intent còn thiếu');}
+   if(aioVisPct!==null&&aioHas>=5&&aioVisPct<35){pScore+=6;reasons.push('Tỷ lệ xuất hiện AI Overviews của cụm mới đạt '+aioVisPct.toLocaleString('vi-VN')+'% ('+aioVis+'/'+aioHas+')');actions.push('Bổ sung FAQ và bảng so sánh trên Pillar Page để tối ưu AI Overviews');}
+   if(!actions.length)actions.push('Duy trì thứ hạng Top 3 và theo dõi định kỳ');
 
    pScore=Math.min(100,Math.round(pScore));
    const priority=pScore>=65?'P0':pScore>=40?'P1':'P2';
@@ -858,14 +861,14 @@
    const dropSv=sum(drops.map(x=>x.sv));
    drops.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:drop:'+drops.length,kind:'auto',priority:'P0',level:'urgent',tag:'Tụt hạng',
-    title:drops.length+' từ khóa giảm ≥ 3 bậc ('+Math.round(dropSv/100)/10+'K SV)',
-    problem:drops.length+' từ khóa suy giảm từ 3 bậc trở lên giữa kỳ '+periodResult.latest.day+' và '+periodResult.prev.day+'.',
-    evidence:drops.slice(0,4).map(x=>x.kw+' ('+x.oldV+'→'+x.curV+')').join(', '),
-    kpiImpact:'Ảnh hưởng trực tiếp KPI Top 3 & SOV Top 3.',
-    nextAction:'Kiểm tra thay đổi Onpage, index và SERP đối thủ cho nhóm tụt hạng.',
-    detail:drops.slice(0,4).map(x=>x.kw+' ('+x.diff+')').join(', '),
-    jump:'drop3',affectedKeys:drops.map(x=>x.idx)
+    id:'eng:drop:'+drops.length,kind:'auto',priority:'P0',level:'urgent',tag:'Giảm hạng mạnh',
+    title:drops.length+' từ khóa giảm từ 3 bậc trở lên ('+(Math.round(dropSv/100)/10).toLocaleString('vi-VN')+'K Volume)',
+    problem:drops.length+' từ khóa giảm từ 3 bậc trở lên giữa kỳ '+periodResult.latest.day+' và '+periodResult.prev.day+'.',
+    evidence:drops.slice(0,4).map(x=>x.kw+' (hạng '+x.oldV+' → '+x.curV+')').join(', '),
+    kpiImpact:'Ảnh hưởng trực tiếp KPI Top 3 và Thị phần tìm kiếm Top 3.',
+    nextAction:'Kiểm tra thay đổi On-page SEO, tình trạng index và đối thủ trên SERP cho nhóm giảm hạng.',
+    detail:drops.slice(0,4).map(x=>x.kw+' ('+x.diff+' bậc)').join(', '),
+    jump:'drop3',cta:'Xem từ khóa',affectedKeys:drops.map(x=>x.idx)
    });
   }
 
@@ -873,14 +876,14 @@
   if(periodResult.hasComparison&&periodResult.droppedTop3>0){
    const list=periodResult.droppedTop3List;
    alerts.push({
-    id:'eng:drop3:'+list.length,kind:'auto',priority:'P0',level:'urgent',tag:'Rớt Top 3',
+    id:'eng:drop3:'+list.length,kind:'auto',priority:'P0',level:'urgent',tag:'Rớt khỏi Top 3',
     title:list.length+' từ khóa rớt khỏi Top 3 so với kỳ trước',
     problem:list.length+' từ khóa vừa rời khỏi Top 3 trong kỳ đo '+periodResult.latest.day+'.',
-    evidence:list.slice(0,4).map(x=>x.kw+' (#'+x.oldV+'→#'+x.curV+')').join(', '),
+    evidence:list.slice(0,4).map(x=>x.kw+' (hạng '+x.oldV+' → '+x.curV+')').join(', '),
     kpiImpact:'Giảm trực tiếp số từ khóa đạt KPI Top 3 ('+kpiSys.qLabel+').',
-    nextAction:'Rà soát nhanh URL đích, tồn kho và bài đối thủ vượt lên.',
+    nextAction:'Kiểm tra nhanh URL đích, tình trạng tồn kho và đối thủ vượt lên.',
     detail:list.slice(0,4).map(x=>x.kw).join(', '),
-    jump:'drop3',affectedKeys:list.map(x=>x.idx)
+    jump:'drop3',cta:'Xem từ khóa',affectedKeys:list.map(x=>x.idx)
    });
   }
 
@@ -889,14 +892,14 @@
    const conf=cannResult.byType.confirmed;
    conf.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:cann-conf:'+conf.length,kind:'auto',priority:'P0',level:'urgent',tag:'Cannibal xác nhận',
-    title:conf.length+' từ khóa xác nhận Cannibalization đa URL',
-    problem:'Phát hiện cạnh tranh nội bộ có bằng chứng giữa nhiều URL trên cùng truy vấn.',
-    evidence:conf.slice(0,3).map(x=>x.keyword+' ('+x.rankingPath+' ↔ '+x.targetPath+')').join(', '),
-    kpiImpact:'Phân tán tín hiệu xếp hạng của nhóm KPI.',
-    nextAction:'Hợp nhất intent hoặc điều chỉnh internal link/canonical theo bằng chứng GSC.',
+    id:'eng:cann-conf:'+conf.length,kind:'auto',priority:'P0',level:'urgent',tag:'Đã xác định Cannibalization',
+    title:conf.length+' từ khóa đã xác định Cannibalization',
+    problem:'Ghi nhận cạnh tranh nội bộ có bằng chứng giữa nhiều URL trên cùng truy vấn.',
+    evidence:conf.slice(0,3).map(x=>x.keyword+' ('+x.rankingPath+' và '+x.targetPath+')').join(', '),
+    kpiImpact:'Phân tán tín hiệu xếp hạng của nhóm từ khóa KPI.',
+    nextAction:'Hợp nhất Search Intent hoặc điều chỉnh Internal Link theo bằng chứng Google Search Console.',
     detail:conf.slice(0,3).map(x=>x.keyword).join(', '),
-    jump:'cannibal',affectedKeys:conf.map(x=>x.idx)
+    jump:'cannibal',cta:'Xem URL cần xử lý',affectedKeys:conf.map(x=>x.idx)
    });
   }
 
@@ -905,14 +908,14 @@
    const fList=cannResult.focusItems;
    fList.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:wrongurl:'+fList.length,kind:'auto',priority:'P0',level:'urgent',tag:'Sai URL',
-    title:fList.length+' key KPI sai URL / nghi ngờ Cannibal ('+(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K SV)',
-    problem:fList.length+' từ khóa trong nhóm 46 KPI đang xếp hạng bằng URL khác URL mục tiêu (Tổng bộ 250 key: '+cannResult.totalCount+' key có URL hợp lệ; 0 ca xác nhận Cannibalization do mới có 1 kỳ đo).',
-    evidence:fList.slice(0,4).map(x=>x.keyword+' ('+x.rankLabel+': '+x.rankingPath+' ≠ '+x.targetPath+')').join('; '),
-    kpiImpact:'Ảnh hưởng trực tiếp 46 KPI thúc đẩy Top 3 & SOV Top 3 ('+cannResult.focusSv.toLocaleString('vi-VN')+' SV/tháng).',
-    nextAction:'Kiểm tra GSC phân tách truy vấn, bơm internal link từ URL đang rank về URL mục tiêu và chuẩn hóa intent trang đích (không redirect khi chưa đủ bằng chứng).',
-    detail:fList.slice(0,3).map(x=>x.keyword+' ('+x.rankLabel+')').join(', ')+' · 0 xác nhận Cannibal (1 kỳ đo)',
-    jump:'cannibal',affectedKeys:fList.map(x=>x.idx)
+    id:'eng:wrongurl:'+fList.length,kind:'auto',priority:'P0',level:'urgent',tag:'Lên sai URL',
+    title:fList.length+' từ khóa KPI đang lên sai URL đích ('+(Math.round(cannResult.focusSv/100)/10).toLocaleString('vi-VN')+'K Volume)',
+    problem:fList.length+' từ khóa trong nhóm 46 KPI thúc đẩy đang lên Top bằng URL khác URL đích (toàn bộ 250 từ khóa có '+cannResult.totalCount+' trường hợp URL hợp lệ; chưa có trường hợp nào đủ bằng chứng kết luận Cannibalization do mới có 1 kỳ đo).',
+    evidence:fList.slice(0,4).map(x=>x.keyword+' ('+x.rankLabel+': '+x.rankingPath+' khác '+x.targetPath+')').join('; '),
+    kpiImpact:'Ảnh hưởng trực tiếp nhóm 46 từ khóa KPI thúc đẩy Top 3 và Thị phần tìm kiếm Top 3 ('+cannResult.focusSv.toLocaleString('vi-VN')+' Volume/tháng).',
+    nextAction:'Kiểm tra Google Search Console cho từng cặp URL, bổ sung Internal Link từ URL lên Top về URL đích và tối ưu lại nội dung trang đích (không redirect khi chưa đủ bằng chứng).',
+    detail:fList.slice(0,3).map(x=>x.keyword+' ('+x.rankLabel+')').join(', ')+' · Mới 1 kỳ đo, chưa xác định Cannibalization',
+    jump:'cannibal',cta:'Xem URL cần xử lý',affectedKeys:fList.map(x=>x.idx)
    });
   }
 
@@ -924,14 +927,14 @@
    const missSv=sum(missingLp.map(x=>x.sv));
    missingLp.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:missinglp:'+missingLp.length,kind:'auto',priority:'P0',level:'urgent',tag:'Thiếu / Lỗi URL đích',
-    title:missingLp.length+' từ khóa chưa có Landing Page hoặc URL đích lỗi',
-    problem:missingLp.length+' từ khóa thiếu URL đích hợp lệ ('+blankCnt+' ô trống, '+invalidCnt+' URL ghi "n/a" hoặc chứa ghi chú chưa tạo trang).',
+    id:'eng:missinglp:'+missingLp.length,kind:'auto',priority:'P0',level:'urgent',tag:'Thiếu URL đích',
+    title:missingLp.length+' từ khóa chưa có URL đích hoặc URL không hợp lệ',
+    problem:missingLp.length+' từ khóa chưa có URL đích chuẩn để theo dõi Ranking ('+blankCnt+' ô trống, '+invalidCnt+' ô ghi "n/a" hoặc kèm ghi chú chưa tạo trang).',
     evidence:missingLp.slice(0,4).map(x=>x.keyword+' ['+(x.targetUrl||'trống')+']').join(', '),
-    kpiImpact:'Không thể theo dõi chuẩn trang đích & ảnh hưởng '+missSv.toLocaleString('vi-VN')+' SV/tháng.',
-    nextAction:'Rà soát bộ 11 từ khóa: tạo trang đích hoặc cập nhật đúng URL danh mục trên Google Sheet.',
-    detail:blankCnt+' trống · '+invalidCnt+' sai định dạng ('+missingLp.slice(0,3).map(x=>x.keyword).join(', ')+')',
-    jump:'missing_lp',affectedKeys:missingLp.map(x=>x.idx)
+    kpiImpact:'Chưa theo dõi đúng Landing Page mục tiêu, liên quan '+missSv.toLocaleString('vi-VN')+' Volume/tháng.',
+    nextAction:'Rà soát 11 từ khóa: tạo Landing Page mới hoặc cập nhật đúng URL đích trên Google Sheet Tracking KPI.',
+    detail:blankCnt+' ô trống · '+invalidCnt+' sai định dạng ('+missingLp.slice(0,3).map(x=>x.keyword).join(', ')+')',
+    jump:'missing_lp',cta:'Kiểm tra URL',affectedKeys:missingLp.map(x=>x.idx)
    });
   }
 
@@ -943,14 +946,14 @@
    const svDedup=sum(dedupBigMiss.map(x=>x.sv));
    dedupBigMiss.forEach(x=>claimedKeyIdx.add(x.idx));
    alerts.push({
-    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI ≥10K ngoài Top 3',
-    title:dedupBigMiss.length+' key KPI ≥10K SV ngoài Top 3 ('+(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K SV'+(overlapBig?' · +'+overlapBig+' đã tính ở Sai URL':'')+')',
-    problem:dedupBigMiss.length+' từ khóa KPI thương mại lớn đang đúng URL nhưng chưa vào Top 3'+(overlapBig?' (đã loại trừ '+overlapBig+' key trùng với cảnh báo Sai URL để không đếm lặp)':'')+'.',
-    evidence:dedupBigMiss.map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài 30':'#'+x.r[5])+', '+x.sv.toLocaleString('vi-VN')+' SV)').join(', '),
-    kpiImpact:'Chiếm '+(Math.round(1000*svDedup/Math.max(1,kpiSys.raw.vAll))/10)+'% tổng SV bộ 250 key — quyết định lớn tới SOV Top 3.',
-    nextAction:'Ưu tiên tối ưu Hub đích, internal link từ bài vệ tinh và nội dung so sánh theo Action Plan Q1.',
-    detail:dedupBigMiss.map(x=>x.r[0]+' (#'+x.r[5]+')').join(', ')+(overlapBig?' · không đếm lặp '+overlapBig+' key Sai URL':''),
-    jump:'big_kpi_miss',affectedKeys:dedupBigMiss.map(x=>x.idx)
+    id:'eng:bigkpi:'+dedupBigMiss.length,kind:'auto',priority:'P1',level:'warn',tag:'KPI Volume lớn',
+    title:dedupBigMiss.length+' từ khóa KPI có Volume ≥10.000/tháng chưa đạt Top 3 ('+(Math.round(svDedup/100)/10).toLocaleString('vi-VN')+'K Volume)',
+    problem:dedupBigMiss.length+' từ khóa thương mại trọng tâm đang lên đúng URL đích nhưng chưa đạt Top 3'+(overlapBig?' (đã tách riêng '+overlapBig+' từ khóa trùng ở mục Lên sai URL để không đếm lặp)':'')+'.',
+    evidence:dedupBigMiss.map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+x.r[5])+', '+x.sv.toLocaleString('vi-VN')+' Volume)').join(', '),
+    kpiImpact:'Chiếm '+(Math.round(1000*svDedup/Math.max(1,kpiSys.raw.vAll))/10)+'% tổng Volume bộ 250 từ khóa — tác động lớn đến Thị phần tìm kiếm Top 3.',
+    nextAction:'Ưu tiên tối ưu On-page SEO cho Pillar Page đích, bổ sung Internal Link từ bài vệ tinh và triển khai Content theo Plan SEO tháng 1.',
+    detail:dedupBigMiss.map(x=>x.r[0]+' (hạng '+x.r[5]+')').join(', ')+(overlapBig?' · đã tách '+overlapBig+' từ khóa ở mục Sai URL':''),
+    jump:'big_kpi_miss',cta:'Xem từ khóa',affectedKeys:dedupBigMiss.map(x=>x.idx)
    });
   }
 
@@ -960,13 +963,13 @@
    const oosSv=sum(oos.map(x=>x.sv));
    alerts.push({
     id:'eng:stock:'+oos.length,kind:'auto',priority:'P1',level:'warn',tag:'Tồn kho SP',
-    title:oos.length+' từ khóa sản phẩm đang Hết hàng ('+oosSv.toLocaleString('vi-VN')+' SV)',
-    problem:oos.length+' từ khóa sản phẩm có trạng thái Hết hàng, làm giảm tỷ lệ chuyển đổi và độ phù hợp trang đích.',
-    evidence:oos.slice(0,4).map(x=>x.r[0]+' (#'+(x.r[5]||'—')+')').join(', '),
-    kpiImpact:'Ảnh hưởng nhóm từ khóa Products và hiệu quả giữ hạng danh mục Dell/ThinkPad.',
-    nextAction:'Phối hợp Kho cập nhật hàng có sẵn hoặc điều hướng gợi ý model thay thế trên trang SP.',
+    title:oos.length+' từ khóa sản phẩm đang hết hàng ('+oosSv.toLocaleString('vi-VN')+' Volume)',
+    problem:oos.length+' từ khóa sản phẩm ghi nhận tình trạng hết hàng, ảnh hưởng trải nghiệm mua hàng và độ ổn định thứ hạng trang sản phẩm.',
+    evidence:oos.slice(0,4).map(x=>x.r[0]+' ('+(x.r[5]==='n/a'?'Ngoài Top 30':'hạng '+(x.r[5]||'—'))+')').join(', '),
+    kpiImpact:'Ảnh hưởng trực tiếp nhóm từ khóa trang sản phẩm Dell và ThinkPad.',
+    nextAction:'Phối hợp bộ phận Kho cập nhật tình trạng hàng hoặc gợi ý mẫu máy thay thế ngay trên trang sản phẩm.',
     detail:oos.slice(0,4).map(x=>x.r[0]).join(', '),
-    jump:'stock_issue',affectedKeys:oos.map(x=>x.idx)
+    jump:'stock_issue',cta:'Xem từ khóa',affectedKeys:oos.map(x=>x.idx)
    });
   }
 
@@ -976,27 +979,27 @@
    const critCl=(contentData.clusters||[]).filter(c=>c.status==='critical');
    if(critCl.length){
     alerts.push({
-     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Content Gap',
-     title:critCl.length+' cụm chủ đề thiếu độ phủ nội dung nghiêm trọng',
-     problem:critCl.length+' cụm chiến lược chưa đạt độ phủ nội dung hỗ trợ Hub mục tiêu.',
+     id:'eng:cgap:'+critCl.length,kind:'auto',priority:'P1',level:'warn',tag:'Nội dung cần bổ sung',
+     title:critCl.length+' cụm chủ đề cần ưu tiên bổ sung Content',
+     problem:critCl.length+' Topic Cluster chiến lược có độ phủ Content Blog còn thấp so với kế hoạch hỗ trợ URL đích.',
      evidence:critCl.map(c=>c.short+' ('+c.livePosts+'/'+c.targetPosts+' bài)').join(', '),
-     kpiImpact:'Thiếu bài vệ tinh nuôi sức mạnh cho Hub Chính hãng, Dell Pro 2026 & Precision.',
-     nextAction:'Triển khai theo danh sách bài gợi ý ưu tiên P0 trong trang Content & Link.',
-     detail:critCl.map(c=>c.short+' '+c.livePosts+'/'+c.targetPosts).join(', '),
-     href:'#content-actions',affectedKeys:[]
+     kpiImpact:'Thiếu bài vệ tinh truyền sức mạnh Internal Link về các trang đích Chính hãng, Dell Pro 2026 và Precision.',
+     nextAction:'Triển khai viết bài theo danh sách đề xuất ưu tiên trong mục Content & Link.',
+     detail:critCl.map(c=>c.short+' '+c.livePosts+'/'+c.targetPosts+' bài').join(', '),
+     href:'#content-actions',cta:'Xem Topic Cluster',affectedKeys:[]
     });
    }
    const ilIssuesCount=(cs.redirectLinks||0)+(cs.postsMissingHub||0)+(cs.brokenLinks||0);
    if(ilIssuesCount>0){
     alerts.push({
      id:'eng:ilink:'+ilIssuesCount,kind:'auto',priority:'P1',level:'warn',tag:'Internal Link',
-     title:cs.postsMissingHub+' bài thiếu link Hub · '+cs.redirectLinks+' link 301',
-     problem:'Phát hiện bài viết chưa trỏ liên kết nội bộ về Hub cụm và link chuyển hướng 301 trong thân bài.',
-     evidence:'Crawl 190 bài live: '+cs.postsMissingHub+' bài thiếu Hub, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
-     kpiImpact:'Giảm hiệu quả truyền sức mạnh nội bộ về các Hub thương mại KPI.',
-     nextAction:'Mở bảng Action Content & Link để sửa 7 link 301 và bổ sung link Hub thủ công.',
-     detail:cs.postsMissingHub+' thiếu Hub · '+cs.redirectLinks+' link 301 · 0 link 404',
-     href:'#content-actions',affectedKeys:[]
+     title:cs.postsMissingHub+' bài chưa gắn Internal Link về URL đích · '+cs.redirectLinks+' link 301',
+     problem:'Một số bài Content Blog chưa trỏ Internal Link về Pillar Page của cụm và còn liên kết chuyển hướng 301 trong thân bài.',
+     evidence:'Quét 190 bài viết trên website: '+cs.postsMissingHub+' bài thiếu link về trang đích, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
+     kpiImpact:'Giảm hiệu quả phân bổ sức mạnh nội bộ về các danh mục KPI.',
+     nextAction:'Kiểm tra mục Hạng mục cần xử lý trong trang Content & Link để sửa 7 link 301 và bổ sung Internal Link thủ công.',
+     detail:cs.postsMissingHub+' bài thiếu link trang đích · '+cs.redirectLinks+' link 301 · 0 link 404',
+     href:'#content-actions',cta:'Xem Internal Link',affectedKeys:[]
     });
    }
   }
@@ -1004,14 +1007,14 @@
   // 9. AIO Visibility Decline (fires ONLY when >=2 AIO periods confirm actual drop!)
   if(periodResult.hasAioComparison&&periodResult.aioDelta<=-3){
    alerts.push({
-    id:'eng:aiodrop',kind:'auto',priority:'P1',level:'warn',tag:'Suy giảm AIO',
-    title:'Hiện diện Google AI Overviews giảm '+Math.abs(periodResult.aioDelta)+'đ% so với tháng trước',
-    problem:'Tỷ lệ LAPTOPS.VN xuất hiện trong AIO trên bộ 250 từ khóa giảm '+Math.abs(periodResult.aioDelta)+' điểm %.',
-    evidence:'So sánh 2 kỳ AIO liên tiếp trên cùng tập 250 từ khóa.',
-    kpiImpact:'Ảnh hưởng độ phủ thương hiệu và lượt trích dẫn trên AI Search.',
-    nextAction:'Rà soát nhóm từ khóa mất trích dẫn để cập nhật bảng cấu hình, giá & FAQ.',
-    detail:'Giảm '+Math.abs(periodResult.aioDelta)+'đ% so với tháng trước',
-    href:'#aioKeys',affectedKeys:[]
+    id:'eng:aiodrop',kind:'auto',priority:'P1',level:'warn',tag:'Giảm AI Overviews',
+    title:'Tỷ lệ xuất hiện AI Overviews giảm '+Math.abs(periodResult.aioDelta).toLocaleString('vi-VN')+' điểm % so với tháng trước',
+    problem:'Tỷ lệ LAPTOPS.VN xuất hiện trong AI Overviews trên bộ 250 từ khóa giảm '+Math.abs(periodResult.aioDelta).toLocaleString('vi-VN')+' điểm %.',
+    evidence:'Đối chiếu 2 kỳ đo AI Overviews liên tiếp trên cùng bộ 250 từ khóa.',
+    kpiImpact:'Ảnh hưởng độ phủ thương hiệu và lượt trích dẫn website trên AI Search.',
+    nextAction:'Kiểm tra nhóm từ khóa không còn được trích dẫn để cập nhật bảng cấu hình, giá bán và mục FAQ.',
+    detail:'Giảm '+Math.abs(periodResult.aioDelta).toLocaleString('vi-VN')+' điểm % so với tháng trước',
+    href:'#aioKeys',cta:'Xem AI Overviews',affectedKeys:[]
    });
   }
 
@@ -1031,14 +1034,14 @@
    alerts.push({
     id:'eng:tasks:'+overdue.length+':'+dueSoon.length,kind:'auto',
     priority:isOver?'P0':'P2',level:isOver?'urgent':'info',
-    tag:isOver?'Quá hạn Action':'Hạn Action ≤14 ngày',
-    title:isOver?overdue.length+' việc KPI SEO đã quá hạn':dueSoon.length+' việc KPI SEO đến hạn trong 14 ngày tới',
-    problem:(isOver?overdue.length+' đầu việc Action Plan chưa hoàn thành quá deadline. ':dueSoon.length+' đầu việc đầu Q1 sắp tới hạn nghiệm thu. ')+'Lưu ý: hoàn thành đầu việc là tiến độ triển khai, khác với kết quả KPI thứ hạng.',
+    tag:isOver?'Quá hạn Action Plan':'Sắp đến hạn (≤14 ngày)',
+    title:isOver?overdue.length+' hạng mục Action Plan đã quá hạn':dueSoon.length+' hạng mục Action Plan đến hạn trong 14 ngày tới',
+    problem:(isOver?overdue.length+' hạng mục trong Action Plan chưa hoàn thành quá Timeline. ':dueSoon.length+' hạng mục đầu Q1 sắp đến hạn nghiệm thu. ')+'Lưu ý: tiến độ hoàn thành công việc tách biệt với kết quả KPI thứ hạng.',
     evidence:list.slice(0,3).map(r=>'#'+r[0]+' '+r[2].slice(0,44)+' (hạn '+r[5]+')').join(' · '),
-    kpiImpact:'Tác động trực tiếp lộ trình triển khai Q1/2027 (ThinkPad, Nhận diện chính hãng, GEO đo nền).',
-    nextAction:'Bám sát PIC thực hiện đúng hạn trong Plan SEO T01 & Action Plan.',
+    kpiImpact:'Ảnh hưởng tiến độ triển khai Q1/2027 (ThinkPad, Nhận diện chính hãng và đo nền GEO).',
+    nextAction:'Rà soát PIC thực hiện đúng Timeline trong Plan SEO tháng 1 và Action Plan.',
     detail:list.slice(0,2).map(r=>r[2].slice(0,42)+' ('+r[5]+')').join(' · '),
-    jump:'plan_soon',affectedKeys:[]
+    jump:'plan_soon',cta:isOver?'Xem hạng mục quá hạn':'Mở Action Plan',affectedKeys:[]
    });
   }
 
@@ -1080,24 +1083,24 @@
    const kws=[];
 
    if(tl.includes('x1 carbon')){
-    kpiTarget='KPI 46 Top 3 · ThinkPad X1 (12,1K SV)';seoIssue='Sai URL / Nghi ngờ Cannibalization (Blog vs Hub)';prio='P0';
+    kpiTarget='KPI thúc đẩy Top 3 · ThinkPad X1 (12,1K Volume)';seoIssue='Từ khóa lên sai URL / Nghi ngờ Cannibalization (Blog so với URL đích)';prio='P0';
     urls.push('/lenovo-thinkpad-x1-carbon/');kws.push('thinkpad x1 carbon');
    }else if(tl.includes('/thinkpad/')){
-    kpiTarget='KPI 46 Top 3 · ThinkPad tổng (38,1K SV)';seoIssue='KPI ≥10K SV ngoài Top 3 (thinkpad #24) & Hub đích';prio='P0';
+    kpiTarget='KPI thúc đẩy Top 3 · ThinkPad tổng (38,1K Volume)';seoIssue='Từ khóa KPI Volume lớn chưa đạt Top 3 (thinkpad #24) và tối ưu URL đích';prio='P0';
     urls.push('/thinkpad/');kws.push('thinkpad','thinkpad cũ');
    }else if(tl.includes('latitude')){
-    kpiTarget='KPI 46 Top 3 · Dell Latitude (90% SOV)';seoIssue='Giữ vững & mở rộng cụm Latitude + Dell Pro';prio='P1';
+    kpiTarget='KPI thúc đẩy Top 3 · Dell Latitude (90% SOV)';seoIssue='Duy trì và mở rộng Topic Cluster Latitude và Dell Pro';prio='P1';
     urls.push('/dell-latitude/');kws.push('dell latitude');
    }else if(tl.includes('dell pro')||tl.includes('xps 2026')){
-    kpiTarget='KPI 46 Top 3 · Dell 2026 & XPS';seoIssue='Sai URL (dell xps 13/14 2026) & Content Gap Dell Pro';prio='P0';
+    kpiTarget='KPI thúc đẩy Top 3 · Dell 2026 & XPS';seoIssue='Từ khóa lên sai URL (dell xps 13/14 2026) và bổ sung Content Dell Pro';prio='P0';
     urls.push('/dell-pro/','/dell-xps-13/','/dell-xps-14/');kws.push('dell xps 13 2026','dell pro precision 5');
    }else if(tl.includes('geo')||tl.includes('prompt')||tl.includes('faq')){
-    kpiTarget='GEO Prompt Visibility (20 KPI prompt · 8 FAQ Q1)';seoIssue='Chưa có dữ liệu nền GEO 3 nền tảng & 0/20 FAQ';prio='P0';
+    kpiTarget='KPI GEO theo bộ 20 Prompt (8 FAQ quý 1)';seoIssue='Chưa đo nền 3 nền tảng AI và chưa gắn đủ FAQ trên URL đích';prio='P0';
    }else if(tl.includes('chinh hang')||tl.includes('chính hãng')||tl.includes('xach tay')||tl.includes('xách tay')){
-    kpiTarget='Nhận diện Chính hãng (Entity & Hub /laptop-chinh-hang/)';seoIssue='Content Gap 0/8 bài & Entity thương hiệu';prio='P0';
+    kpiTarget='Nhận diện Chính hãng (Entity & URL /laptop-chinh-hang/)';seoIssue='Cần bổ sung Content (0/8 bài) và chuẩn hóa Entity thương hiệu';prio='P0';
     urls.push('/laptop-chinh-hang/');kws.push('laptop chính hãng');
    }else if(tl.includes('schema')||tl.includes('merchant')){
-    kpiTarget='Technical SEO & Rich Results';seoIssue='Chuẩn hóa Schema danh mục / Merchant Center';prio='P1';
+    kpiTarget='Audit Technical SEO & Rich Results';seoIssue='Chuẩn hóa Schema danh mục và Google Merchant Center';prio='P1';
    }
 
    const item={
@@ -1116,7 +1119,7 @@
   return {
    items:linked,byId,total,done,inProg,
    doneTaskPct:total?round1(100*done/total):0,
-   separationNote:'Hoàn thành công việc (% Done Task) phản ánh tiến độ thực thi, KHÔNG đồng nghĩa đã đạt KPI thứ hạng — cần đối chiếu kỳ đo sau triển khai.'
+   separationNote:'Hoàn thành công việc phản ánh tiến độ triển khai, không đồng nghĩa với đạt KPI thứ hạng — hiệu quả SEO cần đối chiếu tại kỳ đo Ranking sau triển khai.'
   };
  }
 
@@ -1133,17 +1136,17 @@
 
   return {
    kpiStatus:kpiSys.isBaselineOnly
-    ?'Kỳ nền '+kpiSys.scanDay+': đạt '+kpiSys.top3.actual+'/250 Top 3 (tỷ lệ '+kpiSys.top3.ratePct+'%; hoàn thành '+kpiSys.top3.achievementPct+'% KPI '+qL+' · '+kpiSys.top3.target+' key).'
-    :'Thực tế '+kpiSys.top3.actual+'/250 Top 3 ('+kpiSys.top3.achievementPct+'% KPI '+qL+'; '+kpiSys.top3.paceLabel+').',
-   kpiGap:'Khoảng cách '+qL+': '+kpiSys.top3.gap+' key Top 3 · KPI 46 thiếu '+kpiSys.focus46.gap+' key · SOV Top 3 (theo SV) '+kpiSys.sovTop3.actual+'% (cách đích năm '+kpiSys.sovTop3.gap+'đ%).',
-   topOpportunity:p0p1Cnt+' cơ hội ưu tiên P0/P1 ('+(Math.round(p0p1Sv/100)/10).toLocaleString('vi-VN')+'K SV) — dẫn đầu: '+(topOpp?topOpp.keyword+' ('+topOpp.score+'đ, '+topOpp.rankLabel+')':'—')+'.',
-   topRisk:topRisk?topRisk.title+' — '+topRisk.kpiImpact:'Không có rủi ro P0 nào được ghi nhận.',
+    ?'Kết quả ban đầu '+kpiSys.scanDay+': đạt '+kpiSys.top3.actual+'/250 từ khóa Top 3 (tỷ lệ '+kpiSys.top3.ratePct+'%; đạt '+kpiSys.top3.achievementPct+'% KPI '+qL+' · mục tiêu '+kpiSys.top3.target+' từ khóa).'
+    :'Kết quả hiện tại: '+kpiSys.top3.actual+'/250 từ khóa Top 3 ('+kpiSys.top3.achievementPct+'% KPI '+qL+'; '+kpiSys.top3.paceLabel+').',
+   kpiGap:'Chênh lệch so với KPI '+qL+': còn '+kpiSys.top3.gap+' từ khóa Top 3 · KPI thúc đẩy còn '+kpiSys.focus46.gap+' từ khóa · Thị phần tìm kiếm Top 3 đạt '+kpiSys.sovTop3.actual+'% (còn '+kpiSys.sovTop3.gap+' điểm % so với mục tiêu năm).',
+   topOpportunity:p0p1Cnt+' từ khóa ưu tiên P0–P1 ('+(Math.round(p0p1Sv/100)/10).toLocaleString('vi-VN')+'K Volume) — nổi bật: '+(topOpp?topOpp.keyword+' ('+topOpp.score+'đ, '+topOpp.rankLabel+')':'—')+'.',
+   topRisk:topRisk?topRisk.title+' — '+topRisk.kpiImpact:'Chưa ghi nhận rủi ro mức ưu tiên cao.',
    priorityCluster:topCl?topCl.short+' ('+topCl.priority+', '+topCl.priorityScore+'đ): '+topCl.reasons.slice(0,2).join('; ')+'.':'—',
-   nextAction:topRisk?topRisk.nextAction:'Triển khai đầu việc đầu Q1 ('+actionLink.done+'/'+actionLink.total+' Done Task).',
+   nextAction:topRisk?topRisk.nextAction:'Triển khai các hạng mục đầu Q1 ('+actionLink.done+'/'+actionLink.total+' hoàn thành).',
    verdictTokens:[
-    {label:'Kỳ nền '+kpiSys.scanDay,strong:kpiSys.top3.achievementPct+'% KPI '+qL+' (thiếu '+kpiSys.top3.gap+' key)',jump:null},
-    {label:'Cơ hội P0/P1',strong:p0p1Cnt+' key ('+(Math.round(p0p1Sv/100)/10).toLocaleString('vi-VN')+'K SV)',jump:'opp_p01'},
-    {label:'Cụm #1',strong:topCl?topCl.short+' ('+topCl.priority+')':'—',jump:null}
+    {label:'Kết quả ban đầu '+kpiSys.scanDay,strong:kpiSys.top3.achievementPct+'% KPI '+qL+' (còn '+kpiSys.top3.gap+' từ khóa)',jump:null},
+    {label:'Cơ hội ưu tiên P0–P1',strong:p0p1Cnt+' từ khóa ('+(Math.round(p0p1Sv/100)/10).toLocaleString('vi-VN')+'K Volume)',jump:'opp_p01'},
+    {label:'Topic Cluster #1',strong:topCl?topCl.short+' ('+topCl.priority+')':'—',jump:null}
    ]
   };
  }
@@ -1158,27 +1161,27 @@
   // 1. Duplicate keywords
   const seen=new Set(),dups=[];
   D.rank.forEach(r=>{const k=keyOf(r[0]);if(seen.has(k))dups.push(r[0]);else seen.add(k);});
-  add('dup_kw','Từ khóa trùng lặp',dups.length?'error':'ok',dups.length?dups.length+' từ khóa trùng':'0 trùng lặp / '+D.rank.length+' key',dups.join(', '));
+  add('dup_kw','Từ khóa trùng lặp',dups.length?'error':'ok',dups.length?dups.length+' từ khóa trùng':'0 trùng lặp trên '+D.rank.length+' từ khóa',dups.join(', '));
 
   // 2. Invalid / Missing target URLs
   const blankUrl=D.rank.filter(r=>!String(r[9]||'').trim());
   const badUrl=D.rank.filter(r=>String(r[9]||'').trim()&&!isValidTargetUrl(r[9]));
   const urlErrTotal=blankUrl.length+badUrl.length;
-  add('url_valid','URL đích hợp lệ',urlErrTotal?'warn':'ok',urlErrTotal?urlErrTotal+' URL lỗi/trống ('+blankUrl.length+' trống, '+badUrl.length+' sai định dạng)':'250/250 URL hợp lệ',
+  add('url_valid','Tính hợp lệ của URL đích',urlErrTotal?'warn':'ok',urlErrTotal?urlErrTotal+' URL đích trống hoặc sai định dạng ('+blankUrl.length+' trống, '+badUrl.length+' lỗi)':'250/250 URL đích hợp lệ',
    [...badUrl.map(r=>r[0]+': "'+r[9]+'"'),...blankUrl.slice(0,4).map(r=>r[0]+': (trống)')].join('; '));
 
   // 3. Missing component data
   const missSv=D.rank.filter(r=>!(num(r[4])>0));
   const missStock=D.rank.filter(r=>!String(r[8]||'').trim());
-  add('missing_data','Dữ liệu thiếu (Missing Data)','warn',
-   missSv.length+' thiếu SV · '+missStock.length+' thiếu Kho · '+(geoAio.geoPrompts.kpiPromptCount-geoAio.geoPrompts.channels.aio.measured)+'/20 prompt GEO chưa đo · '+(5-sovComp.liveCompsReady.length)+'/5 đối thủ 250 key chưa đo',
-   'Thiếu SV: '+missSv.map(r=>r[0]).join(', ')+' | Điểm Opportunity của '+oppResult.incompleteCount+' key được gắn cờ "Chưa đủ dữ liệu".');
+  add('missing_data','Dữ liệu còn thiếu','warn',
+   missSv.length+' thiếu Volume · '+missStock.length+' thiếu trạng thái kho · '+(geoAio.geoPrompts.kpiPromptCount-geoAio.geoPrompts.channels.aio.measured)+'/20 Prompt GEO chưa đo · '+(5-sovComp.liveCompsReady.length)+'/5 đối thủ bộ 250 từ khóa chưa đo',
+   'Thiếu Volume: '+missSv.map(r=>r[0]).join(', ')+' | Điểm ưu tiên SEO của '+oppResult.incompleteCount+' từ khóa đã gắn dấu thiếu dữ liệu.');
 
   // 4. KPI Denominators verification
   const focusOk=D.focus.length===46&&D.rank.length===250;
-  add('denominators','Mẫu số KPI (Denominators)',focusOk?'ok':'error',
-   focusOk?'Chuẩn: 250 tổng · 46 KPI thúc đẩy · '+geoAio.aioKeywords.hasAio+' có AIO · 20 prompt GEO KPI · 205 tuần':'Sai lệch mẫu số bộ từ khóa',
-   'Tách biệt hoàn toàn AIO 250 key (mẫu số '+geoAio.aioKeywords.hasAio+' có AIO) với GEO 20 prompt.');
+  add('denominators','Mẫu số tính KPI',focusOk?'ok':'error',
+   focusOk?'Đúng chuẩn: 250 tổng · 46 KPI thúc đẩy · '+geoAio.aioKeywords.hasAio+' có AI Overviews · 20 Prompt GEO · 205 báo cáo tuần':'Sai lệch mẫu số danh sách từ khóa',
+   'Tách riêng kết quả AI Overviews trên bộ 250 từ khóa ('+geoAio.aioKeywords.hasAio+' từ khóa có AI Overviews) với bộ 20 Prompt GEO.');
 
   // 5. Formula consistency across P.groups & monthly targets
   let grpSvMismatch=0;
@@ -1186,40 +1189,40 @@
    const rows=name.startsWith('Tổng')?D.rank:D.rank.filter(r=>r[isCat?10:1]===name);
    if(vol(rows)!==svPlan)grpSvMismatch++;
   });
-  add('formula_sync','Nhất quán công thức (Single Source)',grpSvMismatch?'error':'warn',
-   grpSvMismatch?grpSvMismatch+' nhóm P.groups lệch tổng SV':'0 lệch SV ở 26 nhóm KPI · Plan 12T dùng mốc tháng tham chiếu riêng',
-   'Tất cả trang dùng chung SEO_ENGINE. Lưu ý: Chỉ tiêu tháng (T03=52%, T12=70%) là mốc nội bộ khác nhẹ KPI cam kết Quý (Q1=45,2%, Q4=68,0%) — không tự ghi đè KPI cam kết.');
+  add('formula_sync','Tính nhất quán công thức KPI',grpSvMismatch?'error':'warn',
+   grpSvMismatch?grpSvMismatch+' nhóm KPI lệch tổng Volume':'Không lệch Volume ở 26 nhóm KPI · Bảng chỉ tiêu 12 tháng dùng mốc nội bộ riêng',
+   'Toàn bộ trang dùng chung một bộ công thức. Lưu ý: Mốc chỉ tiêu theo tháng (T03=52%, T12=70%) là mốc nội bộ, khác nhẹ so với KPI cam kết quý (Q1=45,2%, Q4=68,0%).');
 
   // 6. Scan period integrity
   const validScanDt=!!parseVnDate(D.when);
-  add('period_check','Kỳ đo & Lịch sử so sánh',!validScanDt?'error':periodResult.hasComparison?'ok':'info',
-   !validScanDt?'Ngày kỳ đo không hợp lệ':periodResult.hasComparison?periodResult.periods.length+' kỳ đo tương thích ('+periodResult.latest.day+' vs '+periodResult.prev.day+')':'Mới có 1 kỳ đo đủ mẫu ('+D.when+') — chế độ Kỳ nền (Baseline)',
-   periodResult.hasComparison?'Chỉ tính biến động trên '+periodResult.cohort.comparableIntersection+' key cùng mẫu.':'Không hiển thị tăng trưởng 0% hay kết luận chậm tiến độ khi chưa có kỳ đối chiếu.');
+  add('period_check','Kỳ đo và lịch sử đối chiếu',!validScanDt?'error':periodResult.hasComparison?'ok':'info',
+   !validScanDt?'Ngày kỳ đo không hợp lệ':periodResult.hasComparison?periodResult.periods.length+' kỳ đo tương thích ('+periodResult.latest.day+' so với '+periodResult.prev.day+')':'Mới có 1 kỳ đo đủ mẫu ('+D.when+') — đang ghi nhận Kết quả ban đầu',
+   periodResult.hasComparison?'Chỉ tính biến động trên '+periodResult.cohort.comparableIntersection+' từ khóa cùng danh sách.':'Chưa hiển thị biến động 0% hoặc kết luận chậm tiến độ khi chưa có kỳ đối chiếu.');
 
   // 7. Abnormal Search Volume
   const negSv=D.rank.filter(r=>num(r[4])<0);
-  add('sv_anomaly','Search Volume bất thường',negSv.length?'error':missSv.length?'warn':'ok',
-   negSv.length?negSv.length+' SV âm':missSv.length?missSv.length+' key thiếu SV (SV = trống)':'250/250 SV hợp lệ',
-   missSv.length?'Các key thiếu SV: '+missSv.map(r=>r[0]).join(', '):'Tổng SV bộ 250 key = '+vol(D.rank).toLocaleString('vi-VN')+'.');
+  add('sv_anomaly','Kiểm tra Search Volume',negSv.length?'error':missSv.length?'warn':'ok',
+   negSv.length?negSv.length+' Volume âm':missSv.length?missSv.length+' từ khóa chưa có Volume':'250/250 Volume hợp lệ',
+   missSv.length?'Chưa có Volume: '+missSv.map(r=>r[0]).join(', '):'Tổng Volume bộ 250 từ khóa = '+vol(D.rank).toLocaleString('vi-VN')+'.');
 
   // 8. Invalid Rank States
   const badRank=D.rank.filter(r=>{const v=r[5];return v!==''&&v!=null&&keyOf(v)!=='n/a'&&!(Number.isInteger(num(v))&&num(v)>=1&&num(v)<=100);});
-  add('rank_state','Trạng thái thứ hạng hợp lệ',badRank.length?'error':'ok',
-   badRank.length?badRank.length+' giá trị thứ hạng lỗi':kpiSys.measured+'/'+D.rank.length+' giá trị hợp lệ (1–100 hoặc n/a)',
+  add('rank_state','Trạng thái thứ hạng',badRank.length?'error':'ok',
+   badRank.length?badRank.length+' giá trị thứ hạng lỗi':kpiSys.measured+'/'+D.rank.length+' giá trị hợp lệ (1–100 hoặc Ngoài Top 30)',
    badRank.slice(0,5).map(r=>r[0]+':'+r[5]).join(', '));
 
   // 9. Reference data freshness
   const refAgeDays=parseVnDate('19/12/2026')?Math.max(0,Math.round((Date.now()-parseVnDate('19/12/2026').getTime())/86400000)):null;
-  add('ref_freshness','Dữ liệu tham chiếu cũ','warn',
-   'SOV đối thủ 19/12/2026 (205 key'+(refAgeDays!=null?' · '+refAgeDays+' ngày trước':'')+') — chỉ tham chiếu',
-   'Cấu trúc web crawl '+(structureData?.updated||'30/12/2026')+' · Content & Link crawl '+(contentData?.generatedLabel||'31/12/2026')+'.');
+  add('ref_freshness','Độ mới của dữ liệu tham chiếu','warn',
+   'Thị phần đối thủ ngày 19/12/2026 (205 từ khóa'+(refAgeDays!=null?' · '+refAgeDays+' ngày trước':'')+') — chỉ dùng tham chiếu',
+   'Cấu trúc website cập nhật '+(structureData?.updated||'30/12/2026')+' · Content & Internal Link quét '+(contentData?.generatedLabel||'31/12/2026')+'.');
 
   // 10. Dashboard vs Google Sheets sync status
   const srcMode=(meta&&meta.sourceMode)||'static';
   const localOvCnt=(meta&&meta.localOverrideCount)||0;
-  add('sheet_sync','Đồng bộ Dashboard ↔ Google Sheets',srcMode==='live'?(localOvCnt?'warn':'ok'):'info',
-   srcMode==='live'?'Đang dùng dữ liệu Live Apps Script ('+(D.stepsSource||'Action Plan')+')'+(localOvCnt?' · '+localOvCnt+' thay đổi cục bộ':''):'Đang đọc bản tĩnh report.json (chờ đồng bộ Apps Script)',
-   'Mốc đồng bộ dữ liệu: '+(D.at?new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—'));
+  add('sheet_sync','Đồng bộ Dashboard và Google Sheets',srcMode==='live'?(localOvCnt?'warn':'ok'):'info',
+   srcMode==='live'?'Đang đồng bộ trực tiếp từ Google Sheets ('+(D.stepsSource||'Action Plan')+')'+(localOvCnt?' · '+localOvCnt+' chỉnh sửa lưu trên máy':''):'Đang đọc bản lưu tĩnh (chờ đồng bộ Google Sheets)',
+   'Thời điểm cập nhật gần nhất: '+(D.at?new Date(D.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—'));
 
   const errorCount=checks.filter(c=>c.status==='error').length;
   const warnCount=checks.filter(c=>c.status==='warn').length;
