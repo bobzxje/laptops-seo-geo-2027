@@ -219,22 +219,27 @@
  // 2. STANDARDIZED KPI SYSTEM (Section 2)
  // ==========================================================================
  function computeExpectedProgress(baselineVal,targetVal,quarter,scanDate){
-  // Expected progress is ONLY defined when scanDate falls inside 2027 and within/after quarter start
-  if(!scanDate||scanDate.getFullYear()<2027)return {value:null,pctOfTarget:null,status:'baseline',label:'Kết quả ban đầu',reason:'Dữ liệu đo ban đầu trước khi bắt đầu Q1/2027 — chưa tính tiến độ theo kế hoạch trong quý.'};
-  const qStart=new Date(2027,quarter*3,1);
-  const qEnd=new Date(2027,quarter*3+3,0);
-  if(scanDate<qStart)return {value:null,pctOfTarget:null,status:'pre_quarter',label:'Chưa đến kỳ Q'+(quarter+1),reason:'Kỳ đo diễn ra trước thời điểm bắt đầu Q'+(quarter+1)+'/2027.'};
-  if(scanDate>=qEnd)return {value:targetVal,pctOfTarget:100,status:'quarter_closed',label:'Cuối Q'+(quarter+1),reason:'Đã hết thời hạn Q'+(quarter+1)+', đối chiếu trực tiếp với KPI cam kết cuối quý.'};
+  // Expected progress is ONLY defined when scanDate falls inside 2027 and within/after period start
+  const isYear=quarter==='year'||quarter==null;
+  if(!scanDate||scanDate.getFullYear()<2027)return {value:null,pctOfTarget:null,status:'baseline',label:'Kết quả ban đầu',reason:'Dữ liệu đo ban đầu trước khi bắt đầu năm 2027 — chưa tính tiến độ theo kế hoạch.'};
+  const qStart=isYear?new Date(2027,0,1):new Date(2027,quarter*3,1);
+  const qEnd=isYear?new Date(2027,11,31):new Date(2027,quarter*3+3,0);
+  const pLbl=isYear?'năm 2027':'Q'+(quarter+1);
+  if(scanDate<qStart)return {value:null,pctOfTarget:null,status:'pre_quarter',label:'Chưa đến kỳ '+pLbl,reason:'Kỳ đo diễn ra trước thời điểm bắt đầu '+pLbl+'.'};
+  if(scanDate>=qEnd)return {value:targetVal,pctOfTarget:100,status:'quarter_closed',label:'Cuối '+pLbl,reason:'Đã hết thời hạn '+pLbl+', đối chiếu trực tiếp với KPI cam kết.'};
   const totalDays=Math.max(1,(qEnd-qStart)/86400000);
   const elapsedDays=Math.max(0,(scanDate-qStart)/86400000);
   const ratio=Math.min(1,elapsedDays/totalDays);
   const base=Number.isFinite(baselineVal)?baselineVal:0;
   const exp=round1(base+ratio*(targetVal-base));
-  return {value:exp,pctOfTarget:targetVal?round1(100*exp/targetVal):null,ratio:round1(ratio*100),status:'in_quarter',label:'Tiến độ theo kế hoạch ('+Math.round(ratio*100)+'% Q'+(quarter+1)+')',reason:'Tính theo tỷ lệ thời gian đã triển khai trong quý so với kết quả ban đầu.'};
+  return {value:exp,pctOfTarget:targetVal?round1(100*exp/targetVal):null,ratio:round1(ratio*100),status:'in_quarter',label:'Tiến độ theo kế hoạch ('+Math.round(ratio*100)+'% '+pLbl+')',reason:'Tính theo tỷ lệ thời gian đã triển khai trong '+pLbl+' so với kết quả ban đầu.'};
  }
 
  function computeKpiSystem(D,P,quarter,periodResult){
-  const a=D.rank,meas=doneCount(a),total=a.length,z=D.focus.map(i=>a[i]),q=quarter;
+  const a=D.rank,meas=doneCount(a),total=a.length,z=D.focus.map(i=>a[i]);
+  const isYear=quarter==='year'||quarter==null;
+  const q=isYear?3:quarter;
+  const qLabel=isYear?'2027':'Q'+(q+1);
   const scanDt=parseVnDate(D.when);
   const isBaselineOnly=!periodResult.hasComparison&&(!scanDt||scanDt.getFullYear()<2027);
 
@@ -261,10 +266,10 @@
    return {key,label,unit,baseline,actual,denom,ratePct,target,achievementPct,gap,delta,expected:expObj,paceStatus,paceLabel};
   };
 
-  const exp3=computeExpectedProgress(base3,P.counts[0][q],q,scanDt);
-  const exp5=computeExpectedProgress(base5,P.counts[1][q],q,scanDt);
-  const exp10=computeExpectedProgress(base10,P.counts[2][q],q,scanDt);
-  const expYear=scanDt&&scanDt.getFullYear()>=2027?computeExpectedProgress(baseSov3,60,3,scanDt):{value:null,status:'baseline',label:'Kết quả ban đầu',reason:'KPI cam kết cả năm 2027 — hiện đang ghi nhận kết quả ban đầu.'};
+  const exp3=computeExpectedProgress(base3,P.counts[0][q],isYear?'year':q,scanDt);
+  const exp5=computeExpectedProgress(base5,P.counts[1][q],isYear?'year':q,scanDt);
+  const exp10=computeExpectedProgress(base10,P.counts[2][q],isYear?'year':q,scanDt);
+  const expYear=scanDt&&scanDt.getFullYear()>=2027?computeExpectedProgress(baseSov3,60,'year',scanDt):{value:null,status:'baseline',label:'Kết quả ban đầu',reason:'KPI cam kết cả năm 2027 — hiện đang ghi nhận kết quả ban đầu.'};
 
   const top3=mkKpi('top3','Từ khóa Top 3','từ khóa',base3,c3,P.counts[0][q],total,periodResult.top3Delta,exp3);
   const top5=mkKpi('top5','Từ khóa Top 5','từ khóa',base5,c5,P.counts[1][q],total,periodResult.top5Delta,exp5);
@@ -274,7 +279,7 @@
   const sovTop10=mkKpi('sov10','Thị phần tìm kiếm Top 10 (SOV)','điểm %',periodResult.baseline?periodResult.baseline.sov10:sov10,sov10,90,100,periodResult.sov10Delta,expYear);
 
   return {
-   quarter:q,qLabel:'Q'+(q+1),scanDay:D.when||'',isBaselineOnly,measured:meas,total,
+   quarter:isYear?'year':q,qLabel,isFullYear:isYear,scanDay:D.when||'',isBaselineOnly,measured:meas,total,
    yearTargets:{top3:P.counts[0][3],top5:P.counts[1][3],top10:P.counts[2][3],focus46:46,sov3:60,sov10:90},
    top3,top5,top10,focus46,sovTop3,sovTop10,
    raw:{c3,c5,c10,f3,vAll,v3,v5,v10,sov3,sov5,sov10}
@@ -1244,7 +1249,7 @@
  // MASTER ANALYZE ENTRYPOINT (Single Source of Truth Snapshot)
  // ==========================================================================
  function analyze(ctx){
-  const {D,P,quarter=0,pdfSovData=[],contentData=null,structureData=null,tasks=[],localNews=[],localState={},getFaqFn=null,meta={}}=ctx;
+  const {D,P,quarter='year',pdfSovData=[],contentData=null,structureData=null,tasks=[],localNews=[],localState={},getFaqFn=null,meta={}}=ctx;
   const periods=computePeriodMovements(D,P);
   const kpi=computeKpiSystem(D,P,quarter,periods);
   const sovComp=computeSovAndCompetitive(D,P,pdfSovData);
