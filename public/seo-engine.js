@@ -997,7 +997,7 @@
      problem:critCl.length+' Topic Cluster chiến lược có độ phủ Content Blog còn thấp so với kế hoạch hỗ trợ URL đích.',
      evidence:critCl.map(c=>c.short+' ('+c.livePosts+'/'+c.targetPosts+' bài)').join(', '),
      kpiImpact:'Thiếu bài vệ tinh truyền Internal Link về các URL đích Chính hãng, Dell Pro 2026 và Precision.',
-     nextAction:'Triển khai viết bài theo danh sách đề xuất trong mục Content & Link.',
+     nextAction:'Triển khai viết bài theo danh sách đề xuất trong mục Topic Cluster.',
      detail:critCl.map(c=>c.short+' '+c.livePosts+'/'+c.targetPosts+' bài').join(', '),
      href:'#content-actions',cta:'Xem cụm',affectedKeys:[]
     });
@@ -1011,7 +1011,7 @@
      problem:'Một số bài Content Blog chưa trỏ Internal Link về Pillar Page của cụm và còn liên kết 301 trong thân bài.',
      evidence:'Quét 190 bài trên website: '+cs.postsMissingHub+' bài thiếu link về URL đích, '+cs.redirectLinks+' link 301, '+cs.brokenLinks+' link 404.',
      kpiImpact:'Giảm hiệu quả truyền sức mạnh nội bộ về các danh mục KPI.',
-     nextAction:'Mở mục Cần xử lý trong Content & Link để sửa 7 link 301 và bổ sung Internal Link.',
+     nextAction:'Mở mục Cần xử lý trong Topic Cluster để sửa 7 link 301 và bổ sung Internal Link.',
      detail:cs.postsMissingHub+' thiếu link đích, '+cs.redirectLinks+' link 301, 0 lỗi 404',
      href:'#content-actions',cta:'Xem Link',affectedKeys:[]
     });

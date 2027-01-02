@@ -9,7 +9,7 @@
   overview:'Tổng quan',
   tracking:'Tracking KPI',
   structure:'Cấu trúc web',
-  content:'Content & Link',
+  content:'Topic Cluster',
   share:'Thị phần',
   ai:'GEO',
   aioKeys:'AI Overviews',

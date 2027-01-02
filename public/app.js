@@ -6,7 +6,7 @@ const fmAio=v=>FM_T?FM_T.aioLabel(v):String(v||'Chưa có dữ liệu');
 const fmAioShort=v=>FM_T?FM_T.aioShort(v):String(v||'Chưa đo');
 const fmTaskSt=v=>FM_T?FM_T.taskStatusLabel(v):String(v||'Chưa triển khai');
 const fmCann=v=>FM_T?FM_T.cannTypeLabel(v):String(v||'Từ khóa lên sai URL');
-const pages=FM_T?FM_T.PAGES:{overview:'Tổng quan',tracking:'Tracking KPI',structure:'Cấu trúc web',content:'Content & Link',share:'Thị phần',ai:'GEO',aioKeys:'AI Overviews',masterplan:'Roadmap SEO',monthly:'Plan SEO tháng',plan:'Action Plan',report:'Kinh doanh',year:'Ngân sách'};
+const pages=FM_T?FM_T.PAGES:{overview:'Tổng quan',tracking:'Tracking KPI',structure:'Cấu trúc web',content:'Topic Cluster',share:'Thị phần',ai:'GEO',aioKeys:'AI Overviews',masterplan:'Roadmap SEO',monthly:'Plan SEO tháng',plan:'Action Plan',report:'Kinh doanh',year:'Ngân sách'};
 const ico=(d,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const navIcons={
  overview:ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
@@ -267,7 +267,7 @@ function contentCoverageBars(eng){
  const list=eng.clusters.clusters.filter(c=>c.targetPosts!=null&&c.targetPosts>0).slice().sort((x,y)=>(x.contentCoveragePct??0)-(y.contentCoveragePct??0)||y.priorityScore-x.priorityScore).slice(0,6);
  if(!list.length){
   return CC_LOADING?'<div class="seo-inline-note">Đang tải độ phủ Content và Internal Link của 13 Topic Cluster...</div>':
-   emptyState('Chưa có dữ liệu Content & Internal Link','Mở trang Content & Link để kiểm tra chi tiết.','<a class="btn-ghost sm" href="#content">Xem Topic Cluster →</a>');
+   emptyState('Chưa có dữ liệu Topic Cluster','Mở trang Topic Cluster để kiểm tra chi tiết.','<a class="btn-ghost sm" href="#content">Xem Topic Cluster →</a>');
  }
  return '<div class="exec-hbar-list compact">'+list.map(c=>{
   const pctFill=c.contentCoveragePct??0;
@@ -380,7 +380,7 @@ function renderDeepIntelPanel(eng){
   const clusTabs='<div class="seo-seg-tabs" role="tablist" aria-label="Góc nhìn hiệu suất cụm KPI">'+[
    [0,'Ưu tiên (12)'],
    [1,'Thương hiệu (5)'],
-   [2,'Content & Link (13)']
+   [2,'Topic Cluster (13)']
   ].map(([i,lb])=>'<button type="button" role="tab" id="ovClTab'+i+'" aria-selected="'+(ovClusTab===i)+'" tabindex="'+(ovClusTab===i?'0':'-1')+'" data-ov-ctab="'+i+'">'+e(lb)+'</button>').join('')+'</div>';
   const clusBody=ovClusTab===0?multiDimClusterBars(eng):ovClusTab===1?brandSovBarChart(D.rank):contentCoverageBars(eng);
   const visualPair='<div class="exec-grid-eq" style="margin-bottom:16px">'+
@@ -2782,7 +2782,7 @@ function contentClusterView(){
  if(CC_DATA.error){return title('Content, Topic Cluster & Internal Link','')+errorState('Không tải được content-cluster.json','Vui lòng thử tải lại.');}
  const s=CC_DATA.summary||{},clusters=CC_DATA.clusters||[],actions=CC_DATA.actions||[],posts=CC_DATA.posts||[],links=CC_DATA.links||[],comps=CC_DATA.competitors||[];
  const actDone=actions.filter(a=>getCcActState(a.id)==='Xong').length;
- const head=title('Content & Internal Link',fmt(s.totalPosts)+' bài, '+clusters.length+' Topic Cluster, Tham khảo '+comps.length+' đối thủ ('+e(CC_DATA.generatedLabel)+')','<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV</button></div>');
+ const head=title('Topic Cluster',fmt(s.totalPosts)+' bài, '+clusters.length+' cụm chủ đề, Tham khảo '+comps.length+' đối thủ ('+e(CC_DATA.generatedLabel)+')','<div class="head-actions"><button type="button" class="btn-ghost" id="ccCsv">Xuất CSV</button></div>');
  // 4 ultra-clear clickable status KPI cards
  const kpis='<div class="cc-kpis">'+
   '<button type="button" class="st-kpi" data-cc-kpi="all" aria-pressed="'+(ccTab===0&&!ccMmStatus)+'"><div class="st-kpi-top"><span>Topic Cluster</span><i class="st-dot all"></i></div><strong>'+clusters.length+' cụm, '+fmt(s.totalPosts)+' bài</strong><small>'+s.clustersOk+' ổn, '+s.clustersWarn+' theo dõi, '+s.clustersCritical+' thiếu</small></button>'+
