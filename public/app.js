@@ -684,7 +684,7 @@ tiles([
  ['Quý '+(quarter+1),fmt(P.budget[quarter]),'Đã gồm dự phòng','green','cal']
 ])+
 box('KPI SEO theo quý','Số từ khóa trên bộ 250 từ khóa; SOV quý theo bộ 205 từ khóa tuần.',qTable([...P.counts.map((r,i)=>['Từ khóa Top '+tops[i],...r]),...P.weekly.map((r,i)=>['SOV Top '+tops[i],...r]),['Ngân sách',...P.budget.slice(0,4).map(fmt)]]),link('share','Xem thị phần'),{icon:'rank',tone:'blue',accent:'seo-accent-card'})+
-box('Dự toán theo hạng mục (Quý '+(quarter+1)+')','Chi phí tháng = đơn giá × sản lượng kế hoạch.',table(['Hạng mục','Đơn giá','SL năm',...months.slice(quarter*3,quarter*3+3),'Cả năm'],m.map((r,i)=>[e(r[0]),i<12?fmt(r[1]):missing,e(r[14]),...[2,3,4].map(j=>fmt(r[j+3*quarter]*(i<12?r[1]:1))),'<b>'+fmt(r[15])+'</b>']),'cost'),'',{icon:'budget',tone:'green'})+
+box('Dự toán theo hạng mục (Quý '+(quarter+1)+')','Chi phí tháng = đơn giá × khối lượng kế hoạch.',table(['Hạng mục','Đơn giá','SL năm',...months.slice(quarter*3,quarter*3+3),'Cả năm'],m.map((r,i)=>[e(r[0]),i<12?fmt(r[1]):missing,e(r[14]),...[2,3,4].map(j=>fmt(r[j+3*quarter]*(i<12?r[1]:1))),'<b>'+fmt(r[15])+'</b>']),'cost'),'',{icon:'budget',tone:'green'})+
 '<details class="exec-det"><summary><span>Tham chiếu: KPI GEO (20 Prompt) theo quý</span><span class="kpi-foot-chev">Mở rộng ▾</span></summary><div class="exec-det-body">'+qTable(P.geoGoals)+'</div></details>'+
 '</div>'}
 function report(){
@@ -2467,7 +2467,7 @@ function monthlyPlanView(){
  const hierBar='<div class="mo-hier" role="navigation" aria-label="Phân cấp kế hoạch SEO">'+
   '<a class="mo-hier-step" href="#masterplan" title="Chiến lược năm và KPI quý">Roadmap SEO</a>'+
   '<span class="mo-hier-sep" aria-hidden="true">→</span>'+
-  '<span class="mo-hier-step is-cur" aria-current="page" title="Mục tiêu, sản lượng và Timeline tháng">Plan SEO tháng</span>'+
+  '<span class="mo-hier-step is-cur" aria-current="page" title="Mục tiêu, khối lượng và Timeline tháng">Plan SEO tháng</span>'+
   '<span class="mo-hier-sep" aria-hidden="true">→</span>'+
   '<a class="mo-hier-step" href="#plan" title="Đầu việc chi tiết, URL, PIC và tiêu chí nghiệm thu">Action Plan</a>'+
  '</div>';
@@ -2637,7 +2637,7 @@ function monthlyPlanView(){
  }
  const section2=box('Bảng kế hoạch '+curShell.label,'',toolbar+planContent,'',{icon:'cal',tone:'blue',accent:'seo-accent-card'});
 
- // === SECTION 3: QUẢN LÝ SẢN LƯỢNG (Hạng mục | Kế hoạch | Thực tế | Còn lại — gọn 1 dòng) ===
+ // === SECTION 3: KHỐI LƯỢNG TRIỂN KHAI (Hạng mục | Kế hoạch | Thực tế | Còn lại — gọn 1 dòng) ===
  const outputs=computeMoOutputs(plan,allTasks,km);
  let outHtml='';
  if(outputs.length){
@@ -2653,11 +2653,11 @@ function monthlyPlanView(){
     :'<span class="mo-out-num rem">'+o.remaining+' '+e(o.unit)+'</span>';
    return ['<b title="'+escapeText(o.name+(o.note?' — '+o.note:''))+'">'+e(o.shortName)+'</b>','<span class="mo-out-num">'+o.planned+' '+e(o.unit)+'</span>',actualCell,remCell];
   });
-  outHtml='<div class="scroll mo-no-vscroll" tabindex="0" role="region" aria-label="Bảng quản lý sản lượng"><table class="compact mo-out-tbl"><thead><tr><th>Hạng mục</th><th>Kế hoạch</th><th>Thực tế</th><th>Còn lại</th></tr></thead><tbody>'+outRows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  outHtml='<div class="scroll mo-no-vscroll" tabindex="0" role="region" aria-label="Bảng khối lượng triển khai"><table class="compact mo-out-tbl"><thead><tr><th>Hạng mục</th><th>Kế hoạch</th><th>Thực tế</th><th>Còn lại</th></tr></thead><tbody>'+outRows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  }else{
-  outHtml='<p class="muted">Chưa thiết lập định mức sản lượng cho '+e(curShell.label)+'.</p>';
+  outHtml='<p class="muted">Chưa thiết lập khối lượng triển khai cho '+e(curShell.label)+'.</p>';
  }
- const section3=box('Quản lý sản lượng '+curShell.label,'',outHtml,'',{icon:'chart',tone:'green'});
+ const section3=box('Khối lượng triển khai '+curShell.label,'',outHtml,'',{icon:'chart',tone:'green'});
 
  // === SECTION 4: TỔNG KẾT THÁNG (Collapsible + Per-Month History) ===
  const revDraft=(L.monthlyReviews&&L.monthlyReviews[moKey])||{causes:'',carryover:''};
@@ -2692,7 +2692,7 @@ function monthlyPlanView(){
  const reviewDet='<details class="exec-det" id="moReviewDet"'+(moRevOpen?' open':'')+'><summary><span class="card-title-row">'+semIco('check',savedThis?'green':'purple','sec-ico')+'<span>Tổng kết tháng '+e(curShell.label)+'</span>'+(savedThis?' '+badge('Đã lưu '+savedThis.savedAt,'green'):' '+badge(outDoneCats+'/'+outputs.length+' nhóm có ghi nhận','ash'))+'</span><span class="kpi-foot-chev">Xem chi tiết ▾</span></summary><div class="exec-det-body" style="display:flex;flex-direction:column;gap:18px">'+
   '<div class="mo-rev-grid">'+
    '<div class="mo-rev-sec"><h3>KPI đạt và chưa đạt</h3><ul class="mo-rev-list">'+kpiReviewItems.map(([k,v])=>'<li><span>'+e(k)+'</span><span>'+v+'</span></li>').join('')+'</ul></div>'+
-   '<div class="mo-rev-sec"><h3>Sản lượng hoàn thành</h3><ul class="mo-rev-list">'+outputSummaryItems.map(([k,v])=>'<li><span>'+e(k)+'</span><span>'+v+'</span></li>').join('')+'</ul></div>'+
+   '<div class="mo-rev-sec"><h3>Khối lượng hoàn thành</h3><ul class="mo-rev-list">'+outputSummaryItems.map(([k,v])=>'<li><span>'+e(k)+'</span><span>'+v+'</span></li>').join('')+'</ul></div>'+
   '</div>'+
   '<div class="mo-rev-sec"><h3>Hạng mục còn tồn đọng ('+pendingSorted.length+')</h3>'+pendingListHtml+'</div>'+
   '<div class="mo-rev-grid">'+
@@ -2717,7 +2717,7 @@ function monthlyPlanView(){
   budgetRows.push(['Dự phòng phát sinh (10%)','','','',''+fmt(plan.budgetContingency)+' đ']);
   budgetRows.push(['<b>TỔNG NGÂN SÁCH '+curShell.label+'</b>','','','','<b class="good">'+fmt(plan.budgetTotal)+' đ</b>']);
  }
- const budgetBox=bItems.length?box('Ngân sách '+curShell.label+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)','Dự toán triển khai riêng '+curShell.label+'.',table(['Hạng mục & Sản lượng','PIC','SL','Đơn giá','Thành tiền'],budgetRows,'cost compact')):box('Ngân sách khung '+curShell.label,'Bản nháp cục bộ.','<p>Ngân sách khung dự kiến từ Roadmap SEO: <b>'+fmt(plan.budgetTotal/1e6)+' triệu đ</b> (gồm 10% dự phòng).</p>');
+ const budgetBox=bItems.length?box('Ngân sách '+curShell.label+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)','Dự toán triển khai riêng '+curShell.label+'.',table(['Hạng mục triển khai','PIC','SL','Đơn giá','Thành tiền'],budgetRows,'cost compact')):box('Ngân sách khung '+curShell.label,'Bản nháp cục bộ.','<p>Ngân sách khung dự kiến từ Roadmap SEO: <b>'+fmt(plan.budgetTotal/1e6)+' triệu đ</b> (gồm 10% dự phòng).</p>');
  const moBottomDet='<details class="exec-det"><summary><span>Nghiệm thu ('+gateDone+'/'+gates.length+') &amp; Ngân sách '+e(curShell.label)+' ('+fmt(plan.budgetTotal/1e6)+' triệu đ)</span><span class="kpi-foot-chev">Mở rộng ▾</span></summary><div class="exec-det-body"><div class="mo-bottom-grid">'+gateBox+budgetBox+'</div></div></details>';
 
  const ownersHtml=allTasks.length?'<details class="ap-disclose"'+(moOwner?' open':'')+'><summary><span>Phân bổ theo PIC'+(moOwner?', Đang lọc: '+e(moOwner):'')+'</span><small>'+ownerNames.length+' nhóm ▾</small></summary><div class="exec-det-body"><div class="mo-owners">'+ownerNames.map(own=>{
